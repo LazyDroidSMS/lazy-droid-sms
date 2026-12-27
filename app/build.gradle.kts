@@ -18,12 +18,14 @@ val docsRef: String = System.getenv("VERSION_NAME")?.let { "v" + it.removePrefix
 
 android {
     namespace = "io.github.jpbaking.smsgateway"
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "io.github.jpbaking.smsgateway"
         minSdk = 28
-        targetSdk = 35
+        // Stay on 36 for now. From 37, Android 17 holds back SMS with one-time codes for 3 hours,
+        // and needs a local network permission before the HTTP server can be reached.
+        targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
 
