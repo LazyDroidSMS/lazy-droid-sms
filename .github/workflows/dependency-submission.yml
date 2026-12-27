@@ -2,6 +2,7 @@ name: Dependency submission
 
 # Tells GitHub which libraries the Gradle build uses. GitHub can't read them from the build files
 # itself, so without this Dependabot alerts would miss them.
+# Only the libraries inside the released apps, not the ones the build tools and tests use.
 on:
   push:
     branches: [main]
@@ -19,3 +20,5 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/dependency-submission@v6
+        with:
+          dependency-graph-include-configurations: releaseRuntimeClasspath|coreLibraryDesugaring
