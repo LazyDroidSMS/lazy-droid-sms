@@ -111,6 +111,8 @@ cloud relay, can sit next to `GatewayServer` without changing it.
   order comes from the table in `docs/README.md`, and a new page must be listed there or the build
   fails. Preview it with `cd site && npm install && npm run serve`, then open
   <http://localhost:4000>. Pushes to `main` that touch `docs/` or `site/` publish it.
+- **Plans** for items on the README's roadmap are in `docs/roadmap/`. They aren't part of the user guide
+  or the website.
 - Add unit tests for logic that doesn't need a phone (signing, retry timing, parsing, and so on).
 - Follow the Kotlin [coding conventions](https://kotlinlang.org/docs/coding-conventions.html).
 
