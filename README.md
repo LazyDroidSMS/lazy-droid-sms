@@ -125,6 +125,8 @@ buttons open it at the right page.
 
 - Cloud relay: the phone connects out to a server over WebSocket/SSE, so it doesn't need to be
   reachable directly
+- Optional default SMS app mode: Android 17 holds back some one-time codes for 3 hours, except for
+  the phone's default SMS app. Off by default, and not needed on Android 16 and older
 
 ## Contributing
 
