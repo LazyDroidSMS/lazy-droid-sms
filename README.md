@@ -128,6 +128,8 @@ buttons open it at the right page.
 - [Optional default SMS app mode](docs/roadmap/default-sms-app.md): Android 17 holds back some
   one-time codes for 3 hours, except for the phone's default SMS app. Off by default, and not needed
   on Android 16 and older
+- [Admin port, command line client, and several phones](docs/roadmap/admin-access.md): manage one or
+  more gateway phones from elsewhere, with admin keys that are separate from the API keys
 
 ## Contributing
 
