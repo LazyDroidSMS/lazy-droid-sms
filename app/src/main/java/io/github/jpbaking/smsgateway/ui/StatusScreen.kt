@@ -198,9 +198,9 @@ private fun AddressesCard(app: GatewayApp, s: ServerState.Running) {
         Text(
             when (app.settings.listenMode) {
                 ListenMode.TUNNEL_ONLY -> if (app.settings.tunnelEnabled) {
-                    "Only the Cloudflare Tunnel can connect."
+                    "Only the Cloudflare Tunnel and apps on this phone (localhost) can connect."
                 } else {
-                    "Only the Cloudflare Tunnel can connect, and the tunnel is off, so nothing can reach the API."
+                    "The tunnel is off, so only apps on this phone (localhost) can reach the API."
                 }
                 ListenMode.LAN -> "Only devices on the local network can connect. Mobile data and public addresses are refused."
                 ListenMode.ANYWHERE -> "Anything that can reach this phone can connect."
@@ -252,7 +252,7 @@ private fun Attention(
         if (tunnelOnlyWithoutTunnel) {
             Warning(
                 "\"Who can connect\" is set to \"${ListenMode.TUNNEL_ONLY.label}\", but the Cloudflare Tunnel is off " +
-                    "or has no token, so nothing can reach the API.",
+                    "or has no token, so only apps on this phone can reach the API.",
             )
             TextButton(onClick = { openSettings(SettingsPage.TUNNEL) }) { Text("Set up the tunnel") }
             TextButton(onClick = { openSettings(SettingsPage.SERVER) }) { Text("Change who can connect") }

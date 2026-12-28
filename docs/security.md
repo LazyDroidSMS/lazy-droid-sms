@@ -97,9 +97,14 @@ Before the gateway looks at an API key, it checks where the connection comes fro
 
 | Mode | Lets in |
 | --- | --- |
-| **Tunnel only** | Nothing but the [Cloudflare Tunnel](tunnel.md). The server listens on the phone itself only, so nothing on Wi-Fi can connect, and HTTPS isn't served. Available only while the tunnel is on and has a token |
+| **Tunnel only** | The [Cloudflare Tunnel](tunnel.md) and apps on the phone itself, at `localhost`. Nothing on Wi-Fi or mobile data can connect, and HTTPS isn't served. Available only while the tunnel is on and has a token |
 | **Local network** (default) | Devices on the same Wi-Fi, Ethernet or VPN, plus the tunnel |
 | **Anywhere** | Everything that can reach the phone. If the phone has a public address, that means the internet |
+
+**Apps on the phone itself** can connect in every mode, for example a browser at
+`http://localhost:8080`. The tunnel connects from the phone too, and Android offers no way to tell the
+two apart. Like everyone else, these apps need an API key. Without one they only learn that the server
+is running.
 
 In **Local network** mode a connection is let in when it comes from a private address
 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fc00::/7`, `fe80::/10`) or from
@@ -117,7 +122,7 @@ TLS handshake.
 flowchart TD
     req([A connection arrives]) --> anywhere{Mode is<br/>Anywhere?}
     anywhere -- yes --> key
-    anywhere -- no --> self{From the phone itself?<br/>the tunnel, the HTTPS port}
+    anywhere -- no --> self{From the phone itself?<br/>the tunnel, apps on it,<br/>the HTTPS port}
     self -- yes --> key
     self -- no --> tunnel{Mode is<br/>Tunnel only?}
     tunnel -- yes --> refuse
