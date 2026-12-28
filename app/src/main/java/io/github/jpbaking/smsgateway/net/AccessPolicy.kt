@@ -6,8 +6,11 @@ import java.net.InetAddress
 
 /** Who may connect to the server. */
 enum class ListenMode(val label: String, val detail: String) {
-    /** Listens on this phone only, so only the Cloudflare Tunnel (and apps on the phone) connect. */
-    TUNNEL_ONLY("Tunnel only", "Only the Cloudflare Tunnel reaches the server. Nothing on Wi-Fi can."),
+    /**
+     * Listens on this phone only, so only the Cloudflare Tunnel and apps on the phone connect. Android
+     * offers no way to tell those two apart.
+     */
+    TUNNEL_ONLY("Tunnel only", "Only the Cloudflare Tunnel and apps on this phone (localhost). Nothing on Wi-Fi can connect."),
 
     /** Devices on the local network, never over mobile data. */
     LAN("Local network", "Devices on the same Wi-Fi, Ethernet or VPN. Never over mobile data."),

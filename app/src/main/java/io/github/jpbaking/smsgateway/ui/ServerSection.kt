@@ -130,7 +130,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 return@save "\"${ListenMode.TUNNEL_ONLY.label}\" needs the Cloudflare Tunnel. Turn it on and add its " +
                     "token under Settings → Public access, or pick \"${ListenMode.LAN.label}\"."
             }
-            // Nothing but the tunnel connects in "Tunnel only", so there are no other devices to allow.
+            // Nothing outside this phone connects directly in "Tunnel only", so there are no other devices to allow.
             val newHttpOnLan = httpOnLan && listenMode != ListenMode.TUNNEL_ONLY
 
             // What changes for clients, for the confirmation.
@@ -138,8 +138,8 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 if (listenMode != settings.listenMode) {
                     add(
                         when (listenMode) {
-                            ListenMode.TUNNEL_ONLY -> "Only the Cloudflare Tunnel can reach the server. Devices on " +
-                                "Wi-Fi lose access, and HTTPS isn't served."
+                            ListenMode.TUNNEL_ONLY -> "Only the Cloudflare Tunnel and apps on this phone (localhost) " +
+                                "can connect. Devices on Wi-Fi lose access, and HTTPS isn't served."
                             ListenMode.LAN -> "Only devices on the local network can connect, plus the Cloudflare " +
                                 "Tunnel. Connections over mobile data or from public addresses are refused."
                             ListenMode.ANYWHERE -> "Anything that can reach this phone can connect, which can " +
@@ -201,8 +201,9 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             Text(settings.listenMode.detail, style = MaterialTheme.typography.bodySmall)
             if (settings.listenMode == ListenMode.TUNNEL_ONLY && !tunnelReady) {
                 Text(
-                    "The Cloudflare Tunnel is off or has no token, so nothing can reach the API. Set up the " +
-                        "tunnel under Settings → Public access, or tap Edit and pick \"${ListenMode.LAN.label}\".",
+                    "The Cloudflare Tunnel is off or has no token, so only apps on this phone can reach " +
+                        "the API. Set up the tunnel under Settings → Public access, or tap Edit and pick " +
+                        "\"${ListenMode.LAN.label}\".",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
@@ -221,7 +222,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             ValueRow("Serve HTTPS", onOff(settings.httpsEnabled))
             if (settings.httpsEnabled && settings.listenMode == ListenMode.TUNNEL_ONLY) {
                 Text(
-                    "Not served while only the tunnel can connect: Cloudflare already encrypts the tunnel.",
+                    "Not served while no other device can connect: Cloudflare already encrypts the tunnel.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else if (settings.httpsEnabled) {
@@ -237,7 +238,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             Text("Who can connect", style = MaterialTheme.typography.titleSmall)
             Column {
                 ListenMode.entries.forEach { m ->
-                    // Without a tunnel, "Tunnel only" would leave nothing able to reach the server.
+                    // Without a tunnel, "Tunnel only" would leave only apps on this phone able to reach the server.
                     val available = m != ListenMode.TUNNEL_ONLY || tunnelReady
                     RadioOption(
                         selected = listenMode == m,

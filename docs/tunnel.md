@@ -61,10 +61,11 @@ paste a new token. **Remove token** deletes it.
 
 If the tunnel is the only way you reach the gateway, set **Settings → Server → Who can connect** to
 **Tunnel only**. The server then listens on the phone itself and nothing else, so no device on
-Wi-Fi or mobile data can connect to it directly. See [Who can connect](security.md#who-can-connect).
+Wi-Fi or mobile data can connect to it directly. Apps on the phone still can, at `localhost`, but they
+need an API key too. See [Who can connect](security.md#who-can-connect).
 
 **Tunnel only** can only be picked while the tunnel is turned on and has a token, because without
-the tunnel nothing could reach the gateway at all. For the same reason, turning the tunnel off or
+the tunnel only apps on the phone could reach the gateway. For the same reason, turning the tunnel off or
 removing its token while in **Tunnel only** asks first, then switches **Who can connect** to
 **Local network** and restarts the server. Devices on the same network can then connect again
 (they still need an API key), so cancel if that isn't what you want.

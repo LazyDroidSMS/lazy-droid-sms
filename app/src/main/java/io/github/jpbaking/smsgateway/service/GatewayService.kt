@@ -159,7 +159,7 @@ class GatewayService : Service() {
                 listOfNotNull(
                     httpsPort?.let { "https://$address:$it" },
                     "http://$address:$port".takeUnless { httpLocalOnly },
-                ).joinToString("  ").ifEmpty { "Reachable through the tunnel only" },
+                ).joinToString("  ").ifEmpty { "Reachable through the tunnel and on this phone" },
             )
             .setOngoing(true)
             .setContentIntent(openApp)

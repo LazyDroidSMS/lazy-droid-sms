@@ -64,8 +64,8 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
     val serverState by GatewayService.state.collectAsStateWithLifecycle()
 
     /**
-     * In "Tunnel only" the tunnel is the only way in, so taking a working tunnel away would leave
-     * the server reachable by nothing. True when a change that leaves the tunnel [enabledAfter]
+     * In "Tunnel only" the tunnel is the only way in from outside, so taking a working tunnel away
+     * would leave the server reachable only by apps on this phone. True when a change that leaves the tunnel [enabledAfter]
      * and with or without a token ([tokenAfter]) does that; the change then has to be confirmed
      * and followed by [leaveTunnelOnly].
      */
@@ -83,8 +83,8 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
     }
     val restartNote = if (serverState is ServerState.Running) " The server restarts to apply this." else ""
     val tunnelOnlyWarning = "\"Who can connect\" is set to \"${ListenMode.TUNNEL_ONLY.label}\", and without the " +
-        "tunnel nothing could reach the API. It will switch to \"${ListenMode.LAN.label}\": devices on the same " +
-        "Wi-Fi, Ethernet or VPN will be able to connect (they still need an API key).$restartNote"
+        "tunnel only apps on this phone could reach the API. It will switch to " +
+        "\"${ListenMode.LAN.label}\": devices on the same Wi-Fi, Ethernet or VPN will be able to connect (they still need an API key).$restartNote"
 
     fun reset() {
         enabled = settings.tunnelEnabled

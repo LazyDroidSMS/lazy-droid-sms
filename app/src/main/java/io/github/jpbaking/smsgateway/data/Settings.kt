@@ -63,7 +63,7 @@ class Settings(context: Context) {
 
     /**
      * Whether the tunnel is switched on and has what it needs to connect. [ListenMode.TUNNEL_ONLY]
-     * is only offered while this is true, because without a tunnel nothing could reach the server.
+     * is only offered while this is true, because without a tunnel only apps on this phone could reach the server.
      */
     val tunnelReady: Boolean
         get() = tunnelReady(tunnelEnabled, tunnelMode, hasToken = !tunnelToken.isNullOrBlank())
