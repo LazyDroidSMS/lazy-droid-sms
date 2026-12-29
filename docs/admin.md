@@ -1,0 +1,123 @@
+# Admin page
+
+A page to manage the gateway from the browser of another device, without picking up the phone. It's part of
+the app, has a port of its own, and is **off until you turn it on**.
+
+With it you can start and stop the server, see the statistics and what needs attention, create and revoke API
+keys, add webhooks, change most settings, make a backup, and update the app. It shows no messages. To read and
+send texts from elsewhere, use the [companion app](companion.md).
+
+> **An admin key is worth as much as your whole inbox.** Whoever has one can create an API key that reads every
+> text, one-time codes included. Only give it to somebody who may read them all.
+
+## Turn it on
+
+In the app, under **Connect → Admin page**:
+
+1. Turn on **Admin page**.
+2. Tap **New admin key**, and name it after who or what will use it, for example `my-laptop`. The app shows the
+   key **once**, such as `sga-7k3m-…`. Copy it, or type it on the other device. Capitals and dashes don't matter.
+3. Choose how to get there:
+
+| From | How |
+| --- | --- |
+| The phone itself | Open `http://localhost:8088` in its browser |
+| Your own network | Turn on **Local network** on the same page. The app shows the address, for example `http://192.168.1.50:8088` |
+| Anywhere | Through your Cloudflare Tunnel, see [below](#from-anywhere) |
+
+Open the address and enter the key.
+
+## Who can open it
+
+```mermaid
+flowchart LR
+    browser([Browser with an admin key]) --> lan{From where?}
+    lan -- the phone itself --> admin
+    lan -- your network, if you allow it --> admin
+    lan -- Cloudflare Tunnel --> admin[Admin page<br/>port 8088]
+    app([Your app with an API key]) --> api[API for messages<br/>port 8080]
+    admin -. starts, stops, sets up .-> api
+```
+
+- **Local network** is a switch of its own, off by default. It's apart from
+  [Who can connect](security.md#who-can-connect), so the admin page can be open on your Wi-Fi while the API is
+  on **Tunnel only**, and the other way round. Even if the API is open to **Anywhere**, the admin page isn't.
+- **It never answers over mobile data.** [Tailscale addresses](security.md#who-can-connect) are let in if they
+  are for the API.
+- **Without HTTPS, the key crosses your network unencrypted.** Use that only on a network you trust. Once
+  [HTTPS](https.md) is on for the server, the local network gets the admin page over HTTPS only, at port `8444`,
+  with the same certificate. Plain HTTP then stays on the phone, for the tunnel.
+
+## Admin keys and API keys
+
+Admin keys work like [API keys](security.md#api-keys): each has a name, is shown once, and is stored only as a
+hash. You can switch one off, or revoke it, and whoever uses it is signed out at once. But they are two kinds:
+
+- An API key never works on the admin page, and an admin key never works on the API for messages.
+- Admin keys have no permissions to choose from. Each can do everything on the admin page.
+- **Only somebody at the phone can create, switch off or revoke them.** They aren't part of a
+  [backup](settings.md#backup-and-restore), and restoring one leaves them alone.
+
+## Stopped, but still there
+
+**Stop** ends the server for messages: the API stops answering, and new texts aren't forwarded to webhooks. The
+admin page stays open, so you can start it again from where you are. The tunnel stays connected too.
+
+- The notification stays and says so. The phone stays awake for it, which needs a little battery.
+- After a restart of the phone, the admin page only comes back if **Start on boot** is on. The server then
+  starts as well.
+- **To end everything**, turn off **Admin page** and tap **Stop** in the app.
+
+## From anywhere
+
+You need the [Cloudflare Tunnel](tunnel.md). Give the admin page a hostname of its own there:
+
+1. In Cloudflare, open your tunnel and add another public hostname, for example `phone-admin.example.com`.
+2. Set the service to `http://localhost:8088`. It stays plain HTTP, also with HTTPS on: Cloudflare encrypts the
+   way to the phone.
+
+**Local network** can stay off for that.
+
+### Protect it with Cloudflare Access
+
+Now anyone on the internet can open the login page. Nobody can guess the key, but it's better if strangers don't
+even get that far, for example if one day the app has a security hole. Cloudflare Access checks who somebody is
+before a request reaches the phone. It's free for small teams.
+
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Zero Trust → Access controls →
+   Applications**, and add a self-hosted application for the hostname of the admin page.
+2. Add a policy with the action **Allow** that includes your own email address.
+3. For a program that uses the [API](admin-api.md), also add a **Service Auth** policy with a service token, as in
+   [Protect with Cloudflare Access](tunnel.md#protect-with-cloudflare-access).
+
+Cloudflare then sends you a code by email before it shows the page, which asks for the key as before. Until Access
+is set up, the page reminds you.
+
+## What it can't do
+
+- **Change itself**: its keys, port, or who can open it. Whoever finds a key can't open further doors with it.
+- **Cut the connection you're using.** Connected through the tunnel, you can't switch it off or change its token.
+- **Set up HTTPS**, become the default SMS app, or grant permissions. That's on the phone.
+- **Read secrets.** You can enter a new tunnel token, but not see the one that is there.
+- **Download or restore a backup**, because a backup has secrets in it. **Back up now** saves one to the folder you
+  chose on the phone.
+- **Update the app without help on Android 11 or older**, or before the app may install apps. Somebody then has
+  to do it on the phone.
+
+When an API key or a webhook is added through the admin page, the phone shows a notification, just as for webhooks
+added through the API.
+
+## If it doesn't work
+
+| What you see | What to do |
+| --- | --- |
+| The page doesn't open | Is **Admin page** on, and does the app show its notification? From another device, **Local network** has to be on |
+| It opens with `https://` only, or not at all with `http://` | HTTPS is on for the server. Use the `https://` address in the app |
+| It doesn't open on the same Wi-Fi | Guest networks often keep devices apart. Use another network, or the tunnel |
+| "This key is wrong" | Did you enter an API key (`sgw_…`)? You need an admin key (`sga-…`) |
+| Nothing after a restart of the phone | Turn on **Start on boot** under **Settings** |
+
+**Did a key get into the wrong hands?** Revoke it on the phone, then look through **Connect → API keys** and
+**Connect → Webhooks** for anything you didn't add. Revoking an admin key doesn't undo what somebody did with it.
+
+To manage the gateway from your own programs, see the [Admin API](admin-api.md).

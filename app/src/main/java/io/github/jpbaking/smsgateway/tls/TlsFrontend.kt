@@ -8,6 +8,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
@@ -42,6 +43,12 @@ class TlsFrontend(
     private var executor: ExecutorService? = null
     private val connections: MutableSet<Socket> = Collections.synchronizedSet(mutableSetOf())
     private val active = AtomicInteger()
+
+    /** Who is behind each connection to the backend, by that connection's own port. */
+    private val clients = ConcurrentHashMap<Int, InetAddress>()
+
+    /** The backend only sees this phone. Whoever comes in from [port] there is really this one. */
+    fun clientBehind(port: Int): InetAddress? = clients[port]
 
     /** The port actually bound, useful when [port] is 0. */
     val localPort: Int get() = serverSocket?.localPort ?: -1
@@ -104,6 +111,7 @@ class TlsFrontend(
     private fun handle(client: SSLSocket, pool: ExecutorService) {
         connections += client
         var backend: Socket? = null
+        var backendSide = 0
         try {
             client.soTimeout = HANDSHAKE_TIMEOUT_MS
             client.startHandshake()
@@ -114,6 +122,8 @@ class TlsFrontend(
                 soTimeout = IDLE_TIMEOUT_MS
             }
             connections += backend
+            backendSide = backend.localPort
+            clients[backendSide] = client.inetAddress
             client.tcpNoDelay = true
             val toClient = backend
             // Response direction on another thread; when the backend is done, the connection is.
@@ -131,6 +141,7 @@ class TlsFrontend(
             // Handshake failures (e.g. a client that doesn't trust the certificate) land here. Normal.
             close(client, backend)
         } finally {
+            clients.remove(backendSide)
             active.decrementAndGet()
         }
     }

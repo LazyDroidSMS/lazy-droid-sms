@@ -52,7 +52,7 @@ through the API.
 - **Delete** removes it, and drops deliveries that were still waiting to be retried.
 - A webhook **follows its API key**: it is paused while the key is switched off, and deleted when
   the key is revoked. Through the API, a key sees and removes only its own webhooks.
-- **Manage webhooks on this phone only** stops the API from adding or removing webhooks at all.
+- **API keys can't change webhooks** stops the API from adding or removing webhooks at all.
   Turn it on if no integration needs to register webhooks by itself.
 
 ## Events

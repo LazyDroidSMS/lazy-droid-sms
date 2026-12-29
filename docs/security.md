@@ -40,8 +40,8 @@ trust with your SMS inbox. A webhook also keeps working after the request that m
 tells you about each one: the phone shows a notification when a webhook is added through the API,
 and **Connect → Webhooks** lists them all, with the key that added each.
 
-If no integration needs to add webhooks by itself, turn on **Manage webhooks on this phone only**
-there. The API then can't add or remove webhooks at all.
+If no integration needs to add webhooks by itself, turn on **API keys can't change webhooks** there.
+Only the phone and its [admin page](admin.md) can then add or remove them.
 
 **Send to short codes** covers numbers of 6 digits or fewer. Some of those are premium-rate and
 cost money per message, so a key can't send to them unless you allow it.
@@ -52,11 +52,25 @@ Keys made with an earlier version keep working exactly as before, with every per
 marks each one with **Review this key**, and the Status tab reminds you. Open the key and
 switch off what it doesn't need, or tap **Keep them as they are**. Both clear the mark.
 
+## Admin keys
+
+The [admin page](admin.md) is off by default. If you turn it on, it has keys of its own, apart from the API
+keys. **An admin key is worth as much as your whole inbox**, because it can create an API key that reads every
+text.
+
+- Neither kind of key works in place of the other.
+- Admin keys are created, switched off and revoked **only at the phone**. The page can't change its own port or
+  who can open it either.
+- The page answers on the phone itself and through your tunnel. The local network needs a switch of its own, and
+  mobile data is always refused.
+- The phone shows a notification when an API key or a webhook is added through it.
+- If the tunnel leads to it, [put Cloudflare Access in front](admin.md#protect-it-with-cloudflare-access).
+
 ## How secrets are stored on the phone
 
 ```mermaid
 flowchart LR
-    K[API keys] -->|SHA-256 hash| DB[(App database)]
+    K[API keys, admin keys] -->|SHA-256 hash| DB[(App database)]
     S[Webhook signing secrets<br/>Secret webhook headers<br/>Cloudflare tunnel token<br/>HTTPS private key] -->|AES-256-GCM| DB
     KS[Android Keystore<br/>non-exportable key] -. encrypts / decrypts .-> S
 ```
@@ -83,7 +97,7 @@ file is **not encrypted**. Anyone who can read it gets:
 - webhook signing secrets and secret headers,
 - the Cloudflare tunnel token and the HTTPS private key.
 
-API keys are only in there as hashes, so a backup doesn't reveal them.
+API keys are only in there as hashes, so a backup doesn't reveal them. Admin keys aren't in there at all.
 
 Choose a folder that other people and apps can't read, and remember that a synced folder also puts
 the file in that cloud account. If a backup ends up in the wrong hands, replace the tunnel token,

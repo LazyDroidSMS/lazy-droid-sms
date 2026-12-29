@@ -8,11 +8,7 @@ import io.github.jpbaking.smsgateway.data.Direction
 import io.github.jpbaking.smsgateway.data.MessageEntity
 import io.github.jpbaking.smsgateway.data.MessageStatus
 import io.github.jpbaking.smsgateway.data.Scope
-import io.github.jpbaking.smsgateway.data.SecretBox
-import io.github.jpbaking.smsgateway.data.Settings
-import io.github.jpbaking.smsgateway.data.StoredHeader
 import io.github.jpbaking.smsgateway.data.ShortCodes
-import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.net.AccessPolicy
 import io.github.jpbaking.smsgateway.webhook.WebhookEvent
@@ -40,7 +36,6 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.net.URI
 import java.util.UUID
 
 /** The HTTP API, served by Ktor's CIO engine on the phone itself. */
@@ -208,42 +203,11 @@ class GatewayServer(private val app: GatewayApp) {
                     val caller = authorized(Scope.WEBHOOKS) ?: return@post
                     if (app.settings.webhooksPhoneOnly) return@post phoneOnly()
                     val req = call.receive<CreateWebhookRequest>()
-                    val scheme = runCatching { URI(req.url).scheme?.lowercase() }.getOrNull()
-                    if (scheme != "http" && scheme != "https") {
-                        return@post badRequest("'url' must be an http(s) URL")
-                    }
-                    val events = req.events ?: WebhookEvent.entries.map { it.wireName }
-                    val unknown = events.filter { WebhookEvent.fromWireName(it) == null }
-                    if (events.isEmpty() || unknown.isNotEmpty()) {
-                        return@post badRequest(
-                            "Unknown events: $unknown. Valid: ${WebhookEvent.entries.map { it.wireName }}",
-                        )
-                    }
-                    val headers = req.headers.orEmpty()
-                    validateHeaders(headers)?.let { return@post badRequest(it) }
-                    val hook = WebhookEntity(
-                        id = UUID.randomUUID().toString(),
-                        url = req.url,
-                        events = events.joinToString(","),
-                        secret = SecretBox.encrypt(req.secret?.takeIf { it.isNotBlank() } ?: Settings.randomToken()),
-                        createdAt = System.currentTimeMillis(),
-                        headers = StoredHeader.encode(
-                            headers.map {
-                                StoredHeader(
-                                    key = it.key.trim(),
-                                    value = if (it.isSecret) SecretBox.encrypt(it.value) else it.value,
-                                    isSecret = it.isSecret,
-                                )
-                            },
-                        ),
-                        insecure = req.insecure,
-                        createdByKeyId = caller.id,
-                        createdByKeyName = caller.name,
-                        createdVia = WebhookOrigin.API,
-                    )
+                    req.problem()?.let { return@post badRequest(it) }
+                    val hook = req.toEntity(caller.id, caller.name, WebhookOrigin.API)
                     app.db.webhooks().insert(hook)
                     // A new place for incoming SMS to go is worth the owner's attention.
-                    runCatching { app.notifier.webhookAdded(caller.name, hook.url) }
+                    runCatching { app.notifier.webhookAdded("API key \"${caller.name}\"", hook.url) }
                     call.respond(HttpStatusCode.Created, WebhookDto.from(hook, revealSecret = true))
                 }
 
@@ -302,34 +266,11 @@ class GatewayServer(private val app: GatewayApp) {
         )
     }
 
-    /** Returns an error message, or null if the headers are fine. */
-    private fun validateHeaders(headers: List<HeaderInput>): String? {
-        if (headers.size > MAX_HEADERS) return "At most $MAX_HEADERS headers are allowed"
-        val seen = mutableSetOf<String>()
-        for (h in headers) {
-            val key = h.key.trim()
-            if (!HEADER_NAME.matches(key)) return "Invalid header name: '${h.key}'"
-            val lower = key.lowercase()
-            if (lower in RESERVED_HEADERS || lower.startsWith("x-gateway-")) {
-                return "Header '$key' is set by the gateway and can't be overridden"
-            }
-            if (!seen.add(lower)) return "Duplicate header: '$key'"
-            if (h.value.any { it == '\r' || it == '\n' }) return "Header '$key' contains a line break"
-        }
-        return null
-    }
-
     private suspend fun RoutingContext.badRequest(message: String) {
         call.respond(HttpStatusCode.BadRequest, ErrorDto(message))
     }
 
     private companion object {
         const val TAG = "GatewayServer"
-        const val MAX_HEADERS = 20
-
-        // RFC 9110 token characters.
-        val HEADER_NAME = Regex("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
-
-        val RESERVED_HEADERS = setOf("content-type", "content-length", "host", "connection", "transfer-encoding")
     }
 }

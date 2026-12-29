@@ -44,7 +44,8 @@ app/src/main/java/io/github/jpbaking/smsgateway/
 ├── GatewayApp.kt        app-wide singletons (database, settings, SMS, webhooks)
 ├── data/                Room database, DAOs, settings, API keys, SecretBox (Keystore encryption)
 ├── server/              Ktor HTTP API (GatewayServer), its JSON types (Dto), and the SSE EventStream
-├── service/             foreground service that keeps the server alive, boot receiver
+├── admin/               the admin port: its server, API, and the host that connects both to the app
+├── service/             foreground service that keeps the server and the admin port alive, boot receiver
 ├── tunnel/              runs the bundled cloudflared, restarts it on network changes and crashes
 ├── sms/                 sending per SIM, receiving, sent/delivered callbacks, SIM listing
 ├── defaultsms/          optional default SMS app mode: phone message store, MMS, notifications, screens
@@ -89,6 +90,16 @@ nobody mixes them up.
   stopped, or in the companion that it isn't connected.
 - A chart only repeats what is also there as text.
 
+The admin page is in `app/src/main/assets/admin/`: plain JavaScript without a build step or libraries. It
+started as a copy of the one of LazyDroidHost.
+
+- Its colors and symbols are copies of those in `design/`, and its permission texts of those in `Scope`. Tests
+  compare them, so change both.
+- Text from outside only ever becomes text. No `innerHTML`, no inline scripts or styles: the page's rules for the
+  browser forbid them.
+- `AdminApi` knows nothing about Android. What it needs is in `AdminHost`, so its tests run without a phone.
+- The admin port's own settings and keys must stay out of its API.
+
 The companion app in `companion/` is a separate Gradle module (`:companion`) and APK: a client
 for the gateway's API that runs on another phone. Build it with
 `./gradlew :companion:assembleDebug :companion:testDebugUnitTest`.
@@ -116,7 +127,8 @@ cloud relay, can sit next to `GatewayServer` without changing it.
 - **Database changes** need a version bump in `AppDatabase` and a `Migration`, so existing installs
   keep their data.
 - **API changes** should stay backwards compatible within `/api/v1`. Update [docs/api.md](docs/api.md)
-  in the same pull request.
+  or [docs/admin-api.md](docs/admin-api.md) in the same pull request. New parts of the admin API also get a name in
+  `ADMIN_FEATURES`, so that clients can tell what a phone can do.
 - **The apps link to the docs.** The **?** buttons open pages in `docs/` by file name and heading
   anchor: `Tab.help` and `SettingsPage.help` in the gateway, and `openHelp(...)` calls in the
   companion. If you rename a docs page or one of those headings, update the links

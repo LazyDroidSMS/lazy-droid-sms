@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0f6b37">
+  <title>SMS Gateway admin</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="look.js"></script>
+  <script src="symbols.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="stats.js" defer></script>
+  <script src="status.js" defer></script>
+  <script src="connect.js" defer></script>
+  <script src="settings.js" defer></script>
+</head>
+<body>
+  <noscript><p class="muted center">This page needs JavaScript.</p></noscript>
+
+  <main id="login" hidden>
+    <form id="login-form" class="card">
+      <div class="band"><div id="login-bubble"></div><h1>SMS Gateway</h1></div>
+      <p class="muted">Enter an admin key. You make one in the app, under <strong>Connect</strong> &gt; <strong>Admin page</strong>. An API key doesn't work here.</p>
+      <input type="text" name="username" value="admin" autocomplete="username" hidden>
+      <label for="key">Admin key</label>
+      <input id="key" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+      <label class="check"><input id="stay" type="checkbox"> Stay signed in on this device</label>
+      <p id="login-error" class="bad" role="alert"></p>
+      <button class="primary">Sign in</button>
+      <p id="login-plain" class="small muted" hidden>This connection isn't encrypted. Use it only on a network you trust.</p>
+    </form>
+  </main>
+
+  <div id="main" hidden>
+    <nav id="menu" aria-label="Sections">
+      <a href="#status" data-symbol="overview">Status</a>
+      <a href="#statistics" data-symbol="statistics">Statistics</a>
+      <a href="#connect" data-symbol="link">Connect</a>
+      <a href="#settings" data-symbol="settings">Settings</a>
+    </nav>
+    <div id="screen">
+      <div id="top">
+        <header id="head"></header>
+      </div>
+      <main>
+        <div id="notices" role="status"></div>
+        <div id="filters"></div>
+        <div id="view"></div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="dialog"></dialog>
+  <p id="toast" role="status" hidden></p>
+</body>
+</html>

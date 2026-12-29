@@ -89,14 +89,14 @@ internal fun WebhooksSection(app: GatewayApp) {
 
     Section("Who can change webhooks", Symbol.LOCK) {
         SwitchRow(
-            "Manage webhooks on this phone only",
+            "API keys can't change webhooks",
             phoneOnly,
             {
                 phoneOnly = it
                 app.settings.webhooksPhoneOnly = it
             },
             detail = if (phoneOnly) {
-                "The API can't add or remove webhooks. A key can still list the ones it registered."
+                "Only this phone and its admin page can add or remove webhooks. A key can still list the ones it registered."
             } else {
                 "API keys with the \"manage its own webhooks\" permission can add and remove their own."
             },
@@ -197,6 +197,7 @@ private fun WebhookRow(hook: WebhookEntity, key: ApiKeyEntity?, onToggle: (Boole
 }
 
 private fun webhookOriginText(hook: WebhookEntity): String = when {
+    hook.createdVia == WebhookOrigin.ADMIN -> "Added with admin key \"${hook.createdByKeyName}\""
     hook.createdByKeyName != null -> "Added by API key \"${hook.createdByKeyName}\""
     hook.createdVia == WebhookOrigin.PHONE -> "Added on this phone"
     else -> "Added through the API (key unknown)"

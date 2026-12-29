@@ -29,6 +29,7 @@ sends each message. Everything runs on the phone: no cloud service, no subscript
 - 🔐 **Optional HTTPS**, with a self-signed certificate, your own PEM files, or a PKCS#12 file
 - 🌍 **Optional public access** through the built-in Cloudflare Tunnel: a fixed HTTPS address that
   works on mobile data, with no port forwarding
+- 🖥️ **Optional admin page**: manage the phone from a browser elsewhere, with statistics, settings, API keys and webhooks. It has a port and keys of its own, and an [API](docs/admin-api.md) for your own programs. See [Admin page](docs/admin.md)
 - 🗄️ **Backup and restore**, by hand or on a schedule, also to move to another phone
 - 🔄 **Updates in the app**, checked against the release's checksum. Automatic if you turn it on
 - 🔋 Runs as a foreground service, survives reboots, works on **Android 9 and newer**
@@ -103,6 +104,7 @@ buttons open it at the right page.
 - [HTTPS](docs/https.md): self-signed, pasted PEM, or PKCS#12 certificate
 - [Public access (Cloudflare Tunnel)](docs/tunnel.md)
 - [Default SMS app](docs/default-sms-app.md): every one-time code right away on Android 17, off by default
+- [Admin page](docs/admin.md) and [its API](docs/admin-api.md): manage the phone from elsewhere, off by default
 - [Security](docs/security.md): API keys, who can connect, how secrets are stored
 - [Troubleshooting](docs/troubleshooting.md)
 
@@ -129,8 +131,8 @@ buttons open it at the right page.
   reachable directly
 - [Sending pictures and group messages, and targeting Android 17](docs/roadmap/default-sms-app.md): what's
   left of the default SMS app mode
-- [Admin port, command line client, and several phones](docs/roadmap/admin-access.md): manage one or
-  more gateway phones from elsewhere, with admin keys that are separate from the API keys
+- [Command line client, and several phones](docs/roadmap/admin-access.md): manage more than one gateway
+  phone from one place
 
 ## Contributing
 

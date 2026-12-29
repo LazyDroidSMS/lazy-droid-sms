@@ -206,7 +206,8 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
             if (mode == TunnelMode.TOKEN) {
                 Muted(
                     "In Cloudflare Zero Trust, go to Networks > Tunnels, create a tunnel, and copy its token. " +
-                        "Add a public hostname with the service set to http://localhost:$port.",
+                        "Add a public hostname with the service set to http://localhost:$port." +
+                        if (settings.adminEnabled) " For the admin page, add another one, with http://localhost:${settings.adminPort}." else "",
                 )
                 OutlinedTextField(
                     value = tokenText,

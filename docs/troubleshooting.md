@@ -53,8 +53,8 @@ The key is valid but isn't allowed to do that. The body names the missing scope,
 `{"error": "…", "scope": "webhooks"}`. Open the key under **Connect → API keys** and switch
 it on there. See [Scopes](api.md#scopes).
 
-`403` from `POST` or `DELETE /api/v1/webhooks` without `"scope"` means **Manage webhooks on this
-phone only** is on. Add the webhook under **Connect → Webhooks** instead.
+`403` from `POST` or `DELETE /api/v1/webhooks` without `"scope"` means **API keys can't change
+webhooks** is on. Add the webhook under **Connect → Webhooks** instead.
 
 ## HTTPS: "certificate verify failed" or "unable to get local issuer certificate"
 
@@ -107,6 +107,10 @@ accepted the message.
 ## The database is getting big
 
 In **Settings → Storage**, tap **Edit**, lower **Keep messages for**, tap **Save**, then tap **Clean up now**. The default is 30 days.
+
+## The admin page doesn't open
+
+See [If it doesn't work](admin.md#if-it-doesnt-work) on the page about it.
 
 ## The companion app can't connect
 

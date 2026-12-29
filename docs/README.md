@@ -20,6 +20,8 @@ screen opens the page about that screen.
 | [HTTPS](https.md) | Serving the API over HTTPS with a self-signed, pasted or PKCS#12 certificate |
 | [Public access (Cloudflare Tunnel)](tunnel.md) | Reaching the API from the internet, over mobile data, without opening ports |
 | [Default SMS app](default-sms-app.md) | Optional: get every one-time code right away on Android 17, and text from the gateway phone |
+| [Admin page](admin.md) | Optional: manage the gateway from a browser, with a port and keys of its own |
+| [Admin API](admin-api.md) | The same from your own programs |
 | [Security](security.md) | API keys and their permissions, who can connect, how secrets are stored |
 | [Troubleshooting](troubleshooting.md) | Install blocks, messages stuck in `sending`, server not reachable, and more |
 
@@ -31,11 +33,13 @@ flowchart TD
     start --> recv[Get incoming SMS on my server]
     start --> chat[Text from another phone]
     start --> remote[Reach the gateway from outside my network]
+    start --> manage[Manage the phone from my computer]
     send --> gs[Getting started] --> api[API reference]
     recv --> wh[Webhooks]
     recv -. "can't receive calls?" .-> ev[Event stream]
     chat --> comp[Companion app]
     remote --> tun[Cloudflare Tunnel]
+    manage --> adm[Admin page]
     remote -. "or a VPN" .-> sec["Security: Who can connect"]
 ```
 
