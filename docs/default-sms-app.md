@@ -49,7 +49,9 @@ It's laid out like the messaging app on Samsung Galaxy phones, and follows the p
 - **Two SIMs?** Replies go out on the SIM the conversation last used. Tap the SIM in the message box to
   change it.
 - **Notifications** have **Reply**, **Mark as read** and, for a one-time code, **Copy code**.
-- **MMS** download by themselves, but abroad they wait for a tap, because that can cost extra.
+- **MMS** download by themselves, but abroad they wait for a tap, because that can cost extra. This is
+  new and hasn't been tested on a real mobile network yet. If one doesn't arrive, please open an
+  [issue](https://github.com/jpbaking/sms-gateway-android/issues).
 
 **Deleting** a text here deletes it from the phone. The gateway's own list keeps its copy until it is
 [cleaned up](settings.md#storage).

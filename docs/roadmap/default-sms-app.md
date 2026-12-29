@@ -12,8 +12,10 @@ Tested on an Android 17 (37.2) emulator in December 2026, with `targetSdk` 36 an
 | Ordinary code: `Your verification code is 482913` | arrives | arrives |
 | Code tied to a website (WebOTP), with a last line like `@example.com #771204` | **held back** | arrives in the same second |
 
+The mode was then tested on a real phone with a SIM, except for MMS: the carrier doesn't offer it.
+
 Still not checked: whether held-back texts really arrive after 3 hours, which is what Google's
-documentation says, and how the mode behaves on a real phone with a SIM.
+documentation says.
 
 Google's documentation:
 [apps targeting Android 17](https://developer.android.com/about/versions/17/behavior-changes-17),
@@ -21,7 +23,8 @@ Google's documentation:
 
 ## Still to do
 
-- **Test on a real phone**, above all MMS: carriers differ, and the emulator only talked to a fake server.
+- **Test MMS on a real mobile network.** So far it has only been received on an emulator, from a fake
+  server.
 - **Send pictures and group messages.** Replying to a group is switched off until then.
 - Maybe later: MMS in the API and webhooks.
 
