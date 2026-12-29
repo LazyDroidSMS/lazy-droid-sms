@@ -4,8 +4,10 @@ import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.MessageStatus
+import io.github.jpbaking.smsgateway.defaultsms.SendState
 import io.github.jpbaking.smsgateway.webhook.WebhookEvent
 import kotlinx.coroutines.launch
 
@@ -14,14 +16,15 @@ class SmsStatusReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(EXTRA_MESSAGE_ID) ?: return
+        val saved = intent.getStringExtra(EXTRA_SAVED)?.let(Uri::parse)
         val resultCode = resultCode
         val app = context.applicationContext as GatewayApp
         val pending = goAsync()
         app.scope.launch {
             try {
                 when (intent.action) {
-                    ACTION_SENT -> onSent(app, id, resultCode)
-                    ACTION_DELIVERED -> onDelivered(app, id)
+                    ACTION_SENT -> onSent(app, id, resultCode, saved)
+                    ACTION_DELIVERED -> onDelivered(app, id, saved)
                 }
             } finally {
                 pending.finish()
@@ -29,30 +32,36 @@ class SmsStatusReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun onSent(app: GatewayApp, id: String, resultCode: Int) {
+    private suspend fun onSent(app: GatewayApp, id: String, resultCode: Int, saved: Uri?) {
         val dao = app.db.messages()
         val now = System.currentTimeMillis()
         if (resultCode != Activity.RESULT_OK) {
             val current = dao.get(id) ?: return
             if (current.status == MessageStatus.FAILED) return // another part already failed
             dao.setStatus(id, MessageStatus.FAILED, "Send failed (${sendErrorName(resultCode)})", now)
+            saved?.let {
+                app.phoneStore.setOutgoingState(it, SendState.FAILED)
+                app.messageNotifier.sendFailed(current.phoneNumber)
+            }
             dao.get(id)?.let { app.webhooks.dispatch(WebhookEvent.FAILED, it) }
             return
         }
         val updated = dao.recordPartSent(id, now) ?: return
         if (updated.status == MessageStatus.SENDING && updated.partsSent >= updated.partCount) {
             dao.setStatus(id, MessageStatus.SENT, null, now)
+            saved?.let { app.phoneStore.setOutgoingState(it, SendState.SENT) }
             dao.get(id)?.let { app.webhooks.dispatch(WebhookEvent.SENT, it) }
         }
     }
 
-    private suspend fun onDelivered(app: GatewayApp, id: String) {
+    private suspend fun onDelivered(app: GatewayApp, id: String, saved: Uri?) {
         val dao = app.db.messages()
         val now = System.currentTimeMillis()
         val updated = dao.recordPartDelivered(id, now) ?: return
         val stillOpen = updated.status == MessageStatus.SENDING || updated.status == MessageStatus.SENT
         if (stillOpen && updated.partsDelivered >= updated.partCount) {
             dao.setStatus(id, MessageStatus.DELIVERED, null, now)
+            saved?.let { app.phoneStore.setOutgoingState(it, SendState.DELIVERED) }
             dao.get(id)?.let { app.webhooks.dispatch(WebhookEvent.DELIVERED, it) }
         }
     }
@@ -71,5 +80,8 @@ class SmsStatusReceiver : BroadcastReceiver() {
         const val ACTION_DELIVERED = "io.github.jpbaking.smsgateway.SMS_DELIVERED"
         const val EXTRA_MESSAGE_ID = "message_id"
         const val EXTRA_PART = "part"
+
+        /** The message's row in the phone's own store, when this is the default SMS app. */
+        const val EXTRA_SAVED = "saved"
     }
 }

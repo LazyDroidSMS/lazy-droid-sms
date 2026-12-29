@@ -19,6 +19,7 @@ sends each message. Everything runs on the phone: no cloud service, no subscript
 - 📥 **Receive SMS** as webhooks, signed with HMAC-SHA256 and retried for up to 3 days while your server is down
 - 📡 **Optional live event stream** (Server-Sent Events) with replay after a dropped connection, for client apps
 - 💬 **Companion app** for another phone: the gateway's texts as conversations, with contact names and replies on the right SIM. See [Companion app](docs/companion.md)
+- 📱 **Optional default SMS app mode**: gets the one-time codes that Android 17 holds back from other apps, with a messaging app for the phone itself. See [Default SMS app](docs/default-sms-app.md)
 - 📶 **Dual-SIM and multi-SIM**: pick the SIM per message, and see which SIM received each one
 - ✅ **Delivery tracking**: `queued` → `sent` → `delivered` (or `failed`, with the reason)
 - 🔑 **Named API keys**: one per app, each with only the permissions it needs, shown once, stored hashed, and recorded on every message
@@ -101,6 +102,7 @@ buttons open it at the right page.
 - [Dual-SIM and multi-SIM](docs/multi-sim.md)
 - [HTTPS](docs/https.md): self-signed, pasted PEM, or PKCS#12 certificate
 - [Public access (Cloudflare Tunnel)](docs/tunnel.md)
+- [Default SMS app](docs/default-sms-app.md): every one-time code right away on Android 17, off by default
 - [Security](docs/security.md): API keys, who can connect, how secrets are stored
 - [Troubleshooting](docs/troubleshooting.md)
 
@@ -125,9 +127,8 @@ buttons open it at the right page.
 
 - Cloud relay: the phone connects out to a server over WebSocket/SSE, so it doesn't need to be
   reachable directly
-- [Optional default SMS app mode](docs/roadmap/default-sms-app.md): Android 17 holds back some
-  one-time codes for 3 hours, except for the phone's default SMS app. Off by default, and not needed
-  on Android 16 and older
+- [Sending pictures and group messages, and targeting Android 17](docs/roadmap/default-sms-app.md): what's
+  left of the default SMS app mode
 - [Admin port, command line client, and several phones](docs/roadmap/admin-access.md): manage one or
   more gateway phones from elsewhere, with admin keys that are separate from the API keys
 

@@ -12,6 +12,11 @@ Android and Google Play Protect are cautious about sideloaded apps that use SMS.
 | A permission is greyed out: "Restricted setting" | App info → ⋮ → **Allow restricted settings**, then grant it |
 | "App not installed" when updating | The new APK is signed with a different key. Debug builds and release builds can't update each other. Uninstall first, which deletes the app's data |
 
+## One-time codes arrive hours late
+
+Android 17 holds back some texts with one-time codes for 3 hours, except for the phone's default SMS app.
+Make SMS Gateway the [default SMS app](default-sms-app.md) to get them right away.
+
 ## I can't reach the server
 
 1. Is the notification "SMS gateway running" showing? If not, open the app and tap **Start server**.

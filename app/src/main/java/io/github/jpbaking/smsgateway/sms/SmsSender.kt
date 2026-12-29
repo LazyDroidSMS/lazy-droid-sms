@@ -10,6 +10,8 @@ import android.util.Log
 import io.github.jpbaking.smsgateway.data.MessageDao
 import io.github.jpbaking.smsgateway.data.MessageEntity
 import io.github.jpbaking.smsgateway.data.MessageStatus
+import io.github.jpbaking.smsgateway.defaultsms.PhoneStore
+import io.github.jpbaking.smsgateway.defaultsms.SendState
 import io.github.jpbaking.smsgateway.webhook.WebhookDispatcher
 import io.github.jpbaking.smsgateway.webhook.WebhookEvent
 
@@ -18,10 +20,13 @@ class SmsSender(
     private val context: Context,
     private val messages: MessageDao,
     private val webhooks: WebhookDispatcher,
+    private val phoneStore: PhoneStore,
 ) {
 
     suspend fun send(message: MessageEntity, sim: SimInfo?) {
         val now = System.currentTimeMillis()
+        // Null unless this is the phone's default SMS app: otherwise Android saves it by itself.
+        val saved = phoneStore.saveOutgoingSms(message.phoneNumber, message.body, sim?.subscriptionId ?: -1)
         try {
             val manager = smsManagerFor(sim?.subscriptionId)
             val parts = manager.divideMessage(message.body)
@@ -32,11 +37,12 @@ class SmsSender(
                 slot = sim?.slot ?: -1,
                 now = now,
             )
-            val sent = ArrayList(parts.indices.map { statusIntent(SmsStatusReceiver.ACTION_SENT, message.id, it) })
-            val delivered = ArrayList(parts.indices.map { statusIntent(SmsStatusReceiver.ACTION_DELIVERED, message.id, it) })
+            val sent = ArrayList(parts.indices.map { statusIntent(SmsStatusReceiver.ACTION_SENT, message.id, it, saved) })
+            val delivered = ArrayList(parts.indices.map { statusIntent(SmsStatusReceiver.ACTION_DELIVERED, message.id, it, saved) })
             manager.sendMultipartTextMessage(message.phoneNumber, null, parts, sent, delivered)
         } catch (e: Exception) {
             Log.e(TAG, "Sending ${message.id} failed", e)
+            saved?.let { phoneStore.setOutgoingState(it, SendState.FAILED) }
             messages.setStatus(message.id, MessageStatus.FAILED, e.message ?: e.javaClass.simpleName, now)
             messages.get(message.id)?.let { webhooks.dispatch(WebhookEvent.FAILED, it) }
         }
@@ -56,13 +62,14 @@ class SmsSender(
         }
     }
 
-    private fun statusIntent(action: String, messageId: String, part: Int): PendingIntent {
+    private fun statusIntent(action: String, messageId: String, part: Int, saved: Uri?): PendingIntent {
         // The data URI makes each intent distinct, so PendingIntents for different parts and
         // messages are never merged by the system.
         val intent = Intent(action, Uri.parse("smsgateway://status/$messageId/$part"))
             .setClass(context, SmsStatusReceiver::class.java)
             .putExtra(SmsStatusReceiver.EXTRA_MESSAGE_ID, messageId)
             .putExtra(SmsStatusReceiver.EXTRA_PART, part)
+            .putExtra(SmsStatusReceiver.EXTRA_SAVED, saved?.toString())
         // The telephony stack adds the delivery report PDU as an extra, so it must be mutable.
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
