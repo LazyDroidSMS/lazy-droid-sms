@@ -120,4 +120,9 @@ added through the API.
 **Did a key get into the wrong hands?** Revoke it on the phone, then look through **Connect → API keys** and
 **Connect → Webhooks** for anything you didn't add. Revoking an admin key doesn't undo what somebody did with it.
 
+## From the command line
+
+[`lds`](https://github.com/LazyDroidSMS/lds-cli) does the same as the page, for one or several phones. It uses the same
+address and an admin key. It's still in development.
+
 To manage the gateway from your own programs, see the [Admin API](admin-api.md).

@@ -1,6 +1,6 @@
 # Plan: admin port, command line client, and several phones
 
-**Status:** steps 1 and 5 are done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
+**Status:** steps 1, 2 and 5 are done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
 started. Their order is a suggestion.
 
 Manage a gateway phone from elsewhere, and manage several of them from one place. The model is
@@ -40,8 +40,8 @@ for it, and a command line client called `ldh`.
 
 1. ✅ **Admin port, keys, API and page:** status, settings, API keys, webhooks, logs, backup and updates. With a
    reference in the user guide.
-2. **Command line client**, called `lds`, in a repository of its own from the start. No release before the admin API
-   has settled.
+2. ✅ **Command line client**, called `lds`, in [a repository of its own](https://github.com/LazyDroidSMS/lds-cli).
+   No release before the admin API has settled. Phones have names, and are switched with the same words as in `ldh`.
 3. **Several phones in LDS Companion.** The phone that is saved today becomes the first one. Always show
    which phone is active, so that nobody replies from the wrong number.
 4. **Admin functions in LDS Companion.**
@@ -51,8 +51,3 @@ for it, and a command line client called `ldh`.
 
 The status of the admin API has the gateway's `version` and `features`, so that clients in other repositories
 can say "update this phone first".
-
-## Open questions
-
-- What to call a saved phone, and how to switch. Suggestion: just "phone", for example
-  `use attic` and `--phone attic`. Use the same words as `ldh`.
