@@ -76,6 +76,7 @@ private fun GatewayRoot(app: GatewayApp) {
             }
         }
     }
+    OnceDialog(app)
 }
 
 /** Grey on every screen while the server is stopped, because then nothing gets in or out through it. */

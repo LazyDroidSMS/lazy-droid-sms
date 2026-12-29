@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.AdminKeyEntity
-import io.github.jpbaking.smsgateway.data.AdminKeys
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.design.Muted
 import io.github.jpbaking.smsgateway.design.Panel
@@ -175,8 +174,7 @@ internal fun AdminSection(app: GatewayApp) {
 private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
     val scope = rememberCoroutineScope()
     val keys by remember { app.adminKeys.observe() }.collectAsStateWithLifecycle(initialValue = null)
-    var showCreate by remember { mutableStateOf(false) }
-    var issued by remember { mutableStateOf<AdminKeys.Issued?>(null) }
+    var showCreate by rememberSaveable { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf<AdminKeyEntity?>(null) }
 
     Section("Admin keys", Symbol.KEY) {
@@ -205,7 +203,7 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
     }
 
     if (showCreate) {
-        var name by remember { mutableStateOf("") }
+        var name by rememberSaveable { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showCreate = false },
@@ -225,9 +223,15 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    scope.launch {
+                    // Goes on if the screen is built anew in the meantime, so that the key is always shown.
+                    app.scope.launch {
                         try {
-                            issued = app.adminKeys.create(name)
+                            val issued = app.adminKeys.create(name)
+                            app.once = Once(
+                                "Key for \"${issued.record.name}\"",
+                                "Copy it, or type it on the other device. It won't be shown again; if you lose it, make a new one.",
+                                "Admin key", issued.plaintext,
+                            )
                             showCreate = false
                         } catch (e: IllegalArgumentException) {
                             error = e.message ?: "Invalid name"
@@ -236,13 +240,6 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
                 }) { Text("Create") }
             },
             dismissButton = { TextButton(onClick = { showCreate = false }) { Text("Cancel") } },
-        )
-    }
-
-    issued?.let {
-        ShowKeyOnceDialog(
-            it.record.name, it.plaintext, "Copy it, or type it on the other device. It won't be shown again; if you lose it, make a new one.",
-            label = "Admin key", onDone = { issued = null },
         )
     }
 
