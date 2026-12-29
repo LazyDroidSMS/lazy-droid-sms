@@ -15,7 +15,7 @@ screen opens the page about that screen.
 | [API reference](api.md) | Every endpoint, with request and response examples |
 | [Webhooks](webhooks.md) | Getting incoming SMS and delivery status pushed to your server, verifying signatures, retries |
 | [Event stream (SSE)](events.md) | Optional live stream of the same events, for client apps that keep a connection open |
-| [Companion app](companion.md) | A messaging app for another phone that shows and sends the gateway's texts |
+| [Companion app](companion.md) | A messaging app for another phone that shows and sends the gateway's texts, and can manage it |
 | [Dual-SIM and multi-SIM](multi-sim.md) | Choosing which SIM sends a message, and telling which SIM received one |
 | [HTTPS](https.md) | Serving the API over HTTPS with a self-signed, pasted or PKCS#12 certificate |
 | [Public access (Cloudflare Tunnel)](tunnel.md) | Reaching the API from the internet, over mobile data, without opening ports |

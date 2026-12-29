@@ -42,9 +42,10 @@ for it, and a command line client called `ldh`.
    reference in the user guide.
 2. ✅ **Command line client**, called `lds`, in [a repository of its own](https://github.com/LazyDroidSMS/lds-cli).
    No release before the admin API has settled. Phones have names, and are switched with the same words as in `ldh`.
-3. **Several phones in LDS Companion.** The phone that is saved today becomes the first one. Always show
+3. ✅ **Several phones in LDS Companion.** The phone that is saved today becomes the first one. Always show
    which phone is active, so that nobody replies from the wrong number.
-4. **Admin functions in LDS Companion.**
+4. ✅ **Admin functions in LDS Companion**, on the same four pages as in the browser. See
+   [Companion app](../companion.md#manage-a-phone).
 5. ✅ **Move LDS Companion to its own repository**, [lds-companion](https://github.com/LazyDroidSMS/lds-companion). It has
    copies of the shared modules, and the releases here bring its older versions along. See
    [Contributing](../../CONTRIBUTING.md#releases-maintainers).
