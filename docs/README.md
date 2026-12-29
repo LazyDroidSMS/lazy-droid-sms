@@ -19,6 +19,7 @@ screen opens the page about that screen.
 | [Dual-SIM and multi-SIM](multi-sim.md) | Choosing which SIM sends a message, and telling which SIM received one |
 | [HTTPS](https.md) | Serving the API over HTTPS with a self-signed, pasted or PKCS#12 certificate |
 | [Public access (Cloudflare Tunnel)](tunnel.md) | Reaching the API from the internet, over mobile data, without opening ports |
+| [Default SMS app](default-sms-app.md) | Optional: get every one-time code right away on Android 17, and text from the gateway phone |
 | [Security](security.md) | API keys and their permissions, who can connect, how secrets are stored |
 | [Troubleshooting](troubleshooting.md) | Install blocks, messages stuck in `sending`, server not reachable, and more |
 

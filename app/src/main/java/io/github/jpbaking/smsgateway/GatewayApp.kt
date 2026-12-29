@@ -11,6 +11,11 @@ import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.GatewayBackupCodec
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.TunnelMode
+import io.github.jpbaking.smsgateway.defaultsms.DefaultSms
+import io.github.jpbaking.smsgateway.defaultsms.MessageNotifier
+import io.github.jpbaking.smsgateway.defaultsms.MessagingPrefs
+import io.github.jpbaking.smsgateway.defaultsms.PhoneContacts
+import io.github.jpbaking.smsgateway.defaultsms.PhoneStore
 import io.github.jpbaking.smsgateway.maintenance.CleanupWorker
 import io.github.jpbaking.smsgateway.net.CellularAddresses
 import io.github.jpbaking.smsgateway.service.Notifier
@@ -64,6 +69,14 @@ class GatewayApp : Application(), BackupHost {
         private set
     lateinit var updater: AppUpdater
         private set
+    lateinit var phoneStore: PhoneStore
+        private set
+    lateinit var phoneContacts: PhoneContacts
+        private set
+    lateinit var messageNotifier: MessageNotifier
+        private set
+    lateinit var messagingPrefs: MessagingPrefs
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -78,10 +91,15 @@ class GatewayApp : Application(), BackupHost {
         CleanupWorker.schedule(this)
         sims = SimRepository(this)
         webhooks = WebhookDispatcher(this, db.webhooks(), events, apiKeys)
-        sender = SmsSender(this, db.messages(), webhooks)
+        phoneStore = PhoneStore(this)
+        phoneContacts = PhoneContacts(this)
+        messagingPrefs = MessagingPrefs(this)
+        messageNotifier = MessageNotifier(this, phoneStore, phoneContacts)
+        sender = SmsSender(this, db.messages(), webhooks, phoneStore)
         tunnel = CloudflaredTunnel(this, settings)
         cellular = CellularAddresses(this)
         notifier = Notifier(this)
+        scope.launch { DefaultSms.syncLauncherIcon(this@GatewayApp) }
         backupManager = BackupManager(context = this, host = this, scope = scope)
         updater = AppUpdater(
             context = this,

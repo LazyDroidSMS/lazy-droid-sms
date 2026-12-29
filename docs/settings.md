@@ -13,6 +13,7 @@ flowchart LR
     settings --> keys[API keys]
     settings --> hooks[Webhooks]
     settings --> sse[Event stream]
+    settings --> sms[Default SMS app]
     settings --> storage["Storage & backup"]
     settings --> about[About]
 ```
@@ -41,6 +42,9 @@ The home screen. It doesn't change any settings.
 The latest 200 messages, newest first, filtered by **All**, **Received** or **Sent**. Each one
 shows the number, the SIM, its [status](api.md#message-status), and for sent messages the name of
 the API key that sent it. Use [`GET /api/v1/messages`](api.md#get-apiv1messages) for older ones.
+
+This is the gateway's own log. If SMS Gateway is the [default SMS app](default-sms-app.md), a button at
+the top opens **Gateway Messages**, where you read and write texts as conversations.
 
 ## Server
 
@@ -119,6 +123,12 @@ See [Webhooks](webhooks.md).
 | **Serve the event stream** | Off | Serves `GET /api/v1/events`, a live stream of the same events webhooks get. Needed for live updates in the [companion app](companion.md) |
 
 While it's on, the card shows how many clients are connected. See [Event stream](events.md).
+
+## Default SMS app
+
+Off by default. Makes SMS Gateway the phone's messaging app, so that one-time codes arrive right away on
+Android 17. **Turn on** explains what you give up, then Android asks you to confirm. See
+[Default SMS app](default-sms-app.md).
 
 ## Storage
 

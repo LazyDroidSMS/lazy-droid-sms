@@ -45,7 +45,7 @@ import io.github.jpbaking.smsgateway.tunnel.TunnelState
 import io.github.jpbaking.smsgateway.updater.ApkInstaller
 import io.github.jpbaking.smsgateway.updater.UpdateState
 
-private val requiredPermissions: Array<String> = buildList {
+internal val requiredPermissions: Array<String> = buildList {
     add(Manifest.permission.SEND_SMS)
     add(Manifest.permission.RECEIVE_SMS)
     add(Manifest.permission.READ_PHONE_STATE)

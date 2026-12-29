@@ -144,7 +144,8 @@ any message it didn't send.
 
 - Times are Unix **milliseconds**.
 - `phoneNumber` is the recipient for `out` and the sender for `in`.
-- `apiKeyId` and `apiKeyName` say which key sent an outgoing message. They are `null` for incoming
+- `apiKeyId` and `apiKeyName` say which key sent an outgoing message. They are `null` for texts written
+  on the phone itself, as the [default SMS app](default-sms-app.md), and for incoming
   messages.
 
 ### Message status

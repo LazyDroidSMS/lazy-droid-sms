@@ -38,6 +38,8 @@ internal fun MessagesScreen(app: GatewayApp, padding: PaddingValues) {
     var filter by rememberSaveable { mutableStateOf<Direction?>(null) }
     val shown = remember(messages, filter) { filter?.let { f -> messages.filter { it.direction == f } } ?: messages }
 
+    val isDefault = isDefaultSmsApp()
+
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -48,6 +50,7 @@ internal fun MessagesScreen(app: GatewayApp, padding: PaddingValues) {
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (isDefault) item { OpenMessagesCard() }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })

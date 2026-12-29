@@ -33,6 +33,10 @@ Debug builds install as a separate app (`io.github.jpbaking.smsgateway.debug`), 
 to a release build on the same phone. SMS needs a real phone with a SIM. The emulator can fake
 incoming SMS, but it can't send real ones.
 
+Texts reach the app twice when it is the default SMS app, and each has one job. `SMS_RECEIVED` always
+feeds the gateway's database and webhooks. `SMS_DELIVER` only saves to the phone's message store and
+notifies. Keep it that way, or texts are stored or sent to webhooks twice.
+
 ## How the code is organised
 
 ```
@@ -43,6 +47,7 @@ app/src/main/java/io/github/jpbaking/smsgateway/
 ├── service/             foreground service that keeps the server alive, boot receiver
 ├── tunnel/              runs the bundled cloudflared, restarts it on network changes and crashes
 ├── sms/                 sending per SIM, receiving, sent/delivered callbacks, SIM listing
+├── defaultsms/          optional default SMS app mode: phone message store, MMS, notifications, screens
 ├── webhook/             webhook dispatch, signing, and the retrying WorkManager worker
 ├── maintenance/         daily retention purge and database compaction
 └── ui/                  Jetpack Compose screens

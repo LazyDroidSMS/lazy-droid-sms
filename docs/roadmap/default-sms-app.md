@@ -1,62 +1,34 @@
-# Plan: optional default SMS app mode
+# Plan: what's left of the default SMS app mode
 
-**Status:** not started. The first step is a prototype.
+**Status:** the mode itself is built. See the user guide: [Default SMS app](../default-sms-app.md).
 
-An optional mode where SMS Gateway is the phone's default SMS app, so that a gateway phone on
-Android 17 gets every one-time code right away.
+## What the prototype showed
 
-- Off by default. The user turns it on, and Android asks them to confirm.
-- Not needed on Android 16 and older, where the gateway keeps working as it does today.
-- The catch: a phone has only one default SMS app, so the gateway replaces Google Messages or Samsung
-  Messages in that role. That suits a spare phone, not one used for everyday texting.
+Tested on an Android 17 (37.2) emulator in December 2026, with `targetSdk` 36 and one text of each kind:
 
-## The problem
+| Text | Any other app | Default SMS app |
+| --- | --- | --- |
+| Normal text | arrives | arrives |
+| Ordinary code: `Your verification code is 482913` | arrives | arrives |
+| Code tied to a website (WebOTP), with a last line like `@example.com #771204` | **held back** | arrives in the same second |
 
-Android 17 holds back texts with one-time codes from most apps for 3 hours, to stop apps from
-stealing them. What the gateway gets depends on the kind of code and on the app's `targetSdk`:
-
-| Text | Android 16, target 36 | Android 17, target 36 | Android 17, target 37 |
-| --- | --- | --- | --- |
-| Normal text | arrives | arrives | arrives |
-| Ordinary code: `Your verification code is 482913` | arrives | arrives | **held back** |
-| Code tied to a website (WebOTP), with a last line like `@example.com #771204` | arrives | **held back** | not tested |
-
-This is why `targetSdk` stays at 36 for now. That keeps ordinary codes working, but doesn't help with
-the ones tied to a website: Android 17 holds those back whatever the app targets.
-
-According to Google, the default SMS app is exempt.
-
-### How sure this is
-
-- The table comes from emulator tests in December 2026, with one text of each kind and a wait of 10 to
-  20 seconds. The 3 hours are from Google's documentation. Nobody has checked that the texts really
-  arrive after that.
-- The exemption for the default SMS app is **not tested**. The prototype has to prove it.
+Still not checked: whether held-back texts really arrive after 3 hours, which is what Google's
+documentation says, and how the mode behaves on a real phone with a SIM.
 
 Google's documentation:
 [apps targeting Android 17](https://developer.android.com/about/versions/17/behavior-changes-17),
 [all apps on Android 17](https://developer.android.com/about/versions/17/behavior-changes-all).
 
-## Steps
+## Still to do
 
-1. **Prototype**, on its own branch: the least that makes Android 17 accept the gateway as the default
-   SMS app. Send it both kinds of code. If they don't arrive right away, the idea doesn't work: stop
-   there.
-2. **The real thing:**
-   - save every text to the phone's own message store
-   - show notifications for new texts
-   - receive MMS, so that picture and group messages aren't lost
-   - a basic screen to write a text, which Android requires of a default SMS app
-   - the setting, with an explanation of what the user gives up, including RCS chats
-   - the user guide
-
-`sms/SmsReceiver.kt` listens to `SMS_RECEIVED`. The default SMS app also gets `SMS_DELIVER` for the
-same text, so make sure that no text is stored or sent to webhooks twice.
+- **Test on a real phone**, above all MMS: carriers differ, and the emulator only talked to a fake server.
+- **Send pictures and group messages.** Replying to a group is switched off until then.
+- Maybe later: MMS in the API and webhooks.
 
 ## Later: targeting Android 17
 
-This mode would remove the one-time-code problem only for people who turn it on. For everyone else,
-`targetSdk` 37 would still hold back ordinary codes.
+`targetSdk` stays at 36. From 37, Android 17 holds back ordinary codes too, for everyone who doesn't turn
+this mode on.
 
 From 37, both apps also need the `ACCESS_LOCAL_NETWORK` runtime permission to talk to other devices on
 the local network. See
@@ -66,6 +38,12 @@ the local network. See
 
 - `adb emu sms send <number> <text>` fakes an incoming text. `\n` in the text makes a line break, which
   a WebOTP code needs.
+- `adb emu sms pdu` does nothing on emulator 37.3. To fake an MMS announcement, call the phone service's
+  `injectSmsPduForSubscriber` as root, with a class 1 message.
+- MMS is switched off on the emulator. `cmd phone cc set-value -s 0 enabledMMS true` turns it on, and the
+  mobile profile (APN) needs the type `mms`.
+- `Telephony.Sms.getDefaultSmsPackage` doesn't name the app on Android 17, even when it has the role. Ask
+  `RoleManager.isRoleHeld` instead.
 - On Android 16 and 17, `adb emu redir` arrives on the emulated mobile network, where the gateway
   answers `403` on purpose. Use `adb forward` instead, or the `wlan0` address from inside the emulator.
 - On Android 9, `uiautomator dump` fails while a text cursor blinks. If an older dump file is still

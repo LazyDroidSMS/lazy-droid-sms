@@ -71,6 +71,8 @@ flowchart LR
   [backup](#backups) in the app and restore it on the new phone.
 - Message text and phone numbers are stored in the app's private storage, which other apps can't read,
   but they aren't encrypted separately.
+- As the [default SMS app](default-sms-app.md), the gateway also saves texts in the phone's own message
+  store. Other apps with the SMS permission can read them there, as with any messaging app.
 
 ## Backups
 
