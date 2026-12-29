@@ -97,7 +97,7 @@ show from [`GET /api/v1/messages`](api.md#get-apiv1messages), then carry on with
 
 A typical client, such as an app on a second phone that shows the gateway's SMS and sends through
 it, does this. The [companion app](companion.md) works this way, and its source in
-[`companion/`](../companion) is a working example.
+[its repository](https://github.com/LazyDroidSMS/lds-companion) is a working example.
 
 1. On start, load history with `GET /api/v1/messages?limit=100` (page with `offset`), and the SIMs
    with `GET /api/v1/sims`.

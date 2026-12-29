@@ -1,10 +1,10 @@
 # Plan: admin port, command line client, and several phones
 
-**Status:** step 1 is done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
+**Status:** steps 1 and 5 are done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
 started. Their order is a suggestion.
 
 Manage a gateway phone from elsewhere, and manage several of them from one place. The model is
-[LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-hosting), which has an admin port, an API
+[LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-host), which has an admin port, an API
 for it, and a command line client called `ldh`.
 
 ## Decided
@@ -40,16 +40,14 @@ for it, and a command line client called `ldh`.
 
 1. ✅ **Admin port, keys, API and page:** status, settings, API keys, webhooks, logs, backup and updates. With a
    reference in the user guide.
-2. **Command line client**, in a repository of its own from the start. No release before the admin API
+2. **Command line client**, called `lds`, in a repository of its own from the start. No release before the admin API
    has settled.
 3. **Several phones in LDS Companion.** The phone that is saved today becomes the first one. Always show
    which phone is active, so that nobody replies from the wrong number.
 4. **Admin functions in LDS Companion.**
-5. **Move LDS Companion to its own repository**, once the API is stable:
-   - Installed apps look for updates in this repository. One last release from here has to point them to
-     the new one. Whoever skips it has to install by hand.
-   - The signing key has to be the same, or Android refuses the update.
-   - It shares the `:backup` and `:updater` modules with the gateway. Decide between a library and a copy.
+5. ✅ **Move LDS Companion to its own repository**, [lds-companion](https://github.com/LazyDroidSMS/lds-companion). It has
+   copies of the shared modules, and the releases here bring its older versions along. See
+   [Contributing](../../CONTRIBUTING.md#releases-maintainers).
 
 The status of the admin API has the gateway's `version` and `features`, so that clients in other repositories
 can say "update this phone first".
@@ -58,4 +56,3 @@ can say "update this phone first".
 
 - What to call a saved phone, and how to switch. Suggestion: just "phone", for example
   `use attic` and `--phone attic`. Use the same words as `ldh`.
-- The name of the command line client.

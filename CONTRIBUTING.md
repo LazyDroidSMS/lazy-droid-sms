@@ -79,9 +79,9 @@ flowchart TB
 ```
 
 The look is in `design/` (`:design`): colors, symbols, the bubble, headers, cards and charts. It started
-as a copy of the one of [LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-hosting/tree/main/design)
-and knows nothing about the gateway. Both apps use it. The companion app has cyan headers, so that
-nobody mixes them up.
+as a copy of the one of [LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-host/tree/main/design)
+and knows nothing about the gateway. The companion app uses it too, with cyan headers, so that
+nobody mixes the two up.
 
 - Always do both looks, dark and light. Colors come from `Theme.kt` and nowhere else.
 - Received and sent have the same two colors everywhere. They are checked for color blindness, and for
@@ -100,19 +100,9 @@ started as a copy of the one of LazyDroidHost.
 - `AdminApi` knows nothing about Android. What it needs is in `AdminHost`, so its tests run without a phone.
 - The admin port's own settings and keys must stay out of its API.
 
-The companion app in `companion/` is a separate Gradle module (`:companion`) and APK: a client
-for the gateway's API that runs on another phone. Build it with
-`./gradlew :companion:assembleDebug :companion:testDebugUnitTest`.
-
-```
-companion/src/main/java/io/github/jpbaking/smsgateway/companion/
-├── CompanionApp.kt      app-wide singletons; connects only while the app is visible
-├── api/                 OkHttp client for the gateway API and event stream, certificate pinning
-├── sync/                in-memory message store, conversation grouping, SIM choice for replies
-├── contacts/            contact names and photos, contact search
-├── data/                settings (URL, encrypted API key, pinned certificate), read state
-└── ui/                  Jetpack Compose screens
-```
+The companion app is in [a repository of its own](https://github.com/LazyDroidSMS/lds-companion). It has copies of
+`design/`, `backup/` and `updater/`. Their home is here: change them here, and then run
+`scripts/copy-shared.sh <folder of lds-companion>`. Nothing in them may depend on one of the two apps.
 
 The SMS, storage and webhook code doesn't know about HTTP, so another transport, such as the planned
 cloud relay, can sit next to `GatewayServer` without changing it.
@@ -130,9 +120,9 @@ cloud relay, can sit next to `GatewayServer` without changing it.
   or [docs/admin-api.md](docs/admin-api.md) in the same pull request. New parts of the admin API also get a name in
   `ADMIN_FEATURES`, so that clients can tell what a phone can do.
 - **The apps link to the docs.** The **?** buttons open pages in `docs/` by file name and heading
-  anchor: `Tab.help` and `SettingsPage.help` in the gateway, and `openHelp(...)` calls in the
-  companion. If you rename a docs page or one of those headings, update the links
-  there too. New settings belong in [docs/settings.md](docs/settings.md).
+  anchor: `Tab.help` and `SettingsPage.help` in the gateway, and `openHelp(...)` calls in
+  [LDS Companion](https://github.com/LazyDroidSMS/lds-companion). If you rename a docs page or one of those headings,
+  update the links there too. New settings belong in [docs/settings.md](docs/settings.md).
 - **Diagrams** are Mermaid blocks in the Markdown, which GitHub renders. The graphics in
   `docs/images/` are hand-written SVG in the apps' colours: edit them as text, and keep the `<title>`
   and `<desc>` up to date for screen readers.
@@ -155,10 +145,13 @@ cloud relay, can sit next to `GatewayServer` without changing it.
 
 ## Releases (maintainers)
 
-Pushing a version tag builds two signed APKs and publishes them on the
-[Releases page](https://github.com/LazyDroidSMS/lazy-droid-sms/releases): the gateway
-(`lazy-droid-sms-<tag>.apk`) and the companion app (`lds-companion-<tag>.apk`), with a
-`SHA256SUMS.txt` for both.
+Pushing a version tag builds a signed APK, `lazy-droid-sms-<tag>.apk`, checks which key signed it, and publishes
+it on the [Releases page](https://github.com/LazyDroidSMS/lazy-droid-sms/releases) with a `SHA256SUMS.txt`.
+
+Up to 1.4.0 the apps were called SMS Gateway and Gateway SMS, came from one release, and looked for updates here. So
+each release also has `sms-gateway-<tag>.apk`, which is the same file, and the newest LDS Companion as
+`gateway-sms-companion-<tag>.apk`. The workflow gets that one from
+[its own releases](https://github.com/LazyDroidSMS/lds-companion/releases), so publish there first if both are due.
 
 | Tag | Published as |
 | --- | --- |
@@ -172,8 +165,8 @@ git push origin v0.1.0-beta.1
 ```
 
 The version name comes from the tag. The version code is the workflow run number, which only ever
-grows, so every release installs over the previous one. Both apps get the same version and are
-signed with the same key. The in-app help of a release opens the docs at its own tag, so fix docs
+grows, so every release installs over the previous one. LDS Companion has versions of its own, but the same signing
+key, because it comes from this repository. The in-app help of a release opens the docs at its own tag, so fix docs
 before tagging; builds without a tag (local, CI, debug) open `main`.
 
 ### One-time signing setup

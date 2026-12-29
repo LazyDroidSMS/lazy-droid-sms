@@ -63,17 +63,16 @@ sequenceDiagram
 
 ## Download
 
-Every [release](https://github.com/LazyDroidSMS/lazy-droid-sms/releases) has two APKs:
-
 | File | Install it on | What it is |
 | --- | --- | --- |
-| `lazy-droid-sms-<version>.apk` | The phone with the SIM cards | **LazyDroidSMS**, the gateway itself |
-| `lds-companion-<version>.apk` | Another phone (optional) | **LDS Companion**, a messaging app for the gateway's texts. See [Companion app](docs/companion.md) |
+| [`lazy-droid-sms-<version>.apk`](https://github.com/LazyDroidSMS/lazy-droid-sms/releases/latest) | The phone with the SIM cards | **LazyDroidSMS**, the gateway itself |
+| [`lds-companion-<version>.apk`](https://github.com/LazyDroidSMS/lds-companion/releases/latest) | Another phone (optional) | **LDS Companion**, a messaging app for the gateway's texts. See [Companion app](docs/companion.md) |
 
 To check a download, compare the output of `sha256sum lazy-droid-sms-*.apk` (macOS:
 `shasum -a 256 lazy-droid-sms-*.apk`) with the release's `SHA256SUMS.txt`. Updates install over the
-previous version and keep your settings and data. From v1.2.0, both apps can also
-[update themselves](docs/settings.md#updates).
+previous version and keep your settings and data. Both apps can also
+[update themselves](docs/settings.md#updates). The other APKs of a release are for that: versions up to 1.4.0 look for
+them under these names.
 
 ## Quick start
 

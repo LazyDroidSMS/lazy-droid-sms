@@ -1,8 +1,8 @@
 # Companion app (LDS Companion)
 
-**LDS Companion** is a small messaging app for *another* phone. It shows the gateway's texts as
-conversations, like a normal SMS app, and sends and replies through the gateway. It lives in
-[`companion/`](../companion) and installs next to the gateway app as its own app.
+**LDS Companion**, called Gateway SMS until version 1.4.0, is a small messaging app for *another* phone. It shows the gateway's texts as
+conversations, like a normal SMS app, and sends and replies through the gateway. It has
+[a repository of its own](https://github.com/LazyDroidSMS/lds-companion), and installs next to the gateway app as its own app.
 
 It only ever shows the gateway's messages. It doesn't read, send or mix in the SMS of the phone it
 runs on.
@@ -52,8 +52,8 @@ flowchart LR
 2. For live updates, turn on **Connect → Event stream** on the gateway.
 3. Install the companion APK on the other phone (Android 9 or newer). Download the latest
    `lds-companion-*.apk` from the
-   [Releases page](https://github.com/LazyDroidSMS/lazy-droid-sms/releases), next to the gateway's
-   own APK. It has the same version as the gateway release it came with.
+   [Releases page](https://github.com/LazyDroidSMS/lds-companion/releases) of the companion app. Its versions are
+   apart from the gateway's.
 4. Enter the gateway URL and the API key, and tap **Save**. The app checks both before saving.
    If the gateway's URL is behind [Cloudflare Access](tunnel.md#protect-with-cloudflare-access)
    with a service token, tap **Show** next to **Cloudflare Access** and enter the **Client ID** and **Client

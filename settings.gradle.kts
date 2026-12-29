@@ -14,7 +14,6 @@ dependencyResolutionManagement {
 }
 rootProject.name = "lazy-droid-sms"
 include(":app")
-include(":companion")
 include(":backup")
 include(":updater")
 include(":design")
