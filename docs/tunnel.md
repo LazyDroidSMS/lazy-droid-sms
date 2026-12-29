@@ -99,7 +99,7 @@ curl https://sms.example.com/api/v1/sims \
 ```
 
 The gateway app itself needs no change — only clients do. In the [companion app](companion.md),
-expand **Cloudflare Access** under **Settings** and enter the **Client ID** and **Client secret**.
+tap **Show** next to **Cloudflare Access** under **Settings → Gateway**, and enter the **Client ID** and **Client secret**.
 
 ## Reconnecting
 
