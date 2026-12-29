@@ -1,98 +1,130 @@
 package io.github.jpbaking.smsgateway.ui
 
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.Direction
 import io.github.jpbaking.smsgateway.data.MessageEntity
-import java.text.DateFormat
-import java.util.Date
+import io.github.jpbaking.smsgateway.data.MessageStatus
+import io.github.jpbaking.smsgateway.design.ListPage
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Panel
+import io.github.jpbaking.smsgateway.design.Segments
+import io.github.jpbaking.smsgateway.design.StateMark
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.SymbolIcon
+import io.github.jpbaking.smsgateway.design.palette
+import io.github.jpbaking.smsgateway.design.symbolSize
 
 private const val RECENT_LIMIT = 200
 
 /** The latest messages, newest first, optionally only received or only sent ones. */
 @Composable
-internal fun MessagesScreen(app: GatewayApp, padding: PaddingValues) {
+internal fun MessagesScreen(app: GatewayApp) {
     val messages by remember { app.db.messages().observeRecent(RECENT_LIMIT) }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
+        .collectAsStateWithLifecycle(initialValue = null)
     var filter by rememberSaveable { mutableStateOf<Direction?>(null) }
-    val shown = remember(messages, filter) { filter?.let { f -> messages.filter { it.direction == f } } ?: messages }
-
+    val shown = remember(messages, filter) { messages.orEmpty().filter { filter == null || it.direction == filter } }
     val isDefault = isDefaultSmsApp()
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = padding.calculateTopPadding() + 8.dp,
-            bottom = padding.calculateBottomPadding() + 16.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (isDefault) item { OpenMessagesCard() }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("All") })
-                FilterChip(selected = filter == Direction.IN, onClick = { filter = Direction.IN }, label = { Text("Received") })
-                FilterChip(selected = filter == Direction.OUT, onClick = { filter = Direction.OUT }, label = { Text("Sent") })
-            }
-        }
-        if (shown.isEmpty()) item { Text("Nothing yet.", modifier = Modifier.padding(top = 8.dp)) }
-        items(shown, key = { it.id }) { MessageRow(it) }
-        if (messages.size >= RECENT_LIMIT) {
+    ListPage(header = { TabHeader(Tab.MESSAGES, "What the gateway received and sent") }) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 14.dp,
+                end = 14.dp,
+                top = padding.calculateTopPadding() + 16.dp,
+                bottom = padding.calculateBottomPadding() + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Lines of full width would be hard to read on a tablet or an unfolded phone.
+            val width = Modifier.widthIn(max = 720.dp).fillMaxWidth()
+            if (isDefault) item { Box(width) { OpenMessagesCard() } }
             item {
-                Text(
-                    "Showing the latest $RECENT_LIMIT. Use GET /messages for older ones.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Box(width) {
+                    Segments(listOf(null to "All", Direction.IN to "Received", Direction.OUT to "Sent"), filter) { filter = it }
+                }
+            }
+            if (messages != null && shown.isEmpty()) item { Muted("Nothing yet.", width) }
+            items(shown, key = { it.id }) { Box(width) { MessageRow(it) } }
+            if (messages.orEmpty().size >= RECENT_LIMIT) {
+                item { Muted("Showing the latest $RECENT_LIMIT. Use GET /messages for older ones.", width) }
             }
         }
     }
 }
 
 @Composable
-private fun MessageRow(m: MessageEntity) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val arrow = if (m.direction == Direction.IN) {
-                "← from"
-            } else {
-                // Which API key sent it, e.g. "billing-app → to +63…".
-                listOfNotNull(m.apiKeyName, "→ to").joinToString(" ")
-            }
-            val sim = if (m.simSlot >= 0) "SIM ${m.simSlot + 1}" else "SIM ?"
-            Text(
-                "$arrow ${m.phoneNumber} · $sim · ${m.status.name.lowercase()}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(m.body, maxLines = 4)
-            m.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            Text(
-                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(m.createdAt)),
-                style = MaterialTheme.typography.bodySmall,
+private fun MessageRow(m: MessageEntity) = Panel {
+    val context = LocalContext.current
+    val incoming = m.direction == Direction.IN
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),
+            Alignment.Center,
+        ) {
+            SymbolIcon(
+                if (incoming) Symbol.RECEIVED else Symbol.SENT, Modifier.symbolSize(18.dp),
+                tint = if (incoming) palette.received else palette.sent,
             )
         }
+        Column(Modifier.weight(1f)) {
+            Text(m.phoneNumber, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Muted(
+                when {
+                    incoming -> "Received"
+                    // Which API key sent it.
+                    m.apiKeyName != null -> "Sent by ${m.apiKeyName}"
+                    else -> "Sent"
+                },
+            )
+        }
+        // Only the time for today, and the day with it for everything before.
+        val flags = if (DateUtils.isToday(m.createdAt)) DateUtils.FORMAT_SHOW_TIME else DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
+        Muted(DateUtils.formatDateTime(context, m.createdAt, flags))
+    }
+    Text(m.body, maxLines = 4)
+    m.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Muted(if (m.simSlot >= 0) "SIM ${m.simSlot + 1}" else "SIM unknown", Modifier.weight(1f))
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        // The words of the API, so they can be found in the guide.
+        val (symbol, tint) = when (m.status) {
+            MessageStatus.QUEUED, MessageStatus.SENDING -> Symbol.TIME to muted
+            MessageStatus.SENT -> Symbol.TICK to muted
+            MessageStatus.DELIVERED -> Symbol.GOOD to palette.good
+            MessageStatus.FAILED -> Symbol.FAILED to MaterialTheme.colorScheme.error
+            MessageStatus.RECEIVED -> Symbol.TICK to muted
+        }
+        StateMark(m.status.name.lowercase().replaceFirstChar(Char::uppercase), symbol, tint)
     }
 }

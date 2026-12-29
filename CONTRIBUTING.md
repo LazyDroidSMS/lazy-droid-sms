@@ -50,6 +50,7 @@ app/src/main/java/io/github/jpbaking/smsgateway/
 ├── defaultsms/          optional default SMS app mode: phone message store, MMS, notifications, screens
 ├── webhook/             webhook dispatch, signing, and the retrying WorkManager worker
 ├── maintenance/         daily retention purge and database compaction
+├── stats/               counts texts for the statistics, and measures what the app itself needs
 └── ui/                  Jetpack Compose screens
 ```
 
@@ -75,6 +76,16 @@ flowchart TB
     sender --> db
     classDef planned stroke-dasharray: 5 5
 ```
+
+The look is in `design/` (`:design`): colors, symbols, the bubble, headers, cards and charts. It started
+as a copy of the one of [LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-hosting/tree/main/design)
+and knows nothing about the gateway. The companion app doesn't use it yet.
+
+- Always do both looks, dark and light. Colors come from `Theme.kt` and nowhere else.
+- Received and sent have the same two colors everywhere. They are checked for color blindness, and for
+  contrast with the cards. Check again before you change one.
+- Green and red news always come with a symbol and a word. Grey means that the server is stopped.
+- A chart only repeats what is also there as text.
 
 The companion app in `companion/` is a separate Gradle module (`:companion`) and APK: a client
 for the gateway's API that runs on another phone. Build it with

@@ -1,20 +1,11 @@
 package io.github.jpbaking.smsgateway.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,87 +14,140 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.BuildConfig
 import io.github.jpbaking.smsgateway.GatewayApp
-import io.github.jpbaking.smsgateway.R
+import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.Settings
+import io.github.jpbaking.smsgateway.design.Header
+import io.github.jpbaking.smsgateway.design.HeaderSymbol
+import io.github.jpbaking.smsgateway.design.LookRow
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Page
+import io.github.jpbaking.smsgateway.design.Panel
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.SymbolRow
+import io.github.jpbaking.smsgateway.design.bytes
+import io.github.jpbaking.smsgateway.design.many
 import io.github.jpbaking.smsgateway.maintenance.CleanupWorker
 import io.github.jpbaking.smsgateway.server.EventStream
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import io.github.jpbaking.smsgateway.updater.UpdateState
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** [help] is the page of the user guide ([docsUrl]) that the "?" in the top bar opens. */
-internal enum class SettingsPage(val title: String, val summary: String, val help: String) {
-    SERVER("Server", "Who can connect, ports, start on boot, HTTPS", "settings.md#server"),
-    TUNNEL("Public access", "Cloudflare Tunnel", "tunnel.md"),
-    API_KEYS("API keys", "Who may use the API, and what each key may do", "security.md#api-keys"),
-    WEBHOOKS("Webhooks", "Where messages are forwarded, and retries", "webhooks.md"),
-    EVENT_STREAM("Event stream", "Live events for client apps (SSE)", "events.md"),
-    DEFAULT_SMS("Default SMS app", "Get every one-time code, and read and write texts here", "default-sms-app.md"),
-    STORAGE("Storage & backup", "Retention, database, backup and restore", "settings.md#storage"),
-    ABOUT("About", "Version, updates, help and source code", "README.md"),
+/**
+ * The pages behind the rows of Connect and Settings. [tab] is where the row stands, and [help] the page
+ * of the user guide ([docsUrl]) that the "?" in the header opens.
+ */
+internal enum class SettingsPage(val tab: Tab, val title: String, val symbol: Symbol, val summary: String, val help: String) {
+    SERVER(Tab.CONNECT, "Server", Symbol.PEOPLE, "Who can connect, ports, HTTPS", "settings.md#server"),
+    TUNNEL(Tab.CONNECT, "Cloudflare Tunnel", Symbol.CLOUD, "Reach the API from the internet", "tunnel.md"),
+    API_KEYS(Tab.CONNECT, "API keys", Symbol.KEY, "Who may use the API, and what each key may do", "security.md#api-keys"),
+    WEBHOOKS(Tab.CONNECT, "Webhooks", Symbol.WEBHOOK, "Where messages are forwarded, and retries", "webhooks.md"),
+    EVENT_STREAM(Tab.CONNECT, "Event stream", Symbol.LIVE, "Live events for client apps (SSE)", "events.md"),
+    DEFAULT_SMS(Tab.SETTINGS, "Default SMS app", Symbol.MESSAGES, "Get every one-time code, and read and write texts here", "default-sms-app.md"),
+    STORAGE(Tab.SETTINGS, "Storage", Symbol.STORAGE, "How long messages are kept", "settings.md#storage"),
+    BACKUP(Tab.SETTINGS, "Backup & restore", Symbol.SAVE, "Save or restore everything", "settings.md#backup-and-restore"),
+    UPDATES(Tab.SETTINGS, "Updates", Symbol.UPDATE, "New versions of this app", "settings.md#updates"),
+    ABOUT(Tab.SETTINGS, "About & help", Symbol.GUIDE, "User guide, source code, and where to report a problem", "README.md"),
 }
 
 @Composable
-internal fun SettingsList(padding: PaddingValues, open: (SettingsPage) -> Unit) {
-    ScreenColumn(padding) {
-        Card(Modifier.fillMaxWidth()) {
-            SettingsPage.entries.forEachIndexed { i, page ->
-                if (i > 0) HorizontalDivider()
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { open(page) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(page.title, style = MaterialTheme.typography.titleMedium)
-                        Text(page.summary, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
-                }
-            }
+internal fun SettingsScreen(app: GatewayApp, open: (SettingsPage) -> Unit) {
+    val look by app.look.look.collectAsStateWithLifecycle()
+    val update by app.updater.state.collectAsStateWithLifecycle()
+    val isDefaultSms = isDefaultSmsApp()
+    var autoStart by remember { mutableStateOf(app.settings.autoStart) }
+    val version = "Version ${BuildConfig.VERSION_NAME}"
+    val newer = when (val state = update) {
+        is UpdateState.UpdateAvailable -> state.release.tagName
+        is UpdateState.ReadyToInstall -> state.release.tagName
+        else -> null
+    }
+
+    Page(
+        header = {
+            TabHeader(
+                Tab.SETTINGS,
+                when {
+                    newer != null -> "$version. $newer is available"
+                    update is UpdateState.UpToDate -> "$version, up to date"
+                    else -> version
+                },
+            )
+        },
+        columns = true,
+    ) {
+        Panel { LookRow(look, app.look::choose) }
+        Panel {
+            SwitchRow(
+                "Start on boot", autoStart,
+                {
+                    app.settings.autoStart = it
+                    autoStart = it
+                },
+                detail = "Brings the server back after a restart of the phone or an app update.",
+                symbol = Symbol.POWER,
+            )
+            HorizontalDivider()
+            PageRow(SettingsPage.DEFAULT_SMS, open, if (isDefaultSms) "On" else "Off")
+        }
+        Panel {
+            val days = app.settings.messageRetentionDays
+            PageRow(SettingsPage.STORAGE, open, if (days == 0) "Messages are kept forever" else "Messages are kept for ${many(days.toLong(), "day")}")
+            HorizontalDivider()
+            PageRow(SettingsPage.BACKUP, open)
+            HorizontalDivider()
+            PageRow(SettingsPage.UPDATES, open, newer?.let { "$it is available" } ?: SettingsPage.UPDATES.summary)
+            HorizontalDivider()
+            PageRow(SettingsPage.ABOUT, open)
         }
     }
 }
 
 @Composable
-internal fun SettingsPageContent(app: GatewayApp, page: SettingsPage, padding: PaddingValues) {
+internal fun SettingsPageScreen(app: GatewayApp, page: SettingsPage, back: () -> Unit, openKey: (String) -> Unit) {
+    val context = LocalContext.current
     val state by GatewayService.state.collectAsStateWithLifecycle()
     val running = state is ServerState.Running
-    ScreenColumn(padding) {
+    Page(
+        header = {
+            Header(
+                page.title, page.summary, asleep = !running,
+                // Through the dispatcher, so a page with unsaved changes can ask first.
+                back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher?.let { { it.onBackPressed() } } ?: back,
+                help = { openInBrowser(context, docsUrl(page.help)) },
+                art = { HeaderSymbol(page.symbol) },
+            )
+        },
+        columns = true,
+    ) {
         when (page) {
             SettingsPage.SERVER -> ServerSection(app, running)
             SettingsPage.TUNNEL -> TunnelSection(app, (state as? ServerState.Running)?.port ?: app.settings.port)
-            SettingsPage.API_KEYS -> ApiKeysSection(app)
+            SettingsPage.API_KEYS -> ApiKeysSection(app, openKey)
             SettingsPage.WEBHOOKS -> {
                 WebhooksSection(app)
                 WebhookRetrySettings(app)
             }
             SettingsPage.EVENT_STREAM -> EventStreamSettings(app)
             SettingsPage.DEFAULT_SMS -> DefaultSmsSection()
-            SettingsPage.STORAGE -> {
-                BackupSection(app)
-                StorageSettings(app)
-            }
+            SettingsPage.STORAGE -> StorageSettings(app)
+            SettingsPage.BACKUP -> BackupSection(app)
+            SettingsPage.UPDATES -> UpdateSection(app)
             SettingsPage.ABOUT -> {
-                Section("About") {
+                Section("Version", Symbol.PHONE) {
                     ValueRow("Version", BuildConfig.VERSION_NAME)
                     ValueRow("App ID", BuildConfig.APPLICATION_ID, monospace = true)
                 }
-                UpdateSection(app)
                 HelpLinks()
             }
         }
@@ -114,20 +158,19 @@ internal fun SettingsPageContent(app: GatewayApp, page: SettingsPage, padding: P
 @Composable
 private fun HelpLinks() {
     val context = LocalContext.current
-    Section("Help") {
-        Text(
+    Section("Help", Symbol.GUIDE) {
+        Muted(
             "The user guide is on GitHub. The ? at the top of each screen opens the part about that screen.",
-            style = MaterialTheme.typography.bodySmall,
         )
         listOf(
-            "User guide" to docsUrl("README.md"),
-            "Getting started" to docsUrl("getting-started.md"),
-            "API reference" to docsUrl("api.md"),
-            "Troubleshooting" to docsUrl("troubleshooting.md"),
-            "Report a problem" to "$REPO_URL/issues",
-            "Source code and releases" to REPO_URL,
-        ).forEach { (label, url) ->
-            TextButton(onClick = { openInBrowser(context, url) }) { Text(label) }
+            Triple(Symbol.GUIDE, "User guide", docsUrl("README.md")),
+            Triple(Symbol.START, "Getting started", docsUrl("getting-started.md")),
+            Triple(Symbol.PAGE, "API reference", docsUrl("api.md")),
+            Triple(Symbol.HELP, "Troubleshooting", docsUrl("troubleshooting.md")),
+            Triple(Symbol.WARNING, "Report a problem", "$REPO_URL/issues"),
+            Triple(Symbol.WEBSITE, "Source code and releases", REPO_URL),
+        ).forEach { (symbol, label, url) ->
+            SymbolRow(symbol, label, null, onClick = { openInBrowser(context, url) })
         }
     }
 }
@@ -165,6 +208,7 @@ private fun WebhookRetrySettings(app: GatewayApp) {
 
     EditableSection(
         title = "Webhook retries",
+        symbol = Symbol.REFRESH,
         editing = editing,
         onEditingChange = { editing = it },
         dirty = interval != settings.webhookRetryIntervalSeconds.toString() ||
@@ -181,9 +225,8 @@ private fun WebhookRetrySettings(app: GatewayApp) {
             null
         },
         view = {
-            Text(
+            Muted(
                 "A failed webhook is retried after 10s, 20s, 40s, ... and then at this interval.",
-                style = MaterialTheme.typography.bodySmall,
             )
             ValueRow("Retry interval", "${settings.webhookRetryIntervalSeconds} s")
             ValueRow("Give up after", "${settings.webhookRetryMaxHours} h")
@@ -218,6 +261,7 @@ private fun EventStreamSettings(app: GatewayApp) {
 
     EditableSection(
         title = "Event stream",
+        symbol = Symbol.LIVE,
         editing = editing,
         onEditingChange = { editing = it },
         dirty = on != enabled,
@@ -255,11 +299,10 @@ private fun EventStreamSettings(app: GatewayApp) {
             null
         },
         view = {
-            Text(
+            Muted(
                 "Server-Sent Events at GET /api/v1/events: the same events webhooks get, pushed live to " +
                     "apps that keep a connection open, such as a client app on another phone. " +
                     "Needs an API key with the \"follow the event stream\" permission.",
-                style = MaterialTheme.typography.bodySmall,
             )
             ValueRow("Serve the event stream", onOff(enabled))
             if (enabled) ValueRow("Connected clients", clients.toString())
@@ -288,13 +331,14 @@ private fun StorageSettings(app: GatewayApp) {
     var confirmCleanup by remember { mutableStateOf(false) }
     var sizeRefresh by remember { mutableIntStateOf(0) }
     val dbBytes = remember(sizeRefresh) {
-        listOf("gateway.db", "gateway.db-wal", "gateway.db-shm").sumOf { context.getDatabasePath(it).length() }
+        AppDatabase.sizeOnDisk(context)
     }
 
     fun retentionText(d: Int) = if (d == 0) "Forever" else "$d day${if (d == 1) "" else "s"}"
 
     EditableSection(
         title = "Message retention",
+        symbol = Symbol.TIME,
         editing = editing,
         onEditingChange = { editing = it },
         dirty = days != settings.messageRetentionDays.toString(),
@@ -320,10 +364,9 @@ private fun StorageSettings(app: GatewayApp) {
             null
         },
         view = {
-            Text(
+            Muted(
                 "Once a day, older messages are deleted and the database is compacted. " +
                     "Messages still being sent are always kept.",
-                style = MaterialTheme.typography.bodySmall,
             )
             ValueRow("Keep messages for", retentionText(settings.messageRetentionDays))
         },
@@ -339,8 +382,8 @@ private fun StorageSettings(app: GatewayApp) {
         },
     )
 
-    Section("Database") {
-        ValueRow("Size", formatBytes(dbBytes))
+    Section("Database", Symbol.STORAGE) {
+        ValueRow("Size", bytes(dbBytes))
         OutlinedButton(onClick = { confirmCleanup = true }) { Text("Clean up now") }
     }
 
@@ -367,13 +410,6 @@ private fun StorageSettings(app: GatewayApp) {
             },
         )
     }
-}
-
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toDouble())
-    bytes >= 1L shl 20 -> "%.1f MB".format(bytes / (1L shl 20).toDouble())
-    bytes >= 1L shl 10 -> "%.0f KB".format(bytes / (1L shl 10).toDouble())
-    else -> "$bytes B"
 }
 
 internal fun formatDateTime(millis: Long): String =

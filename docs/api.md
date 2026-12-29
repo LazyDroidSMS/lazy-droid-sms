@@ -29,7 +29,7 @@ API keys are managed in the app, not through the API. See [Security](security.md
 ## Scopes
 
 A key can only do what its scopes allow. You pick them when you create the key, and can change them
-later under **Settings → API keys → Permissions**.
+later on the page of the key, under **Connect → API keys**.
 
 | Scope | In the app | Lets the key |
 | --- | --- | --- |
@@ -168,7 +168,7 @@ stay at `sent` for good.
 
 A [Server-Sent Events](events.md) stream of the same events webhooks get, with replay after a
 dropped connection through `Last-Event-ID`. **Off by default**: it answers `404` until you turn it
-on under **Settings → Event stream**. The key needs the `events` scope.
+on under **Connect → Event stream**. The key needs the `events` scope.
 
 | Query or header | Notes |
 | --- | --- |
@@ -184,7 +184,7 @@ Format, heartbeats and reconnecting: see [Event stream](events.md).
 ## `GET /api/v1/webhooks`
 
 Lists the webhooks **this key** registered. A key never sees another key's webhooks, or the ones
-added on the phone. The app shows all of them under **Settings → Webhooks**.
+added on the phone. The app shows all of them under **Connect → Webhooks**.
 
 ```json
 [
@@ -230,7 +230,7 @@ The webhook belongs to the key that added it: it is paused while that key is swi
 deleted when the key is revoked. The phone shows a notification each time a webhook is added through
 the API.
 
-Answers `403` when **Manage webhooks on this phone only** is on (**Settings → Webhooks**). Webhooks
+Answers `403` when **Manage webhooks on this phone only** is on (**Connect → Webhooks**). Webhooks
 are then added in the app instead.
 
 Up to 20 headers. These names are reserved and rejected: `Content-Type`, `Content-Length`, `Host`,

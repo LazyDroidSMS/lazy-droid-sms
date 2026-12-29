@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -24,6 +26,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -33,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -41,77 +45,55 @@ import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
 import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.design.Header
+import io.github.jpbaking.smsgateway.design.HeaderSymbol
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Page
+import io.github.jpbaking.smsgateway.design.Panel
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.SymbolButton
+import io.github.jpbaking.smsgateway.design.SymbolIcon
+import io.github.jpbaking.smsgateway.design.SymbolRow
+import io.github.jpbaking.smsgateway.design.Wrong
+import io.github.jpbaking.smsgateway.design.palette
+import io.github.jpbaking.smsgateway.design.symbolSize
 import kotlinx.coroutines.launch
 
-/**
- * Lists named API keys with what each may do. A key's value is shown once, right after it's
- * issued. Each key can be switched off without deleting it.
- */
+/** Every named API key, each with a page of its own. A key's value is shown once, right after it's issued. */
 @Composable
-fun ApiKeysSection(app: GatewayApp) {
+internal fun ApiKeysSection(app: GatewayApp, open: (String) -> Unit) {
     val scope = rememberCoroutineScope()
-    val keys by remember { app.apiKeys.observe() }.collectAsStateWithLifecycle(initialValue = emptyList())
-
+    val keys by remember { app.apiKeys.observe() }.collectAsStateWithLifecycle(initialValue = null)
     var showCreate by remember { mutableStateOf(false) }
     var issued by remember { mutableStateOf<ApiKeys.Issued?>(null) }
-    var editScopes by remember { mutableStateOf<ApiKeyEntity?>(null) }
-    var confirmRegenerate by remember { mutableStateOf<ApiKeyEntity?>(null) }
-    var confirmRevoke by remember { mutableStateOf<ApiKeyEntity?>(null) }
 
-    Section("API keys") {
-        Text(
+    Section("API keys", Symbol.KEY) {
+        Muted(
             "Each app or user gets its own key, with only the permissions it needs. Send it as the " +
                 "X-API-Key header, or as Authorization: Bearer <key>.",
-            style = MaterialTheme.typography.bodySmall,
         )
-        if (keys.isEmpty()) {
-            Text("No keys yet. The API refuses every request until you create one.", color = MaterialTheme.colorScheme.error)
+        val list = keys ?: return@Section
+        if (list.isEmpty()) Wrong("No keys yet. The API refuses every request until you create one.")
+        list.forEach { key ->
+            HorizontalDivider()
+            SymbolRow(
+                Symbol.KEY, key.name,
+                when {
+                    !key.enabled -> "Off, its requests are refused"
+                    key.needsReview -> "To review: it may do everything"
+                    else -> lastUsedText(key)
+                },
+                tint = when {
+                    !key.enabled -> palette.asleep
+                    key.needsReview -> palette.warn
+                    else -> MaterialTheme.colorScheme.primary
+                },
+                onClick = { open(key.id) },
+            ) { SymbolIcon(Symbol.MORE, Modifier.symbolSize(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        keys.forEach { key ->
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(key.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = key.enabled,
-                        onCheckedChange = { on -> scope.launch { app.apiKeys.setEnabled(key.id, on) } },
-                    )
-                }
-                Text(
-                    "${key.keyPrefix}…  ·  created ${formatTime(key.createdAt)}  ·  " +
-                        (key.lastUsedAt?.let { "last used ${formatTime(it)}" } ?: "never used"),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                )
-                Text(
-                    "May: " + key.scopeSet().joinToString(", ") { it.label.lowercase() }.ifEmpty { "nothing" },
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (!key.enabled) {
-                    Text(
-                        "Off: its requests are refused and its webhooks are paused.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                if (key.needsReview) {
-                    Text(
-                        "Review this key: it was made before permissions existed, so it has all of them. " +
-                            "Tap Permissions and keep only what it needs.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { editScopes = key }) { Text("Permissions") }
-                    TextButton(onClick = { confirmRegenerate = key }) { Text("Regenerate") }
-                    TextButton(onClick = { confirmRevoke = key }) {
-                        Text("Revoke", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                HorizontalDivider()
-            }
-        }
-        Button(onClick = { showCreate = true }) { Text("New key") }
+        SymbolButton("New key", Symbol.ADD) { showCreate = true }
     }
 
     if (showCreate) {
@@ -130,32 +112,112 @@ fun ApiKeysSection(app: GatewayApp) {
         )
     }
 
-    editScopes?.let { key ->
-        ScopesDialog(
-            key = key,
-            onDismiss = { editScopes = null },
-            onSave = { scopes ->
-                editScopes = null
-                scope.launch { runCatching { app.apiKeys.setScopes(key.id, scopes) } }
-            },
-        )
+    issued?.let { ShowKeyOnceDialog(it, onDone = { issued = null }) }
+}
+
+private fun lastUsedText(key: ApiKeyEntity): String =
+    key.lastUsedAt?.let { "Last used ${formatDateTime(it)}" } ?: "Never used"
+
+/** One API key: whether it's let in, what it may do, a new value for it, and its end. */
+@Composable
+internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val keys by remember { app.apiKeys.observe() }.collectAsStateWithLifecycle(initialValue = null)
+    val key = keys?.firstOrNull { it.id == id }
+    var issued by remember { mutableStateOf<ApiKeys.Issued?>(null) }
+    var confirmRegenerate by remember { mutableStateOf(false) }
+    var confirmRevoke by remember { mutableStateOf(false) }
+
+    // Revoked, or gone after a backup was restored.
+    LaunchedEffect(keys) { if (keys != null && key == null) back() }
+
+    Page(
+        header = {
+            Header(
+                key?.name.orEmpty(), key?.let { if (it.enabled) lastUsedText(it) else "Off, its requests are refused" },
+                asleep = serverSleeps(), back = back,
+                help = { openInBrowser(context, docsUrl(SettingsPage.API_KEYS.help)) },
+                art = { HeaderSymbol(Symbol.KEY) },
+            )
+        },
+        columns = true,
+    ) {
+        if (key == null) return@Page
+
+        if (key.needsReview) {
+            Section("Review this key", Symbol.WARNING, tint = palette.warn) {
+                Text("It was made before permissions existed, so it has all of them. Switch off what it doesn't need.")
+                TextButton(onClick = { scope.launch { app.apiKeys.setScopes(key.id, key.scopeSet()) } }) {
+                    Text("Keep them as they are")
+                }
+            }
+        }
+
+        Panel {
+            SwitchRow(
+                "Let it in", key.enabled, { on -> scope.launch { app.apiKeys.setEnabled(key.id, on) } },
+                detail = if (key.enabled) {
+                    "Off refuses its requests and pauses its webhooks, without deleting it."
+                } else {
+                    "Off: its requests are refused and its webhooks are paused."
+                },
+                symbol = Symbol.POWER,
+            )
+            HorizontalDivider()
+            ValueRow("Starts with", "${key.keyPrefix}\u2026", monospace = true)
+            ValueRow("Created", formatDateTime(key.createdAt))
+        }
+
+        Section("What it may do", Symbol.LOCK) {
+            val scopes = key.scopeSet()
+            Scope.entries.forEachIndexed { i, one ->
+                if (i > 0) HorizontalDivider()
+                val on = one in scopes
+                // Without "send", "send to short codes" has nothing to add to.
+                val next = when {
+                    !on -> scopes + one
+                    one == Scope.SEND -> scopes - one - Scope.SEND_SHORTCODE
+                    else -> scopes - one
+                }
+                SwitchRow(
+                    one.label, on, { scope.launch { runCatching { app.apiKeys.setScopes(key.id, next) } } },
+                    detail = when {
+                        one == Scope.SEND_SHORTCODE && Scope.SEND !in scopes -> "Needs \"${Scope.SEND.label}\" first. ${one.detail}"
+                        on && next.isEmpty() -> "${one.detail} A key needs at least one permission. To stop it, switch it off above."
+                        else -> one.detail
+                    },
+                    enabled = next.isNotEmpty() && (one != Scope.SEND_SHORTCODE || Scope.SEND in scopes),
+                )
+            }
+            Muted("Changes apply at once. Without \"${Scope.EVENTS.label.lowercase()}\", an event stream the key has open is closed.")
+        }
+
+        Panel {
+            SymbolRow(Symbol.REFRESH, "Regenerate", "A new value under the same name", onClick = { confirmRegenerate = true })
+            HorizontalDivider()
+            SymbolRow(
+                Symbol.DELETE, "Revoke", "Deletes the key and the webhooks it registered",
+                tint = MaterialTheme.colorScheme.error, onClick = { confirmRevoke = true },
+            )
+        }
     }
 
-    confirmRegenerate?.let { key ->
+    if (key != null && confirmRegenerate) {
         ConfirmDialog(
             title = "Regenerate \"${key.name}\"?",
             text = "The current key stops working immediately, and any event stream it has open is closed. " +
                 "Anything using it needs the new key. Its permissions and webhooks stay as they are.",
             confirmLabel = "Regenerate",
-            onDismiss = { confirmRegenerate = null },
+            onDismiss = { confirmRegenerate = false },
             onConfirm = {
-                confirmRegenerate = null
+                confirmRegenerate = false
                 scope.launch { issued = app.apiKeys.regenerate(key.id) }
             },
         )
     }
 
-    confirmRevoke?.let { key ->
+    if (key != null && confirmRevoke) {
         // The webhooks that go with the key, so nothing is deleted unseen.
         val hooks by produceState<List<String>?>(initialValue = null, key.id) {
             value = app.db.webhooks().byKey(key.id).map { it.url }
@@ -172,10 +234,10 @@ fun ApiKeysSection(app: GatewayApp) {
             text = "The key stops working immediately and is deleted, and any event stream it has open is " +
                 "closed. Messages it already sent keep its name.$hookText",
             confirmLabel = "Revoke",
-            onDismiss = { confirmRevoke = null },
+            onDismiss = { confirmRevoke = false },
             onConfirm = {
-                confirmRevoke = null
-                scope.launch { app.apiKeys.revoke(key.id) }
+                confirmRevoke = false
+                app.scope.launch { app.apiKeys.revoke(key.id) }
             },
         )
     }
@@ -183,25 +245,28 @@ fun ApiKeysSection(app: GatewayApp) {
     issued?.let { ShowKeyOnceDialog(it, onDone = { issued = null }) }
 }
 
-/** Checkboxes for what a key may do. Short codes only make sense for a key that can send. */
+/** What a new key may do. Short codes only make sense for a key that can send. */
 @Composable
 private fun ScopePicker(selected: Set<Scope>, onChange: (Set<Scope>) -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Scope.entries.forEach { s ->
             val available = s != Scope.SEND_SHORTCODE || Scope.SEND in selected
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = s in selected,
-                    enabled = available,
-                    onCheckedChange = { on ->
-                        val next = if (on) selected + s else selected - s
-                        // Without "send", "send to short codes" has nothing to add to.
-                        onChange(if (Scope.SEND in next) next else next - Scope.SEND_SHORTCODE)
-                    },
-                )
+            Row(
+                Modifier.fillMaxWidth().toggleable(s in selected, available, Role.Checkbox) { on ->
+                    val next = if (on) selected + s else selected - s
+                    // Without "send", "send to short codes" has nothing to add to.
+                    onChange(if (Scope.SEND in next) next else next - Scope.SEND_SHORTCODE)
+                }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Checkbox(checked = s in selected, enabled = available, onCheckedChange = null)
                 Column {
-                    Text(s.label)
-                    Text(s.detail, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        s.label, style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else 0.38f),
+                    )
+                    Muted(s.detail)
                 }
             }
         }
@@ -235,37 +300,6 @@ private fun CreateKeyDialog(onDismiss: () -> Unit, onCreate: (String, Set<Scope>
         },
         confirmButton = {
             TextButton(onClick = { onCreate(name, scopes) { error = it } }) { Text("Create") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-@Composable
-private fun ScopesDialog(key: ApiKeyEntity, onDismiss: () -> Unit, onSave: (Set<Scope>) -> Unit) {
-    var scopes by remember { mutableStateOf(key.scopeSet()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Permissions for \"${key.name}\"") },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ScopePicker(scopes) { scopes = it }
-                Text(
-                    if (scopes.isEmpty()) {
-                        "Pick at least one. To stop a key from doing anything, switch it off or revoke it."
-                    } else {
-                        "Taking a permission away applies at once. Without \"${Scope.EVENTS.label.lowercase()}\", " +
-                            "an event stream the key has open is closed."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (scopes.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = scopes.isNotEmpty(), onClick = { onSave(scopes) }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
@@ -306,5 +340,3 @@ internal fun copySensitive(context: Context, label: String, text: String) {
         Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
     }
 }
-
-private fun formatTime(millis: Long): String = formatDateTime(millis)

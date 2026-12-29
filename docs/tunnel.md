@@ -44,7 +44,7 @@ A free Cloudflare account and a domain on Cloudflare. The tunnel gets your own h
    commands. You don't need to install anything.
 3. Add a **public hostname**, for example `sms.example.com`, with service type **HTTP** and URL
    `localhost:8080` (use the port shown in the app).
-4. In the app, open **Settings → Public access** and tap **Edit**. Turn on **Enable tunnel**, paste
+4. In the app, open **Connect → Cloudflare Tunnel** and tap **Edit**. Turn on **Enable tunnel**, paste
    the token, optionally type the hostname so the app can show it, and tap **Save**. The app asks
    you to confirm before it makes the API public.
 5. The tunnel starts whenever the server is running, and shows **Connected** once it's up. The
@@ -59,7 +59,7 @@ paste a new token. **Remove token** deletes it.
 
 ## Tunnel only
 
-If the tunnel is the only way you reach the gateway, set **Settings → Server → Who can connect** to
+If the tunnel is the only way you reach the gateway, set **Connect → Server → Who can connect** to
 **Tunnel only**. The server then listens on the phone itself and nothing else, so no device on
 Wi-Fi or mobile data can connect to it directly. Apps on the phone still can, at `localhost`, but they
 need an API key too. See [Who can connect](security.md#who-can-connect).
@@ -123,5 +123,5 @@ network. Tap **Allow running in background** on the **Status** tab, and see
 - **APK size:** cloudflared adds about 20 MB to the APK download, and about 30 MB once installed.
 - **Battery and data:** the tunnel keeps a few connections to Cloudflare open, which uses a little
   more battery and some background data.
-- **Log:** tap **Show** on the **Log** card under **Settings → Public access** to see what cloudflared is doing. It's useful
+- **Log:** tap **Show** on the **Log** card under **Connect → Cloudflare Tunnel** to see what cloudflared is doing. It's useful
   when a token is rejected or the tunnel won't connect.

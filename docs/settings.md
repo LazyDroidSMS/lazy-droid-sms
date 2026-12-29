@@ -7,18 +7,24 @@ at the top of every screen in the app opens the matching part of this guide.
 flowchart LR
     app([SMS Gateway]) --> status[Status]
     app --> messages[Messages]
+    app --> statistics[Statistics]
+    app --> connect[Connect]
     app --> settings[Settings]
-    settings --> server[Server]
-    settings --> tunnel[Public access]
-    settings --> keys[API keys]
-    settings --> hooks[Webhooks]
-    settings --> sse[Event stream]
+    connect --> server[Server]
+    connect --> tunnel[Cloudflare Tunnel]
+    connect --> keys[API keys]
+    connect --> hooks[Webhooks]
+    connect --> sse[Event stream]
     settings --> sms[Default SMS app]
-    settings --> storage["Storage & backup"]
-    settings --> about[About]
+    settings --> storage[Storage]
+    settings --> backup["Backup & restore"]
+    settings --> updates[Updates]
+    settings --> about["About & help"]
 ```
 
-Settings cards are read-only until you tap **Edit**. Nothing changes until you tap **Save**, and
+The header of every screen is green while the server runs, and grey while it's stopped.
+
+Cards with an **Edit** button are read-only until you tap it. Nothing changes until you tap **Save**, and
 changes that restart the server or affect who can connect ask you to confirm first. **Cancel**, or
 Back with unsaved changes, asks before throwing them away.
 
@@ -26,16 +32,19 @@ Back with unsaved changes, asks before throwing them away.
 
 The home screen. It doesn't change any settings.
 
-- **Server**: running or stopped, with **Start server** and **Stop server**. If the server couldn't
-  start, for example because another app uses the port, the reason is shown here.
-- **Reach the API at**: the addresses to use while it runs, such as `http://192.168.1.50:8080`, and
-  the tunnel's public URL once it's connected. In **Tunnel only** mode no local address is shown,
-  because nothing on the network can connect.
+- **The header** says if the server runs and from where it can be reached, with **Start** and **Stop**.
+  If the server couldn't start, for example because another app uses the port, the reason is shown
+  below.
 - **Needs attention**: anything that stops the gateway from working well, each with a button that
   fixes it. For example: no API keys yet, battery optimization still on, HTTPS on without a
   certificate, or keys from an older version that should be [reviewed](security.md#keys-from-before-permissions-existed).
+- **Today**: how many texts were received, sent and failed since midnight.
+- **Reach the API at**: the addresses to use while it runs, such as `http://192.168.1.50:8080`, and
+  the tunnel's public URL once it's connected, each with a button to copy it. In **Tunnel only** mode
+  no local address is shown, because nothing on the network can connect.
 - **SIM cards**: each active SIM with its `simSlot` and `subscriptionId`, the values the API uses to
-  [pick a SIM](multi-sim.md).
+  [pick a SIM](multi-sim.md), and what went through it today.
+- **What the app needs**: processor, memory and storage right now. Tap it for more.
 
 ## Messages
 
@@ -46,6 +55,30 @@ the API key that sent it. Use [`GET /api/v1/messages`](api.md#get-apiv1messages)
 This is the gateway's own log. If SMS Gateway is the [default SMS app](default-sms-app.md), a button at
 the top opens **Gateway Messages**, where you read and write texts as conversations.
 
+## Statistics
+
+What the gateway did in the last 24 hours, 7 days or 30 days:
+
+- **Texts**: how many were sent, received and failed. Tap a number to see it in the chart, and a
+  column to read it. **SMS parts sent** is what carriers count: a long text is several SMS.
+- **Did they arrive?**: delivered, sent without a delivery report, and failed. Not every carrier
+  sends reports.
+- **Sent by**: which API key sent how much.
+- **SIM cards**: received and sent for each SIM.
+- **Why texts failed**: the reasons, most frequent first.
+- **What the app needs**: how much of the phone's processor, memory and storage SMS Gateway uses
+  right now, with the Cloudflare Tunnel. **What it needed over time** shows the same as a chart. While
+  the server runs, the app measures it every 5 minutes, and keeps that for 31 days.
+
+The texts are counted from the messages on the phone, so the statistics go back only as far as
+[messages are kept](#storage). Everything is counted on the phone, and nothing is sent anywhere.
+
+## Connect
+
+Shows whether this phone, the local network and the internet can reach the API right now, and leads
+to the pages below: [Server](#server), [Cloudflare Tunnel](#cloudflare-tunnel),
+[API keys](#api-keys), [Webhooks](#webhooks) and [Event stream](#event-stream).
+
 ## Server
 
 | Setting | Default | What it does |
@@ -54,7 +87,6 @@ the top opens **Gateway Messages**, where you read and write texts as conversati
 | **Also allow Tailscale addresses** | Off | In **Local network** mode, also let in `100.64.0.0/10`. Leave it off unless you use Tailscale |
 | **HTTP port** | `8080` | The plain HTTP port, from 1024 to 65535. If you use the [Cloudflare Tunnel](tunnel.md), point it at this port |
 | **Also allow plain HTTP from other devices** | Off | Only matters with HTTPS on. When off, plain HTTP answers only on the phone itself, where the tunnel and the HTTPS listener use it |
-| **Start on boot** | Off | Starts the server again after the phone restarts or the app updates |
 | **Serve HTTPS** | Off | Encrypts the API on the network. Needs a certificate first. See [HTTPS](https.md) |
 | **HTTPS port** | `8443` | Must differ from the HTTP port |
 
@@ -66,7 +98,7 @@ then shows who it's for, when it expires, and its SHA-256 fingerprint, which cli
 [companion app](companion.md#self-signed-certificates) compare before trusting it. See
 [HTTPS](https.md).
 
-## Public access
+## Cloudflare Tunnel
 
 The built-in [Cloudflare Tunnel](tunnel.md), which gives the API a public HTTPS address without
 opening ports.
@@ -83,10 +115,10 @@ tunnel won't connect.
 ## API keys
 
 Every app or person that uses the API gets its own key. **New key** asks for a name and the
-permissions, then shows the key **once**. For each key you can:
+permissions, then shows the key **once**. Tap a key to:
 
-- switch it **off** and on again with its switch,
-- change its **Permissions**,
+- switch it off and on again with **Let it in**,
+- change **What it may do**, which applies at once,
 - **Regenerate** it: a new value under the same name, and the old one stops working,
 - **Revoke** it: deletes the key and the webhooks it added.
 
@@ -124,6 +156,15 @@ See [Webhooks](webhooks.md).
 
 While it's on, the card shows how many clients are connected. See [Event stream](events.md).
 
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **Look** | Auto | Dark, light, or like the phone |
+| **Start on boot** | Off | Starts the server again after the phone restarts or the app updates |
+
+The rows below lead to the pages that follow.
+
 ## Default SMS app
 
 Off by default. Makes SMS Gateway the phone's messaging app, so that one-time codes arrive right away on
@@ -132,8 +173,6 @@ Android 17. **Turn on** explains what you give up, then Android asks you to conf
 
 ## Storage
 
-This is the **Storage & backup** page.
-
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Keep messages for** | 30 days | Once a day, older messages are deleted and the database is compacted. `0` keeps them forever. Messages still being sent are always kept |
@@ -141,7 +180,7 @@ This is the **Storage & backup** page.
 The **Database** card shows how much space the app's database uses. **Clean up now** runs the daily
 cleanup straight away.
 
-### Backup and restore
+## Backup and restore
 
 A backup is one `.zip` file with everything in the app: settings, messages, webhooks, API keys, the
 tunnel token and the HTTPS certificate. **It isn't encrypted**, so keep it somewhere only you can
@@ -161,9 +200,7 @@ the API keys keep working, so your systems only need the new address.
 A message that was still being sent when the backup was made is restored as **failed**, not sent
 again. Check with the recipient before you resend it.
 
-## About
-
-### Updates
+## Updates
 
 **Check for updates** looks for a newer [release](https://github.com/jpbaking/sms-gateway-android/releases)
 on GitHub. Then either open its release page, or use **Download in app**. The app compares the
@@ -183,7 +220,7 @@ it. Android asks you to allow installs from this app first.
 The server comes back after an update made in the app if it was running before, even with **Start on
 boot** off. The app only contacts GitHub when you check, or when auto-update is on.
 
-### Version and help
+## About and help
 
 The app's version (include it when you [report a problem](https://github.com/jpbaking/sms-gateway-android/issues)),
 and links to this guide, the [troubleshooting](troubleshooting.md) page and the source code.

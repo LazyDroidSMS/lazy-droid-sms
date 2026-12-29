@@ -62,6 +62,6 @@ Whichever you pick, every request still needs an [API key](security.md#api-keys)
 
 - Check [Troubleshooting](troubleshooting.md) first.
 - Found a bug, or have an idea? Open an [issue](https://github.com/jpbaking/sms-gateway-android/issues),
-  with your phone model, Android version and the app version (**Settings → About**).
+  with your phone model, Android version and the app version (**Settings → About & help**).
 - Security problems: please use a [private advisory](https://github.com/jpbaking/sms-gateway-android/security/advisories/new)
   instead.

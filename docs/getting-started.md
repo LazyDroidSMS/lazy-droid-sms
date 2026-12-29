@@ -48,9 +48,9 @@ settings too. Look for "autostart" or "unrestricted battery" for SMS Gateway.
 
 ## 4. Start the server
 
-On the **Status** tab, tap **Start server**. A notification appears and the app shows the address to
+On the **Status** tab, tap **Start**. A notification appears and the app shows the address to
 use, for example `http://192.168.1.50:8080`. If the phone should come back up by itself after a
-restart, open **Settings → Server**, tap **Edit**, turn on **Start on boot**, and tap **Save**.
+restart, turn on **Settings → Start on boot**.
 
 Check it from your computer:
 
@@ -67,13 +67,13 @@ from anywhere else, and anything arriving over mobile data. See
 
 ## 5. Create an API key
 
-In **Settings → API keys**, tap **New key** and give it a name that says who will use it, such as
+In **Connect → API keys**, tap **New key** and give it a name that says who will use it, such as
 `billing-app`. Copy the key right away: **it's shown only once**. If you lose it, tap
 **Regenerate** to get a new one.
 
 A new key can **send messages** and **read all messages**. The other permissions (following the
 event stream, managing webhooks, sending to short codes) are off until you tick them, here or later
-under **Permissions**. Give each key only what it needs. See [Scopes](api.md#scopes).
+on the page of the key. Give each key only what it needs. See [Scopes](api.md#scopes).
 
 Make one key per app or person. Every message you send records the name of the key that sent it.
 

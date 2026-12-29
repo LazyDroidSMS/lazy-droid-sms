@@ -2,6 +2,7 @@ package io.github.jpbaking.smsgateway.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +39,11 @@ abstract class MessageDao {
 
     @Query("SELECT * FROM messages ORDER BY createdAt DESC LIMIT :limit")
     abstract fun observeRecent(limit: Int): Flow<List<MessageEntity>>
+
+    @Query(
+        "SELECT direction, status, simSlot, partCount, apiKeyName, error, createdAt FROM messages WHERE createdAt >= :from",
+    )
+    abstract fun observeFacts(from: Long): Flow<List<MessageFacts>>
 
     @Query("SELECT * FROM messages WHERE direction = 'OUT' AND status = 'QUEUED' ORDER BY createdAt")
     abstract suspend fun queued(): List<MessageEntity>
@@ -183,4 +189,17 @@ interface EventDao {
 
     @Query("DELETE FROM events")
     suspend fun deleteAll()
+}
+
+@Dao
+interface UsageDao {
+    /** Replaces, because a clock that was set back can bring the same time twice. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(usage: UsageEntity)
+
+    @Query("SELECT * FROM usage WHERE time >= :from ORDER BY time")
+    fun observeSince(from: Long): Flow<List<UsageEntity>>
+
+    @Query("DELETE FROM usage WHERE time < :cutoff")
+    suspend fun deleteOlderThan(cutoff: Long): Int
 }

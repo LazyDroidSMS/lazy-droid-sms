@@ -37,10 +37,16 @@ import io.github.jpbaking.smsgateway.data.SecretBox
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.SymbolButton
+import io.github.jpbaking.smsgateway.design.Wrong
 import io.github.jpbaking.smsgateway.webhook.WebhookEvent
-import kotlinx.coroutines.launch
 import java.net.URI
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 /**
  * Every webhook, whoever added it, with a switch and a Delete button each, and a form to add one
@@ -59,11 +65,10 @@ internal fun WebhooksSection(app: GatewayApp) {
     // The signing secret of a webhook just added here, shown once.
     var newSecret by remember { mutableStateOf<String?>(null) }
 
-    Section("Webhooks") {
-        Text(
+    Section("Webhooks", Symbol.WEBHOOK) {
+        Muted(
             "Each webhook receives incoming SMS and status updates at its URL. Switch one off to pause it, " +
                 "or delete it.",
-            style = MaterialTheme.typography.bodySmall,
         )
         val list = hooks
         when {
@@ -79,10 +84,10 @@ internal fun WebhooksSection(app: GatewayApp) {
                 HorizontalDivider()
             }
         }
-        Button(onClick = { showAdd = true }) { Text("Add webhook") }
+        SymbolButton("Add webhook", Symbol.ADD) { showAdd = true }
     }
 
-    Section("Who can change webhooks") {
+    Section("Who can change webhooks", Symbol.LOCK) {
         SwitchRow(
             "Manage webhooks on this phone only",
             phoneOnly,
@@ -170,26 +175,21 @@ private fun WebhookRow(hook: WebhookEntity, key: ApiKeyEntity?, onToggle: (Boole
             )
             Switch(checked = hook.enabled, onCheckedChange = onToggle)
         }
-        Text(hook.eventNames().joinToString(", "), style = MaterialTheme.typography.bodySmall)
+        Muted(hook.eventNames().joinToString(", "))
         val headers = hook.storedHeaders()
-        Text(
+        Muted(
             webhookOriginText(hook) + "  ·  ${formatDateTime(hook.createdAt)}" +
                 (if (headers.isNotEmpty()) "  ·  headers: ${headers.joinToString(", ") { it.key }}" else ""),
-            style = MaterialTheme.typography.bodySmall,
         )
         if (hook.insecure) {
-            Text(
+            Wrong(
                 "Certificate not checked: anyone on the network path could receive its deliveries.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
             )
         }
         when {
-            !hook.enabled -> Text("Off: nothing is sent to it.", style = MaterialTheme.typography.bodySmall)
-            keyOff -> Text(
+            !hook.enabled -> Muted("Off: nothing is sent to it.")
+            keyOff -> Wrong(
                 "Paused, because its API key is off.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
             )
         }
         TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
@@ -235,10 +235,9 @@ private fun AddWebhookDialog(onDismiss: () -> Unit, onAdd: (url: String, events:
                         Text(event.wireName, fontFamily = FontFamily.Monospace)
                     }
                 }
-                Text(
+                Muted(
                     "A signing secret is made for it and shown once after you add it. Extra headers can " +
                         "only be set through the API.",
-                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
