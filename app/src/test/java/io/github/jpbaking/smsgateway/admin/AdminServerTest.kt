@@ -64,6 +64,27 @@ class AdminServerTest {
         }
     }
 
+    @Test fun `HEAD says the same as GET, without the page itself`() {
+        val whole = request("/").inputStream.use { it.readBytes() }.size
+        // By hand and over one connection: what is sent too much would look like the start of the next answer.
+        java.net.Socket("127.0.0.1", port).use { socket ->
+            socket.soTimeout = 5_000
+            val reader = socket.getInputStream().bufferedReader()
+            fun head(path: String): List<String> {
+                socket.getOutputStream().write("HEAD $path HTTP/1.1\r\nHost: phone\r\n\r\n".toByteArray())
+                return generateSequence { reader.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+            }
+            repeat(2) {
+                val answer = head("/")
+                assertEquals("HTTP/1.1 200 OK", answer.first())
+                assertTrue(answer.toString(), answer.any { it.equals("Content-Length: $whole", ignoreCase = true) })
+                assertTrue(answer.toString(), answer.any { it.startsWith("Content-Type: text/html", ignoreCase = true) })
+            }
+            assertEquals("HTTP/1.1 404 Not Found", head("/nothing.html").first())
+            assertEquals("HTTP/1.1 200 OK", head("/").first())
+        }
+    }
+
     @Test fun `the page uses only its own files, so the browser's rules don't break it`() {
         val html = File(page, "index.html").readText()
         assertNull(Regex("""(src|href)="(https?:)?//|<style|\sstyle=|\son[a-z]+=|<script(?! src)""").find(html)?.value)
