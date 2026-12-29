@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -32,14 +30,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
@@ -64,10 +61,8 @@ import kotlinx.coroutines.launch
 /** Every named API key, each with a page of its own. A key's value is shown once, right after it's issued. */
 @Composable
 internal fun ApiKeysSection(app: GatewayApp, open: (String) -> Unit) {
-    val scope = rememberCoroutineScope()
     val keys by remember { app.apiKeys.observe() }.collectAsStateWithLifecycle(initialValue = null)
-    var showCreate by remember { mutableStateOf(false) }
-    var issued by remember { mutableStateOf<ApiKeys.Issued?>(null) }
+    var showCreate by rememberSaveable { mutableStateOf(false) }
 
     Section("API keys", Symbol.KEY) {
         Muted(
@@ -100,9 +95,10 @@ internal fun ApiKeysSection(app: GatewayApp, open: (String) -> Unit) {
         CreateKeyDialog(
             onDismiss = { showCreate = false },
             onCreate = { name, scopes, onError ->
-                scope.launch {
+                // Goes on if the screen is built anew in the meantime. Otherwise, the key would be there, but nobody would have seen it.
+                app.scope.launch {
                     try {
-                        issued = app.apiKeys.create(name, scopes)
+                        app.once = once(app.apiKeys.create(name, scopes))
                         showCreate = false
                     } catch (e: IllegalArgumentException) {
                         onError(e.message ?: "Invalid name")
@@ -111,8 +107,6 @@ internal fun ApiKeysSection(app: GatewayApp, open: (String) -> Unit) {
             },
         )
     }
-
-    issued?.let { ShowApiKeyOnce(it) { issued = null } }
 }
 
 private fun lastUsedText(key: ApiKeyEntity): String =
@@ -125,7 +119,6 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val keys by remember { app.apiKeys.observe() }.collectAsStateWithLifecycle(initialValue = null)
     val key = keys?.firstOrNull { it.id == id }
-    var issued by remember { mutableStateOf<ApiKeys.Issued?>(null) }
     var confirmRegenerate by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
 
@@ -212,7 +205,7 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
             onDismiss = { confirmRegenerate = false },
             onConfirm = {
                 confirmRegenerate = false
-                scope.launch { issued = app.apiKeys.regenerate(key.id) }
+                app.scope.launch { app.once = app.apiKeys.regenerate(key.id)?.let(::once) }
             },
         )
     }
@@ -241,8 +234,6 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
             },
         )
     }
-
-    issued?.let { ShowApiKeyOnce(it) { issued = null } }
 }
 
 /** What a new key may do. Short codes only make sense for a key that can send. */
@@ -275,8 +266,8 @@ private fun ScopePicker(selected: Set<Scope>, onChange: (Set<Scope>) -> Unit) {
 
 @Composable
 private fun CreateKeyDialog(onDismiss: () -> Unit, onCreate: (String, Set<Scope>, (String) -> Unit) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var scopes by remember { mutableStateOf(Scope.NEW_KEY) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var scopes by rememberSaveable { mutableStateOf(Scope.NEW_KEY) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -305,32 +296,9 @@ private fun CreateKeyDialog(onDismiss: () -> Unit, onCreate: (String, Set<Scope>
     )
 }
 
-@Composable
-private fun ShowApiKeyOnce(issued: ApiKeys.Issued, onDone: () -> Unit) = ShowKeyOnceDialog(
-    issued.record.name, issued.plaintext, "Copy it now. It won't be shown again; if you lose it, regenerate it.", "API key", onDone,
+private fun once(issued: ApiKeys.Issued) = Once(
+    "Key for \"${issued.record.name}\"", "Copy it now. It won't be shown again; if you lose it, regenerate it.", "API key", issued.plaintext,
 )
-
-/** For a new key of any kind. [label] names it for the clipboard. */
-@Composable
-internal fun ShowKeyOnceDialog(name: String, plaintext: String, advice: String, label: String, onDone: () -> Unit) {
-    val context = LocalContext.current
-    AlertDialog(
-        // Only the explicit button closes it, so the key isn't lost to a stray tap.
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text("Key for \"$name\"") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(advice)
-                SelectionContainer {
-                    Text(plaintext, fontFamily = FontFamily.Monospace)
-                }
-                Button(onClick = { copySensitive(context, label, plaintext) }) { Text("Copy") }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDone) { Text("Done") } },
-    )
-}
 
 /** Copies text and, on Android 13+, marks it sensitive so the clipboard preview hides it. */
 internal fun copySensitive(context: Context, label: String, text: String) {

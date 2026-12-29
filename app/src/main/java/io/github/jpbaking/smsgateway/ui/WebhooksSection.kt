@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,14 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
@@ -60,10 +57,8 @@ internal fun WebhooksSection(app: GatewayApp) {
     val hooks by remember { dao.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val keys by remember { app.apiKeys.observe() }.collectAsStateWithLifecycle(initialValue = emptyList())
     var phoneOnly by remember { mutableStateOf(app.settings.webhooksPhoneOnly) }
-    var showAdd by remember { mutableStateOf(false) }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<WebhookEntity?>(null) }
-    // The signing secret of a webhook just added here, shown once.
-    var newSecret by remember { mutableStateOf<String?>(null) }
 
     Section("Webhooks", Symbol.WEBHOOK) {
         Muted(
@@ -108,7 +103,8 @@ internal fun WebhooksSection(app: GatewayApp) {
             onDismiss = { showAdd = false },
             onAdd = { url, events ->
                 val secret = Settings.randomToken()
-                scope.launch {
+                // Goes on if the screen is built anew in the meantime, so that the secret is always shown.
+                app.scope.launch {
                     dao.insert(
                         WebhookEntity(
                             id = UUID.randomUUID().toString(),
@@ -120,7 +116,11 @@ internal fun WebhooksSection(app: GatewayApp) {
                         ),
                     )
                     showAdd = false
-                    newSecret = secret
+                    app.once = Once(
+                        "Signing secret",
+                        "Your server uses this to check that a delivery really came from this phone. Copy it now. It won't be shown again.",
+                        "Webhook secret", secret,
+                    )
                 }
             },
         )
@@ -136,27 +136,6 @@ internal fun WebhooksSection(app: GatewayApp) {
                 confirmDelete = null
                 scope.launch { dao.delete(hook.id) }
             },
-        )
-    }
-
-    newSecret?.let { secret ->
-        val context = LocalContext.current
-        AlertDialog(
-            // Only the explicit button closes it, so the secret isn't lost to a stray tap.
-            onDismissRequest = {},
-            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-            title = { Text("Signing secret") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Your server uses this to check that a delivery really came from this phone. " +
-                            "Copy it now. It won't be shown again.",
-                    )
-                    SelectionContainer { Text(secret, fontFamily = FontFamily.Monospace) }
-                    Button(onClick = { copySensitive(context, "Webhook secret", secret) }) { Text("Copy") }
-                }
-            },
-            confirmButton = { TextButton(onClick = { newSecret = null }) { Text("Done") } },
         )
     }
 }
@@ -205,8 +184,8 @@ private fun webhookOriginText(hook: WebhookEntity): String = when {
 
 @Composable
 private fun AddWebhookDialog(onDismiss: () -> Unit, onAdd: (url: String, events: List<String>) -> Unit) {
-    var url by remember { mutableStateOf("") }
-    var events by remember { mutableStateOf(WebhookEvent.entries.toSet()) }
+    var url by rememberSaveable { mutableStateOf("") }
+    var events by rememberSaveable { mutableStateOf(WebhookEvent.entries.toSet()) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,

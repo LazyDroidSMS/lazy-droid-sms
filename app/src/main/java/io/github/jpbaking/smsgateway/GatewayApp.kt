@@ -1,6 +1,9 @@
 package io.github.jpbaking.smsgateway
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.jpbaking.smsgateway.admin.AdminApi
 import io.github.jpbaking.smsgateway.admin.AppAdminHost
 import io.github.jpbaking.smsgateway.backup.BackupAppTag
@@ -32,6 +35,7 @@ import io.github.jpbaking.smsgateway.sms.SmsSender
 import io.github.jpbaking.smsgateway.stats.UsageMeter
 import io.github.jpbaking.smsgateway.stats.UsageRecorder
 import io.github.jpbaking.smsgateway.tunnel.CloudflaredTunnel
+import io.github.jpbaking.smsgateway.ui.Once
 import io.github.jpbaking.smsgateway.updater.AppUpdater
 import io.github.jpbaking.smsgateway.webhook.WebhookDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -93,6 +97,9 @@ class GatewayApp : Application(), BackupHost {
         private set
     lateinit var messagingPrefs: MessagingPrefs
         private set
+
+    /** The key or secret that was just made on the phone, until somebody has read it. Only in memory. */
+    var once by mutableStateOf<Once?>(null)
 
     override fun onCreate() {
         super.onCreate()
