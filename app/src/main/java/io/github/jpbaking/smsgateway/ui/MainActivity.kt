@@ -2,129 +2,95 @@ package io.github.jpbaking.smsgateway.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
-import io.github.jpbaking.smsgateway.R
+import io.github.jpbaking.smsgateway.design.GatewayWindow
+import io.github.jpbaking.smsgateway.design.Header
+import io.github.jpbaking.smsgateway.design.Menu
+import io.github.jpbaking.smsgateway.design.Pose
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.service.GatewayService
+import io.github.jpbaking.smsgateway.service.ServerState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Light system-bar icons always, since the app is always dark.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
         val app = application as GatewayApp
         setContent {
-            GatewayTheme { GatewayRoot(app) }
+            GatewayWindow(app.look) { GatewayRoot(app) }
         }
     }
 }
 
-/** [help] is the page of the user guide ([docsUrl]) that the "?" in the top bar opens. */
-private enum class Tab(val label: String, @DrawableRes val icon: Int, val help: String) {
-    STATUS("Status", R.drawable.ic_nav_status, "getting-started.md"),
-    MESSAGES("Messages", R.drawable.ic_nav_messages, "api.md#message-status"),
-    SETTINGS("Settings", R.drawable.ic_nav_settings, "settings.md"),
+/** [help] is the page of the user guide ([docsUrl]) that the "?" in the header opens. */
+internal enum class Tab(val label: String, val symbol: Symbol, val pose: Pose, val help: String) {
+    STATUS("Status", Symbol.OVERVIEW, Pose.PLAIN, "getting-started.md"),
+    MESSAGES("Messages", Symbol.MESSAGES, Pose.MESSAGES, "api.md#message-status"),
+    STATISTICS("Statistics", Symbol.STATISTICS, Pose.STATISTICS, "settings.md#statistics"),
+    CONNECT("Connect", Symbol.LINK, Pose.CONNECT, "settings.md#connect"),
+    SETTINGS("Settings", Symbol.SETTINGS, Pose.SETTINGS, "settings.md#settings"),
 }
 
 /**
- * Three tabs: Status (start/stop and where to reach the API), Messages, and Settings, whose areas
- * each open their own page. The bottom bar is hidden on a settings page, so a half-edited setting
- * can't be lost by switching tabs; Back leaves the page instead (asking first if there are unsaved
+ * Five sections: Status, Messages, Statistics, Connect (who gets in, and which apps do) and Settings.
+ * The rows of the last two open pages of their own. The menu is hidden there, so a half-edited setting
+ * can't be lost by switching sections; Back leaves the page instead (asking first if there are unsaved
  * changes).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GatewayRoot(app: GatewayApp) {
     var tab by rememberSaveable { mutableStateOf(Tab.STATUS) }
     var page by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    // The API key whose own page is open, on top of the list of keys.
+    var keyId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Composed before the pages, so a page's own Back handling (unsaved changes) wins over these.
-    BackHandler(enabled = page != null) { page = null }
+    BackHandler(enabled = page != null) { if (keyId != null) keyId = null else page = null }
     BackHandler(enabled = page == null && tab != Tab.STATUS) { tab = Tab.STATUS }
 
+    fun open(target: SettingsPage) {
+        tab = target.tab
+        page = target
+    }
+
     val current = page
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(current?.title ?: if (tab == Tab.STATUS) "SMS Gateway" else tab.label) },
-                navigationIcon = {
-                    if (current != null) {
-                        IconButton(onClick = { page = null }) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                        }
-                    }
-                },
-                actions = { HelpButton(current?.help ?: tab.help) },
-            )
-        },
-        bottomBar = {
-            if (current == null) {
-                NavigationBar {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(
-                            selected = tab == t,
-                            onClick = { tab = t },
-                            icon = { Icon(painterResource(t.icon), contentDescription = null) },
-                            label = { Text(t.label) },
-                        )
-                    }
-                }
+    val key = keyId
+    when {
+        current == SettingsPage.API_KEYS && key != null -> ApiKeyScreen(app, key, back = { keyId = null })
+        current != null -> SettingsPageScreen(app, current, back = { page = null }, openKey = { keyId = it })
+        else -> Menu(Tab.entries.map { it.symbol to it.label }, tab.ordinal, { tab = Tab.entries[it] }) {
+            when (tab) {
+                Tab.STATUS -> StatusScreen(app, ::open, openStatistics = { tab = Tab.STATISTICS })
+                Tab.MESSAGES -> MessagesScreen(app)
+                Tab.STATISTICS -> StatisticsScreen(app)
+                Tab.CONNECT -> ConnectScreen(app, ::open)
+                Tab.SETTINGS -> SettingsScreen(app, ::open)
             }
-        },
-    ) { padding ->
-        when {
-            current != null -> SettingsPageContent(app, current, padding)
-            tab == Tab.STATUS -> StatusScreen(app, padding, openSettings = { tab = Tab.SETTINGS; page = it })
-            tab == Tab.MESSAGES -> MessagesScreen(app, padding)
-            else -> SettingsList(padding, open = { page = it })
         }
     }
 }
 
-/** A scrolling column of cards, padded for the app bars. */
+/** Grey on every screen while the server is stopped, because then nothing gets in or out through it. */
 @Composable
-internal fun ScreenColumn(padding: PaddingValues, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .consumeWindowInsets(padding)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = content,
+internal fun serverSleeps(): Boolean {
+    val state by GatewayService.state.collectAsStateWithLifecycle()
+    return state !is ServerState.Running
+}
+
+/** The header of a section, with its pose and its help. */
+@Composable
+internal fun TabHeader(tab: Tab, detail: String?, title: String = tab.label, buttons: (@Composable () -> Unit)? = null) {
+    val context = LocalContext.current
+    Header(
+        title, detail, tab.pose, asleep = serverSleeps(),
+        help = { openInBrowser(context, docsUrl(tab.help)) }, buttons = buttons,
     )
 }

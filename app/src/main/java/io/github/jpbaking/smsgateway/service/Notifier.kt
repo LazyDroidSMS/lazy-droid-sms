@@ -31,7 +31,7 @@ class Notifier(private val context: Context) {
         val openApp = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = "API key \"$keyName\" now forwards messages to $host. Not expected? Remove it under Settings > Webhooks."
+        val text = "API key \"$keyName\" now forwards messages to $host. Not expected? Remove it under Connect > Webhooks."
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.brand_green))

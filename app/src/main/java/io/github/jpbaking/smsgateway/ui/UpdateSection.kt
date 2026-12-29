@@ -32,6 +32,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.BuildConfig
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.backup.BackupManager
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.bytes
 import io.github.jpbaking.smsgateway.updater.ApkInstaller
 import io.github.jpbaking.smsgateway.updater.InstallLaunchResult
 import io.github.jpbaking.smsgateway.updater.ReleaseInfo
@@ -112,18 +117,14 @@ internal fun UpdateSection(app: GatewayApp) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    Section("Updates") {
-        Text(
+    Section("Updates", Symbol.UPDATE) {
+        Muted(
             "Checks GitHub for the latest published release (drafts and pre-releases are ignored). " +
                 "By default, updates open the release page in your browser.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (BuildConfig.DEBUG) {
-            Text(
+            Muted(
                 "This is a debug build. Installing a published release installs it alongside this app.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -171,10 +172,8 @@ internal fun UpdateSection(app: GatewayApp) {
                 }
                 Text(heading, style = MaterialTheme.typography.bodyMedium)
                 if (s.release.notes.isNotBlank()) {
-                    Text(
+                    Muted(
                         s.release.notes.take(400),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -188,9 +187,9 @@ internal fun UpdateSection(app: GatewayApp) {
 
             is UpdateState.Downloading -> {
                 val progressText = if (s.totalBytes > 0L) {
-                    "Downloading ${s.release.tagName} (${formatUpdateBytes(s.bytesDownloaded)} / ${formatUpdateBytes(s.totalBytes)})…"
+                    "Downloading ${s.release.tagName} (${bytes(s.bytesDownloaded)} / ${bytes(s.totalBytes)})…"
                 } else {
-                    "Downloading ${s.release.tagName} (${formatUpdateBytes(s.bytesDownloaded)})…"
+                    "Downloading ${s.release.tagName} (${bytes(s.bytesDownloaded)})…"
                 }
                 Text(progressText, style = MaterialTheme.typography.bodyMedium)
                 if (s.totalBytes > 0L) {
@@ -209,11 +208,9 @@ internal fun UpdateSection(app: GatewayApp) {
                 }
                 Text(summary, style = MaterialTheme.typography.bodyMedium)
                 if (!canInstall) {
-                    Text(
+                    Muted(
                         "Install permission is not granted, so the default action opens the GitHub release page. " +
                             "Or allow in-app installs to install directly.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -293,10 +290,8 @@ internal fun UpdateSection(app: GatewayApp) {
                     "(up to about 60 MB per update).",
             )
             if (!canInstall) {
-                Text(
+                Muted(
                     "In-app install permission is off, so updates will default to opening the release page.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = {
                     context.startActivity(ApkInstaller.unknownSourcesSettingsIntent(context))
@@ -305,10 +300,8 @@ internal fun UpdateSection(app: GatewayApp) {
         }
 
         if (config.lastCheckedAtMs > 0L) {
-            Text(
+            Muted(
                 "Last checked: ${formatDateTime(config.lastCheckedAtMs)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -335,12 +328,12 @@ internal fun UpdateBannerCard(
     app: GatewayApp,
     state: UpdateState,
     canInstall: Boolean,
-    openAbout: () -> Unit,
+    openUpdates: () -> Unit,
 ) {
     val context = LocalContext.current
     when (state) {
         is UpdateState.ReadyToInstall -> {
-            Section("Update ready") {
+            Section("Update ready", Symbol.UPDATE) {
                 Text(
                     buildString {
                         append("Version ${state.release.tagName} is downloaded.")
@@ -353,7 +346,7 @@ internal fun UpdateBannerCard(
                         Button(onClick = {
                             when (app.updater.install(context)) {
                                 is InstallLaunchResult.NeedsPermission -> app.updater.openReleasePage(context, state.release)
-                                InstallLaunchResult.NeedsBackupFolder -> openAbout()
+                                InstallLaunchResult.NeedsBackupFolder -> openUpdates()
                                 else -> Unit
                             }
                         }) { Text("Install update") }
@@ -364,13 +357,13 @@ internal fun UpdateBannerCard(
                         Button(onClick = { app.updater.openReleasePage(context, state.release) }) {
                             Text("Open release page")
                         }
-                        TextButton(onClick = openAbout) { Text("Update settings") }
+                        TextButton(onClick = openUpdates) { Text("Update settings") }
                     }
                 }
             }
         }
         is UpdateState.UpdateAvailable -> {
-            Section(if (state.isMajorUpgrade) "Major upgrade available" else "Update available") {
+            Section(if (state.isMajorUpgrade) "Major upgrade available" else "Update available", Symbol.UPDATE) {
                 Text(
                     if (state.isMajorUpgrade) {
                         "Version ${state.release.tagName} is a major upgrade and requires manual confirmation."
@@ -383,16 +376,10 @@ internal fun UpdateBannerCard(
                     Button(onClick = { app.updater.openReleasePage(context, state.release) }) {
                         Text("Open release page")
                     }
-                    TextButton(onClick = openAbout) { Text("Update settings") }
+                    TextButton(onClick = openUpdates) { Text("Update settings") }
                 }
             }
         }
         else -> Unit
     }
-}
-
-private fun formatUpdateBytes(bytes: Long): String = when {
-    bytes >= 1L shl 20 -> "%.1f MB".format(bytes / (1L shl 20).toDouble())
-    bytes >= 1L shl 10 -> "%.0f KB".format(bytes / (1L shl 10).toDouble())
-    else -> "$bytes B"
 }

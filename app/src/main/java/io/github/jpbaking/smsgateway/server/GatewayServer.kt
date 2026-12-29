@@ -298,7 +298,7 @@ class GatewayServer(private val app: GatewayApp) {
     private suspend fun RoutingContext.phoneOnly() {
         call.respond(
             HttpStatusCode.Forbidden,
-            ErrorDto("Webhooks are managed on the phone only (Settings > Webhooks in the gateway app)."),
+            ErrorDto("Webhooks are managed on the phone only (Connect > Webhooks in the gateway app)."),
         )
     }
 

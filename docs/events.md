@@ -23,7 +23,7 @@ sequenceDiagram
 
 ## Turn it on
 
-In the app, go to **Settings → Event stream**, tap **Edit**, switch on **Serve the event stream**
+In the app, go to **Connect → Event stream**, tap **Edit**, switch on **Serve the event stream**
 and tap **Save**, then confirm. The card shows how many clients are connected.
 
 Turning it off disconnects connected clients, makes the endpoint answer `404` again, and stops
@@ -79,7 +79,7 @@ While the stream is on, every event is also kept in the phone's database, so a c
 back with `Last-Event-ID` gets what it missed. Browsers' `EventSource` does this by itself; with
 other clients, send the header yourself.
 
-Events are kept as long as messages (**Settings → Storage & backup**), and at most the newest 10,000. Events
+Events are kept as long as messages (**Settings → Storage**), and at most the newest 10,000. Events
 that happened while the stream was off are never stored.
 
 If the stream can't fill the gap, it sends this first:

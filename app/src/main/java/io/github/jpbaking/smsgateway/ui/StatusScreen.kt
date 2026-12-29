@@ -2,21 +2,24 @@ package io.github.jpbaking.smsgateway.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,24 +29,38 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.TunnelMode
+import io.github.jpbaking.smsgateway.design.HeaderButton
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Page
+import io.github.jpbaking.smsgateway.design.Panel
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.SymbolIcon
+import io.github.jpbaking.smsgateway.design.SymbolTile
+import io.github.jpbaking.smsgateway.design.Wrong
+import io.github.jpbaking.smsgateway.design.count
+import io.github.jpbaking.smsgateway.design.many
+import io.github.jpbaking.smsgateway.design.palette
+import io.github.jpbaking.smsgateway.design.symbolSize
 import io.github.jpbaking.smsgateway.net.ListenMode
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
 import io.github.jpbaking.smsgateway.service.localIpv4Addresses
+import io.github.jpbaking.smsgateway.stats.TextStats
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
 import io.github.jpbaking.smsgateway.updater.ApkInstaller
-import io.github.jpbaking.smsgateway.updater.UpdateState
 
 internal val requiredPermissions: Array<String> = buildList {
     add(Manifest.permission.SEND_SMS)
@@ -54,7 +71,7 @@ internal val requiredPermissions: Array<String> = buildList {
 
 /** Home: whether the server runs, where to reach it, the SIMs, and anything that needs attention. No settings here. */
 @Composable
-internal fun StatusScreen(app: GatewayApp, padding: PaddingValues, openSettings: (SettingsPage) -> Unit) {
+internal fun StatusScreen(app: GatewayApp, openSettings: (SettingsPage) -> Unit, openStatistics: () -> Unit) {
     val context = LocalContext.current
     // Bumped when coming back to the app, since permissions and battery settings change outside it.
     var refresh by remember { mutableIntStateOf(0) }
@@ -84,75 +101,55 @@ internal fun StatusScreen(app: GatewayApp, padding: PaddingValues, openSettings:
     val sims = remember(refresh) { app.sims.activeSims() }
     val updateState by app.updater.state.collectAsStateWithLifecycle()
     val canInstallUpdates = remember(refresh) { ApkInstaller.canRequestPackageInstalls(context) }
+    val today = rememberTextStats(app, TODAY)
 
-    ScreenColumn(padding) {
+    Page(
+        header = {
+            TabHeader(
+                Tab.STATUS,
+                detail = reachOf(app).text,
+                title = when (state) {
+                    is ServerState.Running -> "Running"
+                    is ServerState.Error -> "Not running"
+                    ServerState.Stopped -> "Stopped"
+                },
+                buttons = { StartStop(state is ServerState.Running) },
+            )
+        },
+        columns = true,
+    ) {
+        (state as? ServerState.Error)?.let { Panel { Wrong(it.message) } }
+
         if (missing.isNotEmpty()) {
-            Section("Permissions needed") {
+            Section("Permissions needed", Symbol.WARNING, tint = palette.warn) {
                 Text("The gateway needs SMS and phone permissions to send, receive and pick a SIM.")
                 Button(onClick = { permissionLauncher.launch(requiredPermissions) }) { Text("Grant permissions") }
             }
         }
 
-        UpdateBannerCard(app, updateState, canInstallUpdates, openAbout = { openSettings(SettingsPage.ABOUT) })
-
-        ServerCard(app, state)
-
-        if (state is ServerState.Running) AddressesCard(app, state as ServerState.Running)
+        UpdateBannerCard(app, updateState, canInstallUpdates, openUpdates = { openSettings(SettingsPage.UPDATES) })
 
         Attention(app, keys?.isEmpty() == true, keys.orEmpty().count { it.needsReview }, refresh, openSettings)
 
-        Section("SIM cards") {
-            if (sims.isEmpty()) Text("No active SIMs found (or phone permission not granted).")
-            sims.forEach { sim ->
-                Column {
-                    Text(
-                        "SIM ${sim.slot + 1}: ${sim.carrierName ?: sim.displayName ?: "Unknown"}" +
-                            (if (sim.isDefaultSms) " (default)" else ""),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        listOfNotNull(sim.number, "simSlot=${sim.slot}", "subscriptionId=${sim.subscriptionId}")
-                            .joinToString("  ·  "),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-            }
-        }
+        if (today != null) TodayCard(today)
+
+        AddressesCard(app, state)
+
+        SimCards(sims, today, "today")
+
+        UsageTiles(app, openStatistics)
     }
 }
 
+/** On the header. Stopping asks first, because texts are then no longer forwarded. */
 @Composable
-private fun ServerCard(app: GatewayApp, state: ServerState) {
+private fun StartStop(running: Boolean) {
     val context = LocalContext.current
     var confirmStop by remember { mutableStateOf(false) }
-    val running = state is ServerState.Running
-    Section("Server") {
-        Text(
-            when (state) {
-                is ServerState.Running -> "● Running"
-                is ServerState.Error -> "● Not running"
-                ServerState.Stopped -> "● Stopped"
-            },
-            style = MaterialTheme.typography.headlineSmall,
-            color = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (state is ServerState.Error) {
-            Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
-        if (running) {
-            OutlinedButton(onClick = { confirmStop = true }, modifier = Modifier.fillMaxWidth()) { Text("Stop server") }
-        } else {
-            Button(onClick = { GatewayService.start(context) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Start server")
-            }
-            Text(
-                "HTTP port ${app.settings.port}" +
-                    (if (app.settings.httpsEnabled) ", HTTPS port ${app.settings.httpsPort}" else "") +
-                    ". Change these in Settings.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+    if (running) {
+        HeaderButton("Stop", Symbol.STOP) { confirmStop = true }
+    } else {
+        HeaderButton("Start", Symbol.START, main = true) { GatewayService.start(context) }
     }
     if (confirmStop) {
         ConfirmDialog(
@@ -169,44 +166,74 @@ private fun ServerCard(app: GatewayApp, state: ServerState) {
 }
 
 @Composable
-private fun AddressesCard(app: GatewayApp, s: ServerState.Running) {
+private fun TodayCard(today: TextStats) = Section("Today", Symbol.TIME) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NumberTile(count(today.received.toLong()), "received", Symbol.RECEIVED, palette.received, Modifier.weight(1f))
+        NumberTile(count(today.sent.toLong()), "sent", Symbol.SENT, palette.sent, Modifier.weight(1f))
+        NumberTile(
+            count(today.failed.toLong()), "failed",
+            if (today.failed == 0) Symbol.GOOD else Symbol.FAILED,
+            if (today.failed == 0) palette.good else MaterialTheme.colorScheme.error,
+            Modifier.weight(1f),
+        )
+    }
+    if (today.onTheWay > 0) Muted("${many(today.onTheWay.toLong(), "text")} still on the way.")
+}
+
+@Composable
+private fun AddressesCard(app: GatewayApp, state: ServerState) = Section("Reach the API at", Symbol.LINK) {
     val tunnelState by app.tunnel.state.collectAsStateWithLifecycle()
     val quickUrl by app.tunnel.quickUrl.collectAsStateWithLifecycle()
-    Section("Reach the API at") {
-        SelectionContainer {
-            Column {
-                // In "Tunnel only" nothing on the network can connect, so there are no addresses to show.
-                if (app.settings.listenMode != ListenMode.TUNNEL_ONLY) {
-                    localIpv4Addresses().forEach { ip ->
-                        s.httpsPort?.let { Text("https://$ip:$it", fontFamily = FontFamily.Monospace) }
-                        if (!s.httpLocalOnly) Text("http://$ip:${s.port}", fontFamily = FontFamily.Monospace)
-                    }
-                }
-                if (tunnelState is TunnelState.Connected) {
-                    val url = when (app.settings.tunnelMode) {
-                        TunnelMode.QUICK -> quickUrl
-                        TunnelMode.TOKEN -> app.settings.tunnelHostname.takeIf { it.isNotBlank() }
-                            ?.let { "https://${it.removePrefix("https://")}" }
-                    }
-                    url?.let { Text("$it  (internet)", fontFamily = FontFamily.Monospace) }
-                }
+    if (state !is ServerState.Running) {
+        Muted("Nowhere while the server is stopped. Texts still arrive on the phone, but they aren't forwarded.")
+        return@Section
+    }
+    if (tunnelState is TunnelState.Connected) {
+        val url = when (app.settings.tunnelMode) {
+            TunnelMode.QUICK -> quickUrl
+            TunnelMode.TOKEN -> app.settings.tunnelHostname.takeIf { it.isNotBlank() }
+                ?.let { "https://${it.removePrefix("https://")}" }
+        }
+        url?.let { AddressRow(Symbol.CLOUD, it, "From the internet") }
+    }
+    // In "Tunnel only" nothing on the network can connect, so there are no addresses to show.
+    if (app.settings.listenMode != ListenMode.TUNNEL_ONLY) {
+        localIpv4Addresses().forEach { ip ->
+            state.httpsPort?.let { AddressRow(Symbol.NETWORK, "https://$ip:$it", "On the local network") }
+            if (!state.httpLocalOnly) AddressRow(Symbol.NETWORK, "http://$ip:${state.port}", "On the local network")
+        }
+    }
+    if (app.settings.tunnelEnabled && tunnelState !is TunnelState.Connected && tunnelState != TunnelState.Off) {
+        Muted("Tunnel: ${tunnelStatusText(tunnelState)}")
+    }
+    Muted(
+        when (app.settings.listenMode) {
+            ListenMode.TUNNEL_ONLY -> if (app.settings.tunnelEnabled) {
+                "Only the Cloudflare Tunnel and apps on this phone (localhost) can connect."
+            } else {
+                "The tunnel is off, so only apps on this phone (localhost) can reach the API."
             }
+            ListenMode.LAN -> "Of the devices around, only those on the local network can connect. Mobile data and public addresses are refused."
+            ListenMode.ANYWHERE -> "Anything that can reach this phone can connect."
+        },
+    )
+}
+
+/** An address with a button that copies it. */
+@Composable
+private fun AddressRow(symbol: Symbol, address: String, detail: String) {
+    val context = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SymbolTile(symbol)
+        Column(Modifier.weight(1f)) {
+            SelectionContainer { Text(address, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium) }
+            Muted(detail)
         }
-        if (app.settings.tunnelEnabled && tunnelState !is TunnelState.Connected && tunnelState != TunnelState.Off) {
-            Text("Tunnel: ${tunnelStatusText(tunnelState)}", style = MaterialTheme.typography.bodySmall)
-        }
-        Text(
-            when (app.settings.listenMode) {
-                ListenMode.TUNNEL_ONLY -> if (app.settings.tunnelEnabled) {
-                    "Only the Cloudflare Tunnel and apps on this phone (localhost) can connect."
-                } else {
-                    "The tunnel is off, so only apps on this phone (localhost) can reach the API."
-                }
-                ListenMode.LAN -> "Only devices on the local network can connect. Mobile data and public addresses are refused."
-                ListenMode.ANYWHERE -> "Anything that can reach this phone can connect."
-            },
-            style = MaterialTheme.typography.bodySmall,
-        )
+        IconButton(onClick = {
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Address", address))
+            // Android 13 and newer say it themselves.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+        }) { SymbolIcon(Symbol.COPY, Modifier.symbolSize(20.dp), "Copy the address", MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -236,9 +263,9 @@ private fun Attention(
         return
     }
 
-    Section("Needs attention") {
+    Section("Needs attention", Symbol.WARNING, tint = palette.warn) {
         if (quickTunnelNotice) {
-            Warning(
+            Text(
                 "Quick tunnels have been removed, because they made it too easy to put the gateway on the " +
                     "internet by accident. Your tunnel was turned off. To reach the gateway from outside, set " +
                     "up a tunnel from your own Cloudflare account.",
@@ -250,7 +277,7 @@ private fun Attention(
             }) { Text("Dismiss") }
         }
         if (tunnelOnlyWithoutTunnel) {
-            Warning(
+            Text(
                 "\"Who can connect\" is set to \"${ListenMode.TUNNEL_ONLY.label}\", but the Cloudflare Tunnel is off " +
                     "or has no token, so only apps on this phone can reach the API.",
             )
@@ -258,22 +285,22 @@ private fun Attention(
             TextButton(onClick = { openSettings(SettingsPage.SERVER) }) { Text("Change who can connect") }
         }
         if (keysToReview > 0) {
-            Warning(
+            Text(
                 (if (keysToReview == 1) "1 API key has" else "$keysToReview API keys have") +
                     " every permission, from before permissions existed. Keep only what each one needs.",
             )
             TextButton(onClick = { openSettings(SettingsPage.API_KEYS) }) { Text("Review API keys") }
         }
         if (noKeys) {
-            Warning("No API keys yet, so the API refuses every request.")
+            Text("No API keys yet, so the API refuses every request.")
             TextButton(onClick = { openSettings(SettingsPage.API_KEYS) }) { Text("Create an API key") }
         }
         if (httpsWithoutCert) {
-            Warning("HTTPS is on but there's no certificate, so the server can't start.")
+            Text("HTTPS is on but there's no certificate, so the server can't start.")
             TextButton(onClick = { openSettings(SettingsPage.SERVER) }) { Text("Set up HTTPS") }
         }
         if (batteryRestricted) {
-            Warning("Battery optimization may pause the server when the screen is off.")
+            Text("Battery optimization may pause the server when the screen is off.")
             TextButton(onClick = {
                 context.startActivity(
                     Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -282,9 +309,4 @@ private fun Attention(
             }) { Text("Allow running in background") }
         }
     }
-}
-
-@Composable
-private fun Warning(text: String, color: Color = MaterialTheme.colorScheme.error) {
-    Text(text, color = color, style = MaterialTheme.typography.bodyMedium)
 }

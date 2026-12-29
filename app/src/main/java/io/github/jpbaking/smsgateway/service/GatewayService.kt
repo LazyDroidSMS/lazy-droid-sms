@@ -100,6 +100,7 @@ class GatewayService : Service() {
                 _state.value = ServerState.Running(port, httpsPort, httpLocalOnly)
                 resendQueued(app)
                 app.tunnel.setServerRunning(true, port)
+                app.usageRecorder.setServerRunning(true)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not start server", e)
                 val ports = listOfNotNull(port, httpsPort).joinToString(" and ")
@@ -119,6 +120,7 @@ class GatewayService : Service() {
         // Not reached when an update kills the app, so this only forgets it after a normal stop.
         if (app.settings.restartAfterUpdate) app.settings.restartAfterUpdate = false
         app.tunnel.setServerRunning(false)
+        app.usageRecorder.setServerRunning(false)
         app.cellular.stop()
         tls?.stop()
         tls = null

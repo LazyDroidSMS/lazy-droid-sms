@@ -43,10 +43,10 @@ flowchart LR
 ## Set up
 
 1. On the gateway phone, create an API key for this phone, e.g. `my-phone`
-   (**Settings → API keys → New key**). Tick **Send messages**, **Read all messages** and, for
+   (**Connect → API keys → New key**). Tick **Send messages**, **Read all messages** and, for
    live updates, **Follow the event stream**. Leave the other permissions off: the app doesn't use
    them.
-2. For live updates, turn on **Settings → Event stream** on the gateway.
+2. For live updates, turn on **Connect → Event stream** on the gateway.
 3. Install the companion APK on the other phone (Android 9 or newer). Download the latest
    `gateway-sms-companion-*.apk` from the
    [Releases page](https://github.com/jpbaking/sms-gateway-android/releases), next to the gateway's
@@ -111,7 +111,7 @@ flowchart TD
 
 A gateway serving HTTPS with its own self-signed certificate isn't trusted by Android. When you tap
 **Save**, the app shows that certificate's SHA-256 fingerprint. Compare it with the one in the
-gateway app under **Settings → Server → Certificate**, and tap **Trust** only if they match. You can
+gateway app under **Connect → Server → Certificate**, and tap **Trust** only if they match. You can
 also paste the fingerprint into **Trusted fingerprint** yourself.
 
 The app then trusts exactly that certificate (it's pinned), whatever IP address or host name it's
@@ -143,6 +143,6 @@ gets a new certificate, Save shows the new fingerprint to compare again.
 | "The gateway's certificate isn't trusted" | The gateway has a new certificate, or one this phone was never told to trust. Tap **Save** in **Settings**, compare the fingerprint it shows with the one in the gateway app, and tap **Trust** if they match |
 | "The address answered with a redirect" | The URL doesn't point at the gateway itself, for example a login page or a different port. Enter the address the gateway shows on its **Status** tab |
 | "Cloudflare Access refused the request" | The gateway URL is behind Cloudflare Access and the service token is missing, wrong, expired, or not matched by a **Service Auth** policy. Expand **Cloudflare Access** in **Settings** and check the **Client ID** and **Client secret** |
-| "No live updates, so this refreshes every 15 seconds" | Turn on **Settings → Event stream** on the gateway, and give this phone's key the **Follow the event stream** permission |
-| A `403` error when sending or loading | The key lacks a permission. On the gateway, open **Settings → API keys → Permissions** for it and tick **Send messages** and **Read all messages** |
+| "No live updates, so this refreshes every 15 seconds" | Turn on **Connect → Event stream** on the gateway, and give this phone's key the **Follow the event stream** permission |
+| A `403` error when sending or loading | The key lacks a permission. On the gateway, open it under **Connect → API keys** and switch on **Send messages** and **Read all messages** |
 | Numbers instead of names | Allow the contacts permission. The banner at the top of the list offers it again |

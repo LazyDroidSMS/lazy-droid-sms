@@ -75,8 +75,8 @@ previous version and keep your settings and data. From v1.2.0, both apps can als
 
 1. Install `sms-gateway-<version>.apk` on the phone. If Play Protect complains, see
    [Troubleshooting](docs/troubleshooting.md#the-install-is-blocked).
-2. Open the app, **Grant permissions**, tap **Allow running in background**, then **Start server**.
-3. In **Settings → API keys**, tap **New key** and copy the key.
+2. Open the app, **Grant permissions**, tap **Allow running in background**, then **Start**.
+3. In **Connect → API keys**, tap **New key** and copy the key.
 4. Send a message:
 
 ```sh

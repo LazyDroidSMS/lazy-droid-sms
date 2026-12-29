@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [MessageEntity::class, WebhookEntity::class, ApiKeyEntity::class, EventEntity::class],
-    version = 5,
+    entities = [MessageEntity::class, WebhookEntity::class, ApiKeyEntity::class, EventEntity::class, UsageEntity::class],
+    version = 6,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -17,16 +17,33 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun webhooks(): WebhookDao
     abstract fun apiKeys(): ApiKeyDao
     abstract fun events(): EventDao
+    abstract fun usage(): UsageDao
 
     companion object {
+        private const val NAME = "gateway.db"
+
+        /** With the files SQLite keeps next to it. */
+        fun sizeOnDisk(context: Context): Long =
+            listOf(NAME, "$NAME-wal", "$NAME-shm").sumOf { context.getDatabasePath(it).length() }
+
         /** Every migration, oldest first. Internal so tests can open an old database with them. */
         internal val MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "gateway.db")
+            Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .addMigrations(*MIGRATIONS)
                 .build()
+
+        /** v6: what the app itself needs, for the statistics. */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS usage (time INTEGER NOT NULL, cpuPercent REAL NOT NULL, " +
+                        "memoryBytes INTEGER NOT NULL, diskBytes INTEGER, PRIMARY KEY(time))",
+                )
+            }
+        }
 
         /**
          * v5: scopes and an on/off switch for API keys, and who added each webhook.

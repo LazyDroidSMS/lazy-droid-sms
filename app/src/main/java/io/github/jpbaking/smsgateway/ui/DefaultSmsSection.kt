@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jpbaking.smsgateway.defaultsms.DefaultSms
 import io.github.jpbaking.smsgateway.defaultsms.MessagingActivity
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.Symbol
 
 /** Checked again on every return to the app, because the user changes it in Android's own screens. */
 @Composable
@@ -59,7 +61,7 @@ internal fun DefaultSmsSection() {
         else Toast.makeText(context, "Allow these first, so the gateway keeps working if you turn this off again", Toast.LENGTH_LONG).show()
     }
 
-    Section("Default SMS app") {
+    Section("Default SMS app", Symbol.MESSAGES) {
         ValueRow("Status", if (active) "On" else "Off")
         if (active) {
             Text(
@@ -105,7 +107,7 @@ internal fun DefaultSmsSection() {
 @Composable
 internal fun OpenMessagesCard() {
     val context = LocalContext.current
-    Section("Gateway Messages") {
+    Section("Gateway Messages", Symbol.MESSAGES) {
         Text("Read and write texts as conversations. The list below is the gateway's own log.")
         Button(
             onClick = { context.startActivity(Intent(context, MessagingActivity::class.java)) },

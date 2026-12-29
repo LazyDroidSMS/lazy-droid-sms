@@ -70,6 +70,7 @@ jobs:
           ./gradlew --no-daemon \
             :backup:testReleaseUnitTest \
             :updater:testReleaseUnitTest \
+            :design:testReleaseUnitTest \
             :app:assembleRelease :app:testReleaseUnitTest \
             :companion:assembleRelease :companion:testReleaseUnitTest
           mkdir -p dist

@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.data.UsageEntity
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -109,6 +110,10 @@ class MigrationTest {
         assertEquals(listOf("sms:received"), hook.eventNames())
 
         assertEquals("hi", db.messages().get("m1")?.body)
+
+        // The table for what the app itself needs is new, and works.
+        db.usage().insert(UsageEntity(10, 1.5, 100, null))
+        assertEquals(1, db.usage().deleteOlderThan(11))
     }
 
     @Test
@@ -136,7 +141,7 @@ class MigrationTest {
         val db = open()
         assertTrue(db.webhooks().all().isEmpty())
         assertNull(db.apiKeys().get("nope"))
-        assertEquals(5, db.openHelper.readableDatabase.version)
+        assertEquals(6, db.openHelper.readableDatabase.version)
     }
 
     private companion object {

@@ -19,7 +19,7 @@ Make SMS Gateway the [default SMS app](default-sms-app.md) to get them right awa
 
 ## I can't reach the server
 
-1. Is the notification "SMS gateway running" showing? If not, open the app and tap **Start server**.
+1. Is the notification "SMS gateway running" showing? If not, open the app and tap **Start**.
 2. Use the exact address shown in the app. The phone's IP changes when it joins another network.
 3. Are both devices on the same network? Guest Wi-Fi and "AP isolation" often block devices from
    reaching each other.
@@ -28,7 +28,7 @@ Make SMS Gateway the [default SMS app](default-sms-app.md) to get them right awa
 5. "Could not start on port …" in the app means another app is using that port. Pick another one.
 6. With [HTTPS](https.md) on, other devices can only use `https://` and the HTTPS port (8443 by
    default), unless you allowed plain HTTP too.
-7. Check **Settings → Server → Who can connect**. In **Tunnel only** nothing on the network can
+7. Check **Connect → Server → Who can connect**. In **Tunnel only** nothing on the network can
    connect, and the Status tab shows no local address. If **Tunnel only** is greyed out, turn on
    the [Cloudflare Tunnel](tunnel.md) and add its token first.
 
@@ -40,7 +40,7 @@ closed instead, before the TLS handshake.
 - In **Local network** mode (the default) the caller must be on the same Wi-Fi, Ethernet or VPN as
   the phone, with a private address. Connections over mobile data and from public addresses are
   refused.
-- Using Tailscale? Turn on **Also allow Tailscale addresses** under **Settings → Server**.
+- Using Tailscale? Turn on **Also allow Tailscale addresses** under **Connect → Server**.
 - Port-forwarding from your router, or another VPN with unusual addresses? Those arrive from
   addresses the gateway doesn't count as local. Use the [Cloudflare Tunnel](tunnel.md), or switch to
   **Anywhere** if you understand what that opens up.
@@ -50,11 +50,11 @@ See [Who can connect](security.md#who-can-connect).
 ## A request returns 403 with `"scope"` in the body
 
 The key is valid but isn't allowed to do that. The body names the missing scope, for example
-`{"error": "…", "scope": "webhooks"}`. Open **Settings → API keys → Permissions** on that key and
-tick it. See [Scopes](api.md#scopes).
+`{"error": "…", "scope": "webhooks"}`. Open the key under **Connect → API keys** and switch
+it on there. See [Scopes](api.md#scopes).
 
 `403` from `POST` or `DELETE /api/v1/webhooks` without `"scope"` means **Manage webhooks on this
-phone only** is on. Add the webhook under **Settings → Webhooks** instead.
+phone only** is on. Add the webhook under **Connect → Webhooks** instead.
 
 ## HTTPS: "certificate verify failed" or "unable to get local issuer certificate"
 
@@ -99,14 +99,14 @@ accepted the message.
   server is back. See [Retries](webhooks.md#retries).
 - `https://` server with a self-signed or dev/test certificate? The phone rejects it. Register the
   webhook with `"insecure": true`, or give the server a certificate the phone trusts.
-- Check **Settings → Webhooks**. A webhook that is switched off gets nothing, and neither does one
+- Check **Connect → Webhooks**. A webhook that is switched off gets nothing, and neither does one
   whose API key is switched off (it says "Paused, because its API key is off"). Revoking a key
   deletes its webhooks.
 - `GET /api/v1/messages?direction=in` lists everything received, whatever happened to the webhooks.
 
 ## The database is getting big
 
-In **Settings → Storage & backup**, tap **Edit**, lower **Keep messages for**, tap **Save**, then tap **Clean up now**. The default is 30 days.
+In **Settings → Storage**, tap **Edit**, lower **Keep messages for**, tap **Save**, then tap **Clean up now**. The default is 30 days.
 
 ## The companion app can't connect
 
@@ -117,8 +117,8 @@ See [Companion app → Troubleshooting](companion.md#troubleshooting).
 Open an [issue](https://github.com/jpbaking/sms-gateway-android/issues) with:
 
 - the phone model and Android version,
-- the app version (**Settings → About**),
+- the app version (**Settings → About & help**),
 - what you sent and what came back, for example the `curl` command and the response, with the API
   key left out,
-- for tunnel problems, the lines from **Settings → Public access → Log**. Issues are public, so
+- for tunnel problems, the lines from **Connect → Cloudflare Tunnel → Log**. Issues are public, so
   remove host names and anything else you'd rather not share.

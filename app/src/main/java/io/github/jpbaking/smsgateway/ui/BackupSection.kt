@@ -32,6 +32,11 @@ import io.github.jpbaking.smsgateway.backup.BackupFrequency
 import io.github.jpbaking.smsgateway.backup.BackupManager
 import io.github.jpbaking.smsgateway.backup.BackupUiState
 import io.github.jpbaking.smsgateway.backup.ParsedBackupArchive
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.Wrong
 import kotlinx.coroutines.launch
 
 private enum class BackupFolderPurpose {
@@ -90,13 +95,11 @@ internal fun BackupSection(app: GatewayApp) {
     val hasFolder = app.backupManager.hasWritableFolder()
     val busy = uiState is BackupUiState.Busy
 
-    Section("Backup & restore") {
-        Text(
+    Section("Backup & restore", Symbol.SAVE) {
+        Muted(
             "Backups save settings, messages, webhooks, API keys, tunnel config, and HTTPS certificate " +
                 "to an unencrypted .zip file in a folder you choose. A pre-update backup also runs before " +
                 "in-app APK updates.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         ValueRow(
@@ -136,7 +139,7 @@ internal fun BackupSection(app: GatewayApp) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             is BackupUiState.Success -> {
-                Text(s.message, style = MaterialTheme.typography.bodySmall)
+                Muted(s.message)
             }
             is BackupUiState.Error -> {
                 Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -176,7 +179,7 @@ internal fun BackupSection(app: GatewayApp) {
             }
         }
 
-        Text("Keep last backups", style = MaterialTheme.typography.bodySmall)
+        Muted("Keep last backups")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BackupConfig.KEEP_LAST_OPTIONS.forEach { count ->
                 FilterChip(
@@ -189,17 +192,13 @@ internal fun BackupSection(app: GatewayApp) {
 
         if (config.lastBackupAtMs > 0L) {
             val fileNote = config.lastBackupFileName?.let { " ($it)" }.orEmpty()
-            Text(
+            Muted(
                 "Last backup: ${formatDateTime(config.lastBackupAtMs)}$fileNote",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         config.lastBackupError?.let {
-            Text(
+            Wrong(
                 "Last backup error: $it",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
             )
         }
     }

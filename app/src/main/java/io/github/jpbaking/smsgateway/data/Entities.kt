@@ -54,6 +54,28 @@ data class MessageEntity(
     val apiKeyName: String? = null,
 )
 
+/** What the statistics need to know about a message. Not the text, and not the number. */
+data class MessageFacts(
+    val direction: Direction,
+    val status: MessageStatus,
+    val simSlot: Int,
+    val partCount: Int,
+    val apiKeyName: String?,
+    val error: String?,
+    val createdAt: Long,
+)
+
+/** What the app itself needed around [time], see [io.github.jpbaking.smsgateway.stats.UsageRecorder]. */
+@Entity(tableName = "usage")
+data class UsageEntity(
+    @PrimaryKey val time: Long,
+    /** Of all cores together, on average since the sample before. */
+    val cpuPercent: Double,
+    val memoryBytes: Long,
+    /** Null if Android didn't say. */
+    val diskBytes: Long?,
+)
+
 @Entity(tableName = "webhooks")
 data class WebhookEntity(
     @PrimaryKey val id: String,

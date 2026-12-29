@@ -21,6 +21,12 @@ import io.github.jpbaking.smsgateway.BuildConfig
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.TunnelMode
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.RadioOption
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.Wrong
 import io.github.jpbaking.smsgateway.net.ListenMode
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
@@ -31,10 +37,9 @@ import io.github.jpbaking.smsgateway.tunnel.TunnelState
 fun TunnelSection(app: GatewayApp, port: Int) {
     val tunnel = app.tunnel
     if (!tunnel.isBundled) {
-        Section("Cloudflare Tunnel") {
-            Text(
+        Section("Cloudflare Tunnel", Symbol.CLOUD) {
+            Wrong(
                 "This build doesn't include cloudflared for this phone's processor, so the tunnel isn't available.",
-                color = MaterialTheme.colorScheme.error,
             )
         }
         return
@@ -95,6 +100,7 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
 
     EditableSection(
         title = "Cloudflare Tunnel",
+        symbol = Symbol.CLOUD,
         editing = editing,
         onEditingChange = { editing = it },
         dirty = enabled != settings.tunnelEnabled ||
@@ -141,9 +147,8 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
             null
         },
         view = {
-            Text(
+            Muted(
                 "Makes the API reachable from the internet without opening ports.",
-                style = MaterialTheme.typography.bodySmall,
             )
             ValueRow("Tunnel", onOff(settings.tunnelEnabled))
             if (BuildConfig.QUICK_TUNNEL_ENABLED) {
@@ -199,10 +204,9 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
                 }
             }
             if (mode == TunnelMode.TOKEN) {
-                Text(
+                Muted(
                     "In Cloudflare Zero Trust, go to Networks > Tunnels, create a tunnel, and copy its token. " +
                         "Add a public hostname with the service set to http://localhost:$port.",
-                    style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
                     value = tokenText,
@@ -252,6 +256,7 @@ private fun TunnelLogCard(app: GatewayApp) {
     var showLog by rememberSaveable { mutableStateOf(false) }
     Section(
         title = "Log",
+        symbol = Symbol.PAGE,
         action = { TextButton(onClick = { showLog = !showLog }) { Text(if (showLog) "Hide" else "Show") } },
     ) {
         if (showLog) {

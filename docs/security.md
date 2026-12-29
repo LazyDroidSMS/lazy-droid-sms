@@ -38,7 +38,7 @@ A key that can **manage webhooks** or **follow the event stream** can receive ev
 which includes one-time codes sent to the phone's number. Give those two only to systems you would
 trust with your SMS inbox. A webhook also keeps working after the request that made it, so the app
 tells you about each one: the phone shows a notification when a webhook is added through the API,
-and **Settings → Webhooks** lists them all, with the key that added each.
+and **Connect → Webhooks** lists them all, with the key that added each.
 
 If no integration needs to add webhooks by itself, turn on **Manage webhooks on this phone only**
 there. The API then can't add or remove webhooks at all.
@@ -49,8 +49,8 @@ cost money per message, so a key can't send to them unless you allow it.
 ### Keys from before permissions existed
 
 Keys made with an earlier version keep working exactly as before, with every permission. The app
-marks each one with **Review this key**, and the Status tab reminds you. Open **Permissions** on
-the key, keep only what it needs and save. Saving also clears the mark.
+marks each one with **Review this key**, and the Status tab reminds you. Open the key and
+switch off what it doesn't need, or tap **Keep them as they are**. Both clear the mark.
 
 ## How secrets are stored on the phone
 
@@ -76,8 +76,8 @@ flowchart LR
 
 ## Backups
 
-Backups are off until you make one or schedule them in **Settings → Storage & backup**. The file is
-**not encrypted**. Anyone who can read it gets:
+Backups are off until you make one or schedule them in **Settings → Backup & restore**. The
+file is **not encrypted**. Anyone who can read it gets:
 
 - all messages and phone numbers,
 - webhook signing secrets and secret headers,
@@ -95,7 +95,7 @@ An [update made in the app](settings.md#updates) makes a backup first, so it als
 ## Who can connect
 
 Before the gateway looks at an API key, it checks where the connection comes from. You choose under
-**Settings → Server → Who can connect**:
+**Connect → Server → Who can connect**:
 
 | Mode | Lets in |
 | --- | --- |

@@ -38,17 +38,23 @@ import androidx.compose.ui.unit.dp
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.TlsSource
 import io.github.jpbaking.smsgateway.data.TunnelMode
+import io.github.jpbaking.smsgateway.design.Muted
+import io.github.jpbaking.smsgateway.design.RadioOption
+import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.SwitchRow
+import io.github.jpbaking.smsgateway.design.Symbol
+import io.github.jpbaking.smsgateway.design.Wrong
 import io.github.jpbaking.smsgateway.net.ListenMode
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.localIpv4Addresses
 import io.github.jpbaking.smsgateway.tls.TlsMaterial
+import java.text.DateFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
 
 /**
- * The Server page: ports, start on boot and HTTPS in one card, so HTTP and HTTPS are edited (and
+ * The Server page: who can connect, ports and HTTPS in one card, so HTTP and HTTPS are edited (and
  * restarted) together, then the HTTPS certificate.
  */
 @Composable
@@ -65,14 +71,13 @@ fun ServerSection(app: GatewayApp, running: Boolean) {
 /** Why plain HTTP stays on with HTTPS, and who can reach it. */
 @Composable
 private fun PlainHttpExplainer(httpOnLan: Boolean) {
-    Text(
+    Muted(
         "Plain HTTP is still needed with HTTPS on: HTTPS and the Cloudflare Tunnel connect to it on this " +
             "phone. " + if (httpOnLan) {
                 "Because \"Also allow plain HTTP from other devices\" is on, other devices can reach it too."
             } else {
                 "Other devices can't reach it unless \"Also allow plain HTTP from other devices\" is on."
             },
-        style = MaterialTheme.typography.bodySmall,
     )
 }
 
@@ -82,7 +87,6 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
     val settings = app.settings
     var editing by rememberSaveable { mutableStateOf(false) }
     var port by rememberSaveable { mutableStateOf(settings.port.toString()) }
-    var autoStart by rememberSaveable { mutableStateOf(settings.autoStart) }
     var httpsEnabled by rememberSaveable { mutableStateOf(settings.httpsEnabled) }
     var httpsPort by rememberSaveable { mutableStateOf(settings.httpsPort.toString()) }
     var httpOnLan by rememberSaveable { mutableStateOf(settings.httpOnLan) }
@@ -97,7 +101,6 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
         listenMode = settings.listenMode
         allowTailscale = settings.allowTailscale
         port = settings.port.toString()
-        autoStart = settings.autoStart
         httpsEnabled = settings.httpsEnabled
         httpsPort = settings.httpsPort.toString()
         httpOnLan = settings.httpOnLan
@@ -105,10 +108,10 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
 
     EditableSection(
         title = "Server",
+        symbol = Symbol.PEOPLE,
         editing = editing,
         onEditingChange = { editing = it },
         dirty = port != settings.port.toString() ||
-            autoStart != settings.autoStart ||
             httpsEnabled != settings.httpsEnabled ||
             httpsPort != settings.httpsPort.toString() ||
             httpOnLan != settings.httpOnLan ||
@@ -128,7 +131,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             if (httpsEnabled && !hasCertificate) return@save "Set up a certificate below before turning HTTPS on."
             if (listenMode == ListenMode.TUNNEL_ONLY && !tunnelReady) {
                 return@save "\"${ListenMode.TUNNEL_ONLY.label}\" needs the Cloudflare Tunnel. Turn it on and add its " +
-                    "token under Settings → Public access, or pick \"${ListenMode.LAN.label}\"."
+                    "token under Connect → Cloudflare Tunnel, or pick \"${ListenMode.LAN.label}\"."
             }
             // Nothing outside this phone connects directly in "Tunnel only", so there are no other devices to allow.
             val newHttpOnLan = httpOnLan && listenMode != ListenMode.TUNNEL_ONLY
@@ -174,7 +177,6 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             }
             val commit = {
                 settings.port = newPort
-                settings.autoStart = autoStart
                 settings.httpsEnabled = httpsEnabled
                 settings.httpsPort = newHttpsPort
                 settings.httpOnLan = newHttpOnLan
@@ -198,14 +200,12 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
         },
         view = {
             ValueRow("Who can connect", settings.listenMode.label)
-            Text(settings.listenMode.detail, style = MaterialTheme.typography.bodySmall)
+            Muted(settings.listenMode.detail)
             if (settings.listenMode == ListenMode.TUNNEL_ONLY && !tunnelReady) {
-                Text(
+                Wrong(
                     "The Cloudflare Tunnel is off or has no token, so only apps on this phone can reach " +
-                        "the API. Set up the tunnel under Settings → Public access, or tap Edit and pick " +
+                        "the API. Set up the tunnel under Connect → Cloudflare Tunnel, or tap Edit and pick " +
                         "\"${ListenMode.LAN.label}\".",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
                 )
             }
             if (settings.listenMode == ListenMode.LAN) {
@@ -217,20 +217,17 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 ValueRow("Plain HTTP from other devices", if (settings.httpOnLan) "Allowed" else "Blocked")
                 PlainHttpExplainer(settings.httpOnLan)
             }
-            ValueRow("Start on boot", onOff(settings.autoStart))
             HorizontalDivider()
             ValueRow("Serve HTTPS", onOff(settings.httpsEnabled))
             if (settings.httpsEnabled && settings.listenMode == ListenMode.TUNNEL_ONLY) {
-                Text(
+                Muted(
                     "Not served while no other device can connect: Cloudflare already encrypts the tunnel.",
-                    style = MaterialTheme.typography.bodySmall,
                 )
             } else if (settings.httpsEnabled) {
                 ValueRow("HTTPS port", settings.httpsPort.toString(), monospace = true)
             } else {
-                Text(
+                Muted(
                     "Turn on HTTPS to encrypt API keys and messages on the network.",
-                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         },
@@ -247,7 +244,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                             m.detail
                         } else {
                             "Not available: turn on the Cloudflare Tunnel and add its token under " +
-                                "Settings → Public access first."
+                                "Connect → Cloudflare Tunnel first."
                         },
                         enabled = available,
                     ) {
@@ -291,12 +288,6 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 )
                 PlainHttpExplainer(httpOnLan)
             }
-            SwitchRow(
-                "Start on boot",
-                autoStart,
-                { autoStart = it },
-                detail = "Brings the server back after a reboot or app update.",
-            )
             HorizontalDivider()
             SwitchRow(
                 "Serve HTTPS",
@@ -396,6 +387,7 @@ private fun CertificateCard(
 
     Section(
         title = "Certificate",
+        symbol = Symbol.LOCK,
         action = if (editing) {
             null
         } else {
@@ -411,7 +403,7 @@ private fun CertificateCard(
             } else {
                 CertificateSummary(material, source)
                 if (settings.httpsEnabled) {
-                    Text("Turn HTTPS off to remove the certificate.", style = MaterialTheme.typography.bodySmall)
+                    Muted("Turn HTTPS off to remove the certificate.")
                 } else {
                     TextButton(onClick = { confirmRemove = true }) {
                         Text("Remove certificate", color = MaterialTheme.colorScheme.error)
@@ -494,7 +486,7 @@ private fun CertificateCard(
         }
 
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        if (busy) Text("Working…", style = MaterialTheme.typography.bodySmall)
+        if (busy) Muted("Working…")
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             OutlinedButton(enabled = !busy, onClick = { cancel() }) { Text("Cancel") }
@@ -570,9 +562,9 @@ private fun CertificateSummary(material: TlsMaterial, source: TlsSource?) {
     val expired = leaf.notAfter.time < System.currentTimeMillis()
     Column {
         Text(source?.label ?: "Certificate", style = MaterialTheme.typography.bodyMedium)
-        Text(leaf.subjectX500Principal.name, style = MaterialTheme.typography.bodySmall)
+        Muted(leaf.subjectX500Principal.name)
         if (material.names.isNotEmpty()) {
-            Text("Valid for: ${material.names.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
+            Muted("Valid for: ${material.names.joinToString(", ")}")
         }
         Text(
             (if (expired) "Expired " else "Expires ") +

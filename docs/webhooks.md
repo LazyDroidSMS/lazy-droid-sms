@@ -39,13 +39,13 @@ The key needs the `webhooks` [scope](api.md#scopes), which a new key doesn't hav
 on **Manage its own webhooks** for it. The phone shows a notification whenever a webhook is added
 this way.
 
-You can also add one in the app: **Settings → Webhooks → Add webhook**. Enter the URL, pick the
+You can also add one in the app: **Connect → Webhooks → Add webhook**. Enter the URL, pick the
 events, and copy the signing secret it shows once. Extra headers and `insecure` can only be set
 through the API.
 
 ## Manage them on the phone
 
-**Settings → Webhooks** lists every webhook, whoever added it, with the API key that registered it.
+**Connect → Webhooks** lists every webhook, whoever added it, with the API key that registered it.
 
 - **Switch one off** to pause it. Nothing is sent while it's off, and events that happen meanwhile
   aren't sent later either. `GET /api/v1/messages` still has them.
@@ -138,7 +138,7 @@ the bytes and breaks the signature.
 | No answer, timeout, `5xx`, `408`, `429` | Retries: 10s, 20s, 40s, 80s, 160s, then every **retry interval** |
 | Any other `4xx` (e.g. `404`, `401`) | Gives up immediately, since retrying won't help |
 
-In the app, under **Settings → Webhooks**, tap **Edit** on the **Webhook retries** card:
+In the app, under **Connect → Webhooks**, tap **Edit** on the **Webhook retries** card:
 
 - **Retry interval**: the longest wait between attempts. Default 300 seconds (5 minutes).
 - **Give up after**: hours from the first attempt, from 1 to 720 (30 days). Default 72 hours.

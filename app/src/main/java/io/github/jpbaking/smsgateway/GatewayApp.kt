@@ -16,6 +16,7 @@ import io.github.jpbaking.smsgateway.defaultsms.MessageNotifier
 import io.github.jpbaking.smsgateway.defaultsms.MessagingPrefs
 import io.github.jpbaking.smsgateway.defaultsms.PhoneContacts
 import io.github.jpbaking.smsgateway.defaultsms.PhoneStore
+import io.github.jpbaking.smsgateway.design.LookStore
 import io.github.jpbaking.smsgateway.maintenance.CleanupWorker
 import io.github.jpbaking.smsgateway.net.CellularAddresses
 import io.github.jpbaking.smsgateway.service.Notifier
@@ -24,6 +25,8 @@ import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
 import io.github.jpbaking.smsgateway.sms.SimRepository
 import io.github.jpbaking.smsgateway.sms.SmsSender
+import io.github.jpbaking.smsgateway.stats.UsageMeter
+import io.github.jpbaking.smsgateway.stats.UsageRecorder
 import io.github.jpbaking.smsgateway.tunnel.CloudflaredTunnel
 import io.github.jpbaking.smsgateway.updater.AppUpdater
 import io.github.jpbaking.smsgateway.webhook.WebhookDispatcher
@@ -63,6 +66,12 @@ class GatewayApp : Application(), BackupHost {
         private set
     lateinit var tunnel: CloudflaredTunnel
         private set
+    lateinit var usageMeter: UsageMeter
+        private set
+    lateinit var usageRecorder: UsageRecorder
+        private set
+    lateinit var look: LookStore
+        private set
     lateinit var cellular: CellularAddresses
         private set
     lateinit var notifier: Notifier
@@ -97,6 +106,9 @@ class GatewayApp : Application(), BackupHost {
         messageNotifier = MessageNotifier(this, phoneStore, phoneContacts)
         sender = SmsSender(this, db.messages(), webhooks, phoneStore)
         tunnel = CloudflaredTunnel(this, settings)
+        usageMeter = UsageMeter(this)
+        usageRecorder = UsageRecorder(usageMeter, db.usage(), scope)
+        look = LookStore(this)
         cellular = CellularAddresses(this)
         notifier = Notifier(this)
         scope.launch { DefaultSms.syncLauncherIcon(this@GatewayApp) }
