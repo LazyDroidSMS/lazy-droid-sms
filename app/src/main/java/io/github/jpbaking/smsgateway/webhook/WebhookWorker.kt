@@ -76,6 +76,7 @@ class WebhookWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 conn.readTimeout = 15_000
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                // The former name of the app. Servers may filter by it, so it stays.
                 conn.setRequestProperty("User-Agent", "sms-gateway-android")
                 // Extra headers go after the defaults (so they can replace User-Agent) and before
                 // the X-Gateway-* headers (which the API refuses to let them override).

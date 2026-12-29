@@ -1,10 +1,10 @@
 # Plan: admin port, command line client, and several phones
 
-**Status:** step 1 is done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
+**Status:** steps 1 and 5 are done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
 started. Their order is a suggestion.
 
 Manage a gateway phone from elsewhere, and manage several of them from one place. The model is
-[LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-hosting), which has an admin port, an API
+[LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-host), which has an admin port, an API
 for it, and a command line client called `ldh`.
 
 ## Decided
@@ -17,8 +17,8 @@ for it, and a command line client called `ldh`.
   key never works on the other one.
 - **There will be a command line client** for the admin API.
 - **The clients handle several phones**, with a way to switch between them. That goes for the command
-  line client and for the companion app, Gateway SMS.
-- **Gateway SMS gets admin functions too**, and stays a messaging app.
+  line client and for the companion app, LDS Companion.
+- **LDS Companion gets admin functions too**, and stays a messaging app.
 - **There is an admin page in the browser too**, as in LazyDroidHost.
 - **Admin keys have no permissions to choose from.** Each can do everything.
 - **Only somebody at the phone can create, switch off and revoke admin keys**, or change who can reach the admin port.
@@ -29,7 +29,7 @@ for it, and a command line client called `ldh`.
 
 - Admin is not a new `Scope`. Keys from before permissions existed have every scope (`Scope.ALL`), so
   they would become admin keys by accident.
-- In Gateway SMS, a phone has up to two connections: address and API key for the messages, and, only if
+- In LDS Companion, a phone has up to two connections: address and API key for the messages, and, only if
   wanted, address and admin key. Both can have their own Cloudflare Access service token.
 - Whoever can create API keys can create one that reads every text. So an admin key is worth as much as
   the whole inbox, and the user guide has to say so.
@@ -40,16 +40,14 @@ for it, and a command line client called `ldh`.
 
 1. ✅ **Admin port, keys, API and page:** status, settings, API keys, webhooks, logs, backup and updates. With a
    reference in the user guide.
-2. **Command line client**, in a repository of its own from the start. No release before the admin API
+2. **Command line client**, called `lds`, in a repository of its own from the start. No release before the admin API
    has settled.
-3. **Several phones in Gateway SMS.** The phone that is saved today becomes the first one. Always show
+3. **Several phones in LDS Companion.** The phone that is saved today becomes the first one. Always show
    which phone is active, so that nobody replies from the wrong number.
-4. **Admin functions in Gateway SMS.**
-5. **Move Gateway SMS to its own repository**, once the API is stable:
-   - Installed apps look for updates in this repository. One last release from here has to point them to
-     the new one. Whoever skips it has to install by hand.
-   - The signing key has to be the same, or Android refuses the update.
-   - It shares the `:backup` and `:updater` modules with the gateway. Decide between a library and a copy.
+4. **Admin functions in LDS Companion.**
+5. ✅ **Move LDS Companion to its own repository**, [lds-companion](https://github.com/LazyDroidSMS/lds-companion). It has
+   copies of the shared modules, and the releases here bring its older versions along. See
+   [Contributing](../../CONTRIBUTING.md#releases-maintainers).
 
 The status of the admin API has the gateway's `version` and `features`, so that clients in other repositories
 can say "update this phone first".
@@ -58,4 +56,3 @@ can say "update this phone first".
 
 - What to call a saved phone, and how to switch. Suggestion: just "phone", for example
   `use attic` and `--phone attic`. Use the same words as `ldh`.
-- The name of the command line client.

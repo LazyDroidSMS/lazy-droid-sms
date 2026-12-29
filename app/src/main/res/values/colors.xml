@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Sampled from the app icon. -->
-    <color name="ic_launcher_background">#010C27</color>
+    <!-- The green of the logo, and of the header in the design module's Theme.kt. -->
+    <color name="ic_launcher_background">#0F6B37</color>
     <color name="brand_green">#5CE07A</color>
     <!-- The background of the design module's Theme.kt. -->
     <color name="window_background">#F5F8FC</color>

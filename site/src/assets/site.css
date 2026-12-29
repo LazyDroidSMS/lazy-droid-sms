@@ -1,4 +1,4 @@
-/* Colours are the app's own palette, sampled from the icon (design/.../Theme.kt has today's version).
+/* Colours are the app's own palette, the ones in design/.../Theme.kt.
    Unlike the app, the site is always dark. */
 :root {
   color-scheme: dark;

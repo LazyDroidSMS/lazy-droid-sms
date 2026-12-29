@@ -13,8 +13,8 @@ const docsDir = path.join(repoRoot, 'docs');
 const srcDir = path.join(here, 'src');
 const outDir = path.join(here, 'dist');
 
-const REPO = 'https://github.com/jpbaking/sms-gateway-android';
-const SITE = 'https://sms-gateway-android.lazyway.io';
+const REPO = 'https://github.com/LazyDroidSMS/lazy-droid-sms';
+const SITE = 'https://lazydroidsms.lazyway.io';
 
 const escapeHtml = (s) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -207,7 +207,8 @@ async function build() {
 
   await cp(path.join(srcDir, 'assets'), path.join(outDir, 'assets'), { recursive: true });
   await cp(path.join(docsDir, 'images'), path.join(outDir, 'docs', 'images'), { recursive: true });
-  await cp(path.join(docsDir, 'images', 'icon.png'), path.join(outDir, 'assets', 'icon.png'));
+  await cp(path.join(repoRoot, 'brand', 'lazydroidsms-logo.svg'), path.join(outDir, 'assets', 'logo.svg'));
+  await cp(path.join(repoRoot, 'brand', 'social-lazy-droid-sms.png'), path.join(outDir, 'assets', 'social.png'));
   await writeFile(path.join(outDir, 'CNAME'), `${new URL(SITE).host}\n`);
   await writeFile(path.join(outDir, '.nojekyll'), '');
 

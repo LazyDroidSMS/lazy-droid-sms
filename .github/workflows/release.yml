@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag to publish both APKs (the gateway and the companion app) on the Releases page:
+# Push a tag to publish a signed APK on the Releases page:
 #   v0.1.0-dev.1, v0.1.0-alpha.1, v0.1.0-beta.1  -> pre-release
 #   v1.0.0                                        -> full release
 on:
@@ -13,6 +13,10 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # The public fingerprint of the signing certificate. An APK signed with any other key could
+      # not update the installed app, so such a build must fail.
+      SIGNING_CERT_SHA256: 8d9c517179fc0f19b97509a57774de71cde96098d084e83c0fd0a739c2ad738e
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -48,7 +52,7 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::SIGNING_KEYSTORE_BASE64 is not set. See README > Releases."
+            echo "::error::SIGNING_KEYSTORE_BASE64 is not set. See CONTRIBUTING.md."
             exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -65,18 +69,36 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           export VERSION_NAME="${VERSION_NAME#v}"
-          # The gateway and the companion app share the version and the signing key. They are
-          # different apps to Android (different application ids), so one key for both is fine.
           ./gradlew --no-daemon \
             :backup:testReleaseUnitTest \
             :updater:testReleaseUnitTest \
             :design:testReleaseUnitTest \
-            :app:assembleRelease :app:testReleaseUnitTest \
-            :companion:assembleRelease :companion:testReleaseUnitTest
+            :app:assembleRelease :app:testReleaseUnitTest
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/sms-gateway-${GITHUB_REF_NAME}.apk"
-          cp companion/build/outputs/apk/release/companion-release.apk "dist/gateway-sms-companion-${GITHUB_REF_NAME}.apk"
-          (cd dist && sha256sum -- *.apk > SHA256SUMS.txt)
+          cp app/build/outputs/apk/release/app-release.apk "dist/lazy-droid-sms-${GITHUB_REF_NAME}.apk"
+
+      # Up to 1.4.0 the apps had other names, and both looked for updates in this repository, by the
+      # names of these files. Without them, whoever still has such a version gets no update.
+      - name: Add the files for updates from 1.4.0 and older
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "dist/lazy-droid-sms-${GITHUB_REF_NAME}.apk" "dist/sms-gateway-${GITHUB_REF_NAME}.apk"
+          mkdir companion
+          gh release download -R LazyDroidSMS/lds-companion -p 'lds-companion-*.apk' -p SHA256SUMS.txt -D companion
+          (cd companion && sha256sum --check --strict SHA256SUMS.txt)
+          cp companion/lds-companion-*.apk "dist/gateway-sms-companion-${GITHUB_REF_NAME}.apk"
+
+      - name: Check the signatures
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          for apk in dist/*.apk; do
+            "$apksigner" verify --print-certs "$apk" | tee certs.txt
+            grep -q "certificate SHA-256 digest: $SIGNING_CERT_SHA256" certs.txt
+          done
+
+      - name: Write the checksums
+        run: cd dist && sha256sum -- *.apk > SHA256SUMS.txt
 
       - name: Publish GitHub release
         env:

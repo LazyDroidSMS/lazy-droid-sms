@@ -15,7 +15,7 @@ flowchart LR
 
 ## 1. Install the APK
 
-1. On the phone, open the [Releases page](https://github.com/jpbaking/sms-gateway-android/releases) and download the latest `sms-gateway-*.apk`.
+1. On the phone, open the [Releases page](https://github.com/LazyDroidSMS/lazy-droid-sms/releases) and download the latest `lazy-droid-sms-*.apk`.
 2. Open it and allow installs from your browser or file manager when Android asks.
 
 Google Play Protect is wary of any sideloaded app that uses SMS, so you may see a warning:
@@ -23,13 +23,13 @@ Google Play Protect is wary of any sideloaded app that uses SMS, so you may see 
 - **"Blocked by Play Protect"**: tap **More details**, then **Install anyway**.
 - **No install option at all**: open Play Store → your profile → **Play Protect** → ⚙️, turn off
   **Scan apps with Play Protect**, install, then turn it back on. Installing over USB with
-  `adb install sms-gateway-….apk` also works.
+  `adb install lazy-droid-sms-….apk` also works.
 
 See [Troubleshooting](troubleshooting.md#the-install-is-blocked) for other messages.
 
 ## 2. Grant permissions
 
-Open **SMS Gateway** and tap **Grant permissions**. The app needs:
+Open **LazyDroidSMS** and tap **Grant permissions**. The app needs:
 
 | Permission | Why |
 | --- | --- |
@@ -44,7 +44,7 @@ restricted settings**, then grant it.
 
 Tap **Allow running in background**. Without this, battery optimization can pause the server
 when the screen is off. Some brands (Xiaomi, Huawei, Oppo, Samsung) have their own extra battery
-settings too. Look for "autostart" or "unrestricted battery" for SMS Gateway.
+settings too. Look for "autostart" or "unrestricted battery" for LazyDroidSMS.
 
 ## 4. Start the server
 

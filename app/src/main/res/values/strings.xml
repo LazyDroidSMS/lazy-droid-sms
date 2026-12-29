@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SMS Gateway</string>
+    <string name="app_name">LazyDroidSMS</string>
     <string name="notification_channel_name">Gateway service</string>
-    <string name="messages_name">Gateway Messages</string>
+    <string name="messages_name">LDS Messages</string>
 </resources>

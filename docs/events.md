@@ -11,7 +11,7 @@ It is **off by default**. While it's off, `GET /api/v1/events` isn't served at a
 ```mermaid
 sequenceDiagram
     participant C as Client app
-    participant G as SMS Gateway
+    participant G as LazyDroidSMS
     C->>G: GET /api/v1/events (X-API-Key)
     G-->>C: 200 text/event-stream
     G-->>C: id: 41, event: sms:received
@@ -97,7 +97,7 @@ show from [`GET /api/v1/messages`](api.md#get-apiv1messages), then carry on with
 
 A typical client, such as an app on a second phone that shows the gateway's SMS and sends through
 it, does this. The [companion app](companion.md) works this way, and its source in
-[`companion/`](../companion) is a working example.
+[its repository](https://github.com/LazyDroidSMS/lds-companion) is a working example.
 
 1. On start, load history with `GET /api/v1/messages?limit=100` (page with `offset`), and the SIMs
    with `GET /api/v1/sims`.

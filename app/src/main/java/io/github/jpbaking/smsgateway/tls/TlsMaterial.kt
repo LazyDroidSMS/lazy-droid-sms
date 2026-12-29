@@ -166,7 +166,7 @@ class TlsMaterial(val chain: List<X509Certificate>, val privateKey: PrivateKey) 
 
             val serial = ByteArray(16).also { SecureRandom().nextBytes(it) }
             val name = Der.sequence(
-                Der.set(Der.sequence(Der.oid("2.5.4.3"), Der.utf8("SMS Gateway (${cleaned.first()})"))),
+                Der.set(Der.sequence(Der.oid("2.5.4.3"), Der.utf8("LazyDroidSMS (${cleaned.first()})"))),
             )
             val notBefore = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
                 time = now

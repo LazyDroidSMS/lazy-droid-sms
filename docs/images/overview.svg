@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-labelledby="t d">
-  <title id="t">How SMS Gateway works</title>
+  <title id="t">How LazyDroidSMS works</title>
   <desc id="d">Your app sends SMS through the phone's HTTP API. The phone sends and receives SMS on its SIMs, forwards events to your server as webhooks, and streams them live to the companion app.</desc>
   <defs>
     <marker id="hG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5CE07A"/></marker>
@@ -72,7 +72,7 @@
   <!-- The phone -->
   <rect x="500" y="36" width="220" height="512" rx="34" fill="url(#phone)" stroke="#5CE07A" stroke-width="3" filter="url(#glow)"/>
   <rect x="580" y="48" width="60" height="8" rx="4" fill="#010C27"/>
-  <text x="610" y="90" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#5CE07A">SMS Gateway</text>
+  <text x="610" y="90" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#5CE07A">LazyDroidSMS</text>
 
   <rect class="module" x="518" y="118" width="184" height="54" rx="10"/>
   <text class="mod" x="532" y="141">HTTP API</text>

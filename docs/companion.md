@@ -1,8 +1,8 @@
-# Companion app (Gateway SMS)
+# Companion app (LDS Companion)
 
-**Gateway SMS** is a small messaging app for *another* phone. It shows the gateway's texts as
-conversations, like a normal SMS app, and sends and replies through the gateway. It lives in
-[`companion/`](../companion) and installs next to the gateway app as its own app.
+**LDS Companion**, called Gateway SMS until version 1.4.0, is a small messaging app for *another* phone. It shows the gateway's texts as
+conversations, like a normal SMS app, and sends and replies through the gateway. It has
+[a repository of its own](https://github.com/LazyDroidSMS/lds-companion), and installs next to the gateway app as its own app.
 
 It only ever shows the gateway's messages. It doesn't read, send or mix in the SMS of the phone it
 runs on.
@@ -10,10 +10,10 @@ runs on.
 ```mermaid
 flowchart LR
     subgraph other[Your everyday phone]
-        comp[Gateway SMS<br/>companion app]
+        comp[LDS Companion<br/>companion app]
     end
     subgraph gw[Gateway phone]
-        api[SMS Gateway<br/>API + event stream]
+        api[LazyDroidSMS<br/>API + event stream]
         sims[SIM 1 / SIM 2]
     end
     comp -- "send, load messages" --> api
@@ -51,9 +51,9 @@ flowchart LR
    them.
 2. For live updates, turn on **Connect → Event stream** on the gateway.
 3. Install the companion APK on the other phone (Android 9 or newer). Download the latest
-   `gateway-sms-companion-*.apk` from the
-   [Releases page](https://github.com/jpbaking/sms-gateway-android/releases), next to the gateway's
-   own APK. It has the same version as the gateway release it came with.
+   `lds-companion-*.apk` from the
+   [Releases page](https://github.com/LazyDroidSMS/lds-companion/releases) of the companion app. Its versions are
+   apart from the gateway's.
 4. Enter the gateway URL and the API key, and tap **Save**. The app checks both before saving.
    If the gateway's URL is behind [Cloudflare Access](tunnel.md#protect-with-cloudflare-access)
    with a service token, tap **Show** next to **Cloudflare Access** and enter the **Client ID** and **Client
@@ -82,8 +82,8 @@ the app from elsewhere, connect through the [Cloudflare Tunnel](tunnel.md) or a 
 
 ```mermaid
 sequenceDiagram
-    participant C as Gateway SMS
-    participant G as SMS Gateway
+    participant C as LDS Companion
+    participant G as LazyDroidSMS
     Note over C: You open the app
     C->>G: GET /api/v1/events, with Last-Event-ID if it has one
     alt first start, or nothing to replay from

@@ -50,6 +50,7 @@ class GatewayApp : Application(), BackupHost {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override val backupAppTag: String = BackupAppTag.GATEWAY
+    // From the app's former name. With another one, older backups would no longer count as its own, and never be cleaned up.
     override val backupFilePrefix: String = "sms-gateway-backup"
     override lateinit var backupManager: BackupManager
         private set
@@ -123,8 +124,10 @@ class GatewayApp : Application(), BackupHost {
         updater = AppUpdater(
             context = this,
             currentVersion = BuildConfig.VERSION_NAME,
-            apkAssetPrefix = AppUpdater.GATEWAY_APK_PREFIX,
-            appName = "SMS Gateway",
+            apkAssetPrefix = "lazy-droid-sms-",
+            owner = "LazyDroidSMS",
+            repo = "lazy-droid-sms",
+            appName = "LazyDroidSMS",
             scope = scope,
         )
     }

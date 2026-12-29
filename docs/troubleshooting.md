@@ -8,14 +8,14 @@ Android and Google Play Protect are cautious about sideloaded apps that use SMS.
 | --- | --- |
 | "Blocked by Play Protect" | Tap **More details** → **Install anyway** |
 | Blocked, with no install option | Play Store → profile → **Play Protect** → ⚙️ → turn off **Scan apps**, install, turn it back on. Or use `adb install` over USB |
-| "Blocked to protect you from fraud" | Install with `adb install sms-gateway-….apk` over USB |
+| "Blocked to protect you from fraud" | Install with `adb install lazy-droid-sms-….apk` over USB |
 | A permission is greyed out: "Restricted setting" | App info → ⋮ → **Allow restricted settings**, then grant it |
 | "App not installed" when updating | The new APK is signed with a different key. Debug builds and release builds can't update each other. Uninstall first, which deletes the app's data |
 
 ## One-time codes arrive hours late
 
 Android 17 holds back some texts with one-time codes for 3 hours, except for the phone's default SMS app.
-Make SMS Gateway the [default SMS app](default-sms-app.md) to get them right away.
+Make LazyDroidSMS the [default SMS app](default-sms-app.md) to get them right away.
 
 ## I can't reach the server
 
@@ -66,7 +66,7 @@ in the app), or generate a new self-signed certificate after the phone's IP chan
 ## It stops working when the screen is off
 
 - Tap **Allow running in background** on the app's **Status** tab.
-- On Xiaomi, Huawei, Oppo, Vivo and Samsung, also look in the battery settings for SMS Gateway and
+- On Xiaomi, Huawei, Oppo, Vivo and Samsung, also look in the battery settings for LazyDroidSMS and
   set it to **Unrestricted**, or turn on **Autostart**.
 - Don't use **Force stop** on the app (App info → Force stop). Android won't run its background work until you open it
   again.
@@ -118,7 +118,7 @@ See [Companion app → Troubleshooting](companion.md#troubleshooting).
 
 ## Still stuck?
 
-Open an [issue](https://github.com/jpbaking/sms-gateway-android/issues) with:
+Open an [issue](https://github.com/LazyDroidSMS/lazy-droid-sms/issues) with:
 
 - the phone model and Android version,
 - the app version (**Settings → About & help**),

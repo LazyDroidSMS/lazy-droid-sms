@@ -128,9 +128,9 @@ private fun NotDefault() {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Text(
-            "SMS Gateway isn't this phone's default SMS app, so it can't show or write messages here.",
+            "LazyDroidSMS isn't this phone's default SMS app, so it can't show or write messages here.",
             textAlign = TextAlign.Center,
         )
-        Button(onClick = { context.startActivity(Intent(context, MainActivity::class.java)) }) { Text("Open SMS Gateway") }
+        Button(onClick = { context.startActivity(Intent(context, MainActivity::class.java)) }) { Text("Open LazyDroidSMS") }
     }
 }

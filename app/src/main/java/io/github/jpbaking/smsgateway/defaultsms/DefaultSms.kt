@@ -41,7 +41,7 @@ object DefaultSms {
     /** An app can't give the role up itself; the user picks another app on this screen. */
     fun systemSettingsIntent(): Intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
 
-    /** Shows the "Gateway Messages" icon in the launcher only while the mode is on. */
+    /** Shows the "LDS Messages" icon in the launcher only while the mode is on. */
     fun syncLauncherIcon(context: Context) {
         val icon = ComponentName(context, "io.github.jpbaking.smsgateway.defaultsms.MessagesLauncher")
         val state = if (isActive(context)) {

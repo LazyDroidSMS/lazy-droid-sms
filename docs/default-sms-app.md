@@ -1,6 +1,6 @@
 # Default SMS app
 
-You can make SMS Gateway the phone's default SMS app. It's **off by default**, and most phones don't
+You can make LazyDroidSMS the phone's default SMS app. It's **off by default**, and most phones don't
 need it.
 
 - **Turn it on** if the gateway phone runs **Android 17** and has to get one-time codes right away.
@@ -18,12 +18,12 @@ exempt.
 | | Off | On |
 | --- | --- | --- |
 | One-time codes tied to a website, on Android 17 | 3 hours late | Right away |
-| Where you read and write texts on the phone | Your messaging app | **Gateway Messages**, a second icon that comes with the mode |
+| Where you read and write texts on the phone | Your messaging app | **LDS Messages**, a second icon that comes with the mode |
 | Pictures and group messages (MMS) | Your messaging app | You can receive them, but not send them |
 | RCS chats | Your messaging app | **Don't work** |
 | The API, webhooks and event stream | | The same as before |
 
-Texts you write in Gateway Messages go out through the gateway. So they also show up in the API, the
+Texts you write in LDS Messages go out through the gateway. So they also show up in the API, the
 webhooks and the [companion app](companion.md), without an API key name. MMS messages stay on the phone:
 the API and webhooks only carry SMS.
 
@@ -31,14 +31,14 @@ the API and webhooks only carry SMS.
 
 1. **Turn off RCS chats first**, in the messaging app you use now. Otherwise people who have RCS may
    keep sending you chats that never arrive.
-2. In SMS Gateway, open **Settings → Default SMS app** and tap **Turn on**.
-3. Allow the permissions if Android asks for them, and confirm that SMS Gateway becomes the default.
+2. In LazyDroidSMS, open **Settings → Default SMS app** and tap **Turn on**.
+3. Allow the permissions if Android asks for them, and confirm that LazyDroidSMS becomes the default.
 
 Your texts so far are kept: they are in the phone's own message store, which every messaging app shares.
 With the role, Android also lets the app read your contacts, to show names. They aren't sent anywhere,
 and the API doesn't offer them.
 
-## Gateway Messages
+## LDS Messages
 
 It's laid out like the messaging app on Samsung Galaxy phones, and follows the phone's light or dark mode.
 
@@ -51,7 +51,7 @@ It's laid out like the messaging app on Samsung Galaxy phones, and follows the p
 - **Notifications** have **Reply**, **Mark as read** and, for a one-time code, **Copy code**.
 - **MMS** download by themselves, but abroad they wait for a tap, because that can cost extra. This is
   new and hasn't been tested on a real mobile network yet. If one doesn't arrive, please open an
-  [issue](https://github.com/jpbaking/sms-gateway-android/issues).
+  [issue](https://github.com/LazyDroidSMS/lazy-droid-sms/issues).
 
 **Deleting** a text here deletes it from the phone. The gateway's own list keeps its copy until it is
 [cleaned up](settings.md#storage).

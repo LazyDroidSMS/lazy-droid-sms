@@ -5,7 +5,7 @@ at the top of every screen in the app opens the matching part of this guide.
 
 ```mermaid
 flowchart LR
-    app([SMS Gateway]) --> status[Status]
+    app([LazyDroidSMS]) --> status[Status]
     app --> messages[Messages]
     app --> statistics[Statistics]
     app --> connect[Connect]
@@ -53,8 +53,8 @@ The latest 200 messages, newest first, filtered by **All**, **Received** or **Se
 shows the number, the SIM, its [status](api.md#message-status), and for sent messages the name of
 the API key that sent it. Use [`GET /api/v1/messages`](api.md#get-apiv1messages) for older ones.
 
-This is the gateway's own log. If SMS Gateway is the [default SMS app](default-sms-app.md), a button at
-the top opens **Gateway Messages**, where you read and write texts as conversations.
+This is the gateway's own log. If LazyDroidSMS is the [default SMS app](default-sms-app.md), a button at
+the top opens **LDS Messages**, where you read and write texts as conversations.
 
 ## Statistics
 
@@ -67,7 +67,7 @@ What the gateway did in the last 24 hours, 7 days or 30 days:
 - **Sent by**: which API key sent how much.
 - **SIM cards**: received and sent for each SIM.
 - **Why texts failed**: the reasons, most frequent first.
-- **What the app needs**: how much of the phone's processor, memory and storage SMS Gateway uses
+- **What the app needs**: how much of the phone's processor, memory and storage LazyDroidSMS uses
   right now, with the Cloudflare Tunnel. **What it needed over time** shows the same as a chart. While
   the server or the admin page runs, the app measures it every 5 minutes, and keeps that for 31 days.
 
@@ -182,7 +182,7 @@ The rows below lead to the pages that follow.
 
 ## Default SMS app
 
-Off by default. Makes SMS Gateway the phone's messaging app, so that one-time codes arrive right away on
+Off by default. Makes LazyDroidSMS the phone's messaging app, so that one-time codes arrive right away on
 Android 17. **Turn on** explains what you give up, then Android asks you to confirm. See
 [Default SMS app](default-sms-app.md).
 
@@ -217,7 +217,7 @@ again. Check with the recipient before you resend it.
 
 ## Updates
 
-**Check for updates** looks for a newer [release](https://github.com/jpbaking/sms-gateway-android/releases)
+**Check for updates** looks for a newer [release](https://github.com/LazyDroidSMS/lazy-droid-sms/releases)
 on GitHub. Then either open its release page, or use **Download in app**. The app compares the
 download with the release's SHA-256 checksum, makes a [backup](#backup-and-restore), and installs
 it. Android asks you to allow installs from this app first.
@@ -237,5 +237,5 @@ boot** off. The app only contacts GitHub when you check, or when auto-update is 
 
 ## About and help
 
-The app's version (include it when you [report a problem](https://github.com/jpbaking/sms-gateway-android/issues)),
+The app's version (include it when you [report a problem](https://github.com/LazyDroidSMS/lazy-droid-sms/issues)),
 and links to this guide, the [troubleshooting](troubleshooting.md) page and the source code.

@@ -169,7 +169,7 @@ function usageCard() {
     el('div', { class: 'stack' }, need('processor', 'Processor', usage.cpuPercent == null ? 'Measuring\u2026' : percent(usage.cpuPercent)), bar([['var(--primary)', usage.cpuPercent || 0]], 100)),
     el('div', { class: 'stack' }, need('memory', 'Memory', `${size(usage.memoryBytes)} of ${size(usage.phoneMemoryBytes)}`), shares(usage.memoryBytes, usage.phoneMemoryBytes, usage.phoneFreeMemoryBytes)),
     usage.diskBytes != null && el('div', { class: 'stack' }, need('storage', 'Storage', `${size(usage.diskBytes)} of ${size(usage.phoneDiskBytes)}`), shares(usage.diskBytes, usage.phoneDiskBytes, usage.phoneFreeDiskBytes)),
-    legend(['var(--primary)', 'SMS Gateway'], ['var(--rest)', 'Everything else'], ['var(--track)', 'Free']));
+    legend(['var(--primary)', 'LazyDroidSMS'], ['var(--rest)', 'Everything else'], ['var(--track)', 'Free']));
 }
 
 function loadCard(opened) {
