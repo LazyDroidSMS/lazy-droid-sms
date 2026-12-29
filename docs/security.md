@@ -97,7 +97,8 @@ file is **not encrypted**. Anyone who can read it gets:
 - webhook signing secrets and secret headers,
 - the Cloudflare tunnel token and the HTTPS private key.
 
-API keys are only in there as hashes, so a backup doesn't reveal them. Admin keys aren't in there at all.
+API keys are only in there as hashes, so a backup doesn't reveal them. Admin keys aren't in there at all, and neither is a
+certificate that is only for the admin page.
 
 Choose a folder that other people and apps can't read, and remember that a synced folder also puts
 the file in that cloud account. If a backup ends up in the wrong hands, replace the tunnel token,

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,6 +32,7 @@ import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.design.Muted
 import io.github.jpbaking.smsgateway.design.Panel
 import io.github.jpbaking.smsgateway.design.Section
+import io.github.jpbaking.smsgateway.design.StateMark
 import io.github.jpbaking.smsgateway.design.SwitchRow
 import io.github.jpbaking.smsgateway.design.Symbol
 import io.github.jpbaking.smsgateway.design.SymbolButton
@@ -39,6 +41,7 @@ import io.github.jpbaking.smsgateway.design.many
 import io.github.jpbaking.smsgateway.service.AdminState
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.lanAddresses
+import io.github.jpbaking.smsgateway.tunnel.AccessCheck
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
 import kotlinx.coroutines.launch
 
@@ -65,12 +68,19 @@ internal fun AdminSection(app: GatewayApp) {
     var onLan by remember { mutableStateOf(settings.adminOnLan) }
     var problem by remember { mutableStateOf<String?>(null) }
     var confirmLan by remember { mutableStateOf(false) }
+    // Counted up after a change below, to read these again. The key of a certificate has to be decrypted for it.
+    var changes by remember { mutableIntStateOf(0) }
+    val https = remember(changes) { settings.adminHttps }
+    val certificate = remember(changes) { settings.adminTlsMaterial() }
+    val certificateSource = remember(changes) { settings.adminTlsSource }
+    val serverCertificate = remember(changes) { settings.tlsMaterial() }
+    val hostname = remember(changes) { settings.adminHostname }
 
     /** Saves both switches, unless the ports don't work out. */
     fun apply(newEnabled: Boolean, newOnLan: Boolean) {
         problem = settings.ports.copy(
             admin = settings.adminPort.takeIf { newEnabled },
-            adminHttps = settings.adminHttpsPort.takeIf { newEnabled && newOnLan && settings.httpsEnabled },
+            adminHttps = settings.adminHttpsPort.takeIf { newEnabled && newOnLan && settings.adminHttps },
         ).problem()
         if (problem != null) return
         settings.adminEnabled = newEnabled
@@ -92,7 +102,6 @@ internal fun AdminSection(app: GatewayApp) {
     }
 
     if (enabled) Section("Open it at", Symbol.LINK) {
-        val tunnel by app.tunnel.state.collectAsStateWithLifecycle()
         val running = state as? AdminState.Running
         running?.problem?.let { Wrong(it) }
         if (running != null) {
@@ -101,6 +110,7 @@ internal fun AdminSection(app: GatewayApp) {
                 if (running.plainOnLan) AddressRow(Symbol.NETWORK, "http://$ip:${running.port}", "On the local network, not encrypted")
             }
             AddressRow(Symbol.PHONE, "http://localhost:${running.port}", "In a browser on this phone")
+            if (hostname.isNotEmpty()) AddressRow(Symbol.CLOUD, "https://$hostname", "From anywhere, through the tunnel")
         }
         HorizontalDivider()
         SwitchRow(
@@ -109,26 +119,47 @@ internal fun AdminSection(app: GatewayApp) {
                 "Apart from \"Who can connect\", and never over mobile data.",
             symbol = Symbol.NETWORK,
         )
-        if (onLan && !settings.httpsEnabled) {
-            Muted("The key crosses the network unencrypted. Turn on HTTPS under Connect > Server to change that.")
-        }
-        if (app.tunnel.isBundled) HorizontalDivider()
-        if (app.tunnel.isBundled) Muted(
-            "From the internet: add a second public hostname to your Cloudflare tunnel, with the service " +
-                "http://localhost:${settings.adminPort}, and protect it with Cloudflare Access." +
-                if (tunnel is TunnelState.Connected) "" else " The tunnel isn't connected right now.",
-        )
+        if (onLan && !https) Muted("The key crosses the network unencrypted. Turn on HTTPS below to change that.")
     }
 
     AdminKeysCard(app, enabled)
-    AdminPorts(app, onSaved = { problem = null })
+    AdminPorts(
+        app, https, hasCertificate = certificate != null,
+        onSaved = {
+            problem = null
+            changes++
+        },
+    )
+    CertificateCard(
+        certificate, certificateSource,
+        inUse = https && onLan && enabled,
+        restarts = "Browsers warn again if they don't know it, and lds asks to compare the new fingerprint: run lds login once more. " +
+            "The server for messages isn't affected.",
+        needed = "Turn HTTPS off to remove the certificate.".takeIf { https && certificateSource != null },
+        onSave = { built, from ->
+            settings.saveAdminTls(built, from)
+            GatewayService.syncAdmin(context)
+            changes++
+        },
+        onRemove = {
+            settings.clearAdminTls()
+            GatewayService.syncAdmin(context)
+            changes++
+        },
+        server = ServerCertificate(serverCertificate) {
+            settings.clearAdminTls()
+            GatewayService.syncAdmin(context)
+            changes++
+        },
+    )
+    if (app.tunnel.isBundled) AdminTunnelCard(app, hostname, enabled, onSaved = { changes++ })
 
     if (confirmLan) {
         ConfirmDialog(
             title = "Open it to the local network?",
             text = "Every device on this Wi-Fi, Ethernet or VPN can then open the login page. Whoever has an admin key " +
                 "can do almost everything here, and read every text with an API key they make." +
-                if (settings.httpsEnabled) "" else "\n\nWithout HTTPS, others on the same network could pick up the key.",
+                if (https) "" else "\n\nWithout HTTPS, others on the same network could pick up the key.",
             confirmLabel = "Open",
             destructive = false,
             onDismiss = { confirmLan = false },
@@ -230,54 +261,163 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
 }
 
 @Composable
-private fun AdminPorts(app: GatewayApp, onSaved: () -> Unit) {
+private fun AdminPorts(app: GatewayApp, https: Boolean, hasCertificate: Boolean, onSaved: () -> Unit) {
     val context = LocalContext.current
     val settings = app.settings
     var editing by rememberSaveable { mutableStateOf(false) }
     var port by rememberSaveable { mutableStateOf(settings.adminPort.toString()) }
+    var httpsOn by rememberSaveable { mutableStateOf(https) }
     var httpsPort by rememberSaveable { mutableStateOf(settings.adminHttpsPort.toString()) }
 
     fun reset() {
         port = settings.adminPort.toString()
+        httpsOn = settings.adminHttps
         httpsPort = settings.adminHttpsPort.toString()
     }
 
     EditableSection(
-        title = "Ports",
+        title = "Ports and HTTPS",
         symbol = Symbol.SETTINGS,
         editing = editing,
         onEditingChange = { editing = it },
-        dirty = port != settings.adminPort.toString() || httpsPort != settings.adminHttpsPort.toString(),
+        dirty = port != settings.adminPort.toString() || httpsOn != https || httpsPort != settings.adminHttpsPort.toString(),
         onDiscard = ::reset,
         onSave = save@{
             val newPort = port.toIntOrNull() ?: 0
+            val newHttpsPort = if (httpsOn) httpsPort.toIntOrNull() ?: 0 else settings.adminHttpsPort
             // Checked even while they aren't open, so that the switches work later.
-            val newHttpsPort = httpsPort.toIntOrNull() ?: 0
-            settings.ports.copy(admin = newPort, adminHttps = newHttpsPort).problem()?.let { return@save it }
+            settings.ports.copy(admin = newPort, adminHttps = newHttpsPort.takeIf { httpsOn }).problem()?.let { return@save it }
+            if (httpsOn && !hasCertificate) return@save "Set up a certificate below before turning HTTPS on."
             settings.adminPort = newPort
             settings.adminHttpsPort = newHttpsPort
+            // As long as nobody changes it, it goes along with the server.
+            if (httpsOn != https) settings.adminHttps = httpsOn
             GatewayService.syncAdmin(context)
             editing = false
             onSaved()
+            reset()
             null
         },
         view = {
             ValueRow("Port", settings.adminPort.toString(), monospace = true)
-            ValueRow("HTTPS port", settings.adminHttpsPort.toString(), monospace = true)
+            ValueRow("Serve HTTPS", onOff(https))
+            if (https) ValueRow("HTTPS port", settings.adminHttpsPort.toString(), monospace = true)
             Muted(
-                if (settings.httpsEnabled) {
-                    "HTTPS is on, so the local network uses the HTTPS port, with the certificate of the server. The other one is for this phone and the tunnel."
+                if (https) {
+                    "The local network can use only the HTTPS port. The other one is for this phone and the tunnel, which Cloudflare encrypts."
                 } else {
-                    "The HTTPS port is used once HTTPS is on under Connect > Server."
+                    "Turn on HTTPS to encrypt the admin key on the local network."
                 },
             )
         },
         edit = {
             NumberField("Port", port, "Default ${Settings.DEFAULT_ADMIN_PORT}. If a tunnel leads here, change it at Cloudflare too.") { port = it }
-            NumberField("HTTPS port", httpsPort, "Default ${Settings.DEFAULT_ADMIN_HTTPS_PORT}") { httpsPort = it }
+            SwitchRow(
+                "Serve HTTPS", httpsOn, { httpsOn = it },
+                detail = "For the local network, which then can't use plain HTTP any more. It's apart from HTTPS for the server.",
+            )
+            if (httpsOn) NumberField("HTTPS port", httpsPort, "Default ${Settings.DEFAULT_ADMIN_HTTPS_PORT}") { httpsPort = it }
         },
     )
 }
+
+/** The way in from the internet: the tunnel of the server, with a hostname of its own and Cloudflare Access in front. */
+@Composable
+private fun AdminTunnelCard(app: GatewayApp, hostname: String, enabled: Boolean, onSaved: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = app.settings
+    val tunnel by app.tunnel.state.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var typed by rememberSaveable { mutableStateOf(hostname) }
+    var checking by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<AccessCheck?>(null) }
+
+    fun check() {
+        checking = true
+        found = null
+        scope.launch {
+            found = AccessCheck.of(settings.adminHostname)
+            checking = false
+        }
+    }
+
+    EditableSection(
+        title = "From the internet",
+        symbol = Symbol.CLOUD,
+        editing = editing,
+        onEditingChange = { editing = it },
+        dirty = typed != hostname,
+        onDiscard = { typed = hostname },
+        onSave = save@{
+            val name = bareHostname(typed) ?: return@save "This has to look like phone-admin.example.com."
+            if (name.isNotEmpty() && name == bareHostname(settings.tunnelHostname)) {
+                return@save "This is the hostname of the API. The admin page needs another one."
+            }
+            settings.adminHostname = name
+            typed = name
+            found = null
+            editing = false
+            onSaved()
+            if (name.isNotEmpty() && enabled && tunnel is TunnelState.Connected) check()
+            null
+        },
+        view = {
+            Muted("The Cloudflare Tunnel of the API can lead here too, with a second hostname.")
+            if (enabled && tunnel !is TunnelState.Connected) {
+                Muted("The tunnel isn't connected right now. It's under Connect > Cloudflare Tunnel.")
+            }
+            ValueRow("Public hostname", hostname.ifEmpty { "Not set" })
+            if (hostname.isNotEmpty()) {
+                when (found) {
+                    AccessCheck.PROTECTED -> StateMark("Cloudflare lets no strangers through to the login page", Symbol.GOOD)
+                    AccessCheck.OPEN -> Wrong("Anyone on the internet can open the login page. Put Cloudflare Access in front, as in step 1.")
+                    AccessCheck.UNCLEAR -> Muted("Cloudflare takes this phone for a robot, so it can't tell. Open the address in a private window of a browser instead.")
+                    AccessCheck.ELSEWHERE -> Wrong("This hostname doesn't lead to the admin page. Check the service URL in step 2.")
+                    AccessCheck.TUNNEL_DOWN -> Wrong("Cloudflare is there, but doesn't reach the admin page. Is the tunnel connected, and the service URL right?")
+                    AccessCheck.UNREACHABLE -> Wrong("Nothing answers there. A new hostname can take some minutes. Is this phone online?")
+                    null -> Unit
+                }
+                SymbolButton(if (checking) "Checking\u2026" else "Check if it's protected", Symbol.LOCK, enabled = enabled && !checking) { check() }
+            }
+            if (hostname.isEmpty() || (found != null && found != AccessCheck.PROTECTED)) {
+                HorizontalDivider()
+                Text("1. Protect it with Cloudflare Access", style = MaterialTheme.typography.titleSmall)
+                Muted(
+                    "First of all, so that strangers never get to see the login page. At Cloudflare, under Zero Trust > Access controls > " +
+                        "Applications, add a self-hosted application for a new hostname, such as phone-admin.example.com. Give it two policies: " +
+                        "\"Allow\" for your email address, to use the page in a browser, and " +
+                        "\"Service Auth\" for a service token, to use lds. It asks for the token when you log in.",
+                )
+                Text("2. Lead the tunnel here", style = MaterialTheme.typography.titleSmall)
+                Muted("Under Networking > Tunnels, open the same tunnel. Under Routes, add a published application with that name and this service URL:")
+                AddressRow(Symbol.LINK, "http://localhost:${settings.adminPort}", "Also with HTTPS on. Cloudflare encrypts the way to this phone")
+                TextButton(onClick = { openInBrowser(context, docsUrl("admin.md#from-anywhere")) }) { Text("Show me how") }
+                if (hostname.isEmpty()) {
+                    Text("3. Enter the hostname", style = MaterialTheme.typography.titleSmall)
+                    Muted("Tap Edit above. The app then shows the address, and can check if it's protected.")
+                }
+            }
+        },
+        edit = {
+            OutlinedTextField(
+                value = typed,
+                onValueChange = { typed = it.trim() },
+                label = { Text("Public hostname of the admin page") },
+                placeholder = { Text("phone-admin.example.com") },
+                supportingText = { Text("The one you gave it at Cloudflare. It's only for the address and the check here.") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+        },
+    )
+}
+
+/** Only the name, also from a whole address. Null if it can't be one. */
+internal fun bareHostname(text: String): String? =
+    text.trim().removePrefix("https://").substringBefore('/').lowercase().takeIf { it.isEmpty() || HOSTNAME.matches(it) }
+
+private val HOSTNAME = Regex("([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9-]{2,63}")
 
 @Composable
 private fun NumberField(label: String, value: String, hint: String, onChange: (String) -> Unit) = OutlinedTextField(

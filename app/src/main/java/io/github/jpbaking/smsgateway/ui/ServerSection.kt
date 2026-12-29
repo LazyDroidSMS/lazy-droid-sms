@@ -1,57 +1,29 @@
 package io.github.jpbaking.smsgateway.ui
 
-import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import io.github.jpbaking.smsgateway.GatewayApp
-import io.github.jpbaking.smsgateway.data.TlsSource
 import io.github.jpbaking.smsgateway.data.TunnelMode
 import io.github.jpbaking.smsgateway.design.Muted
 import io.github.jpbaking.smsgateway.design.RadioOption
-import io.github.jpbaking.smsgateway.design.Section
 import io.github.jpbaking.smsgateway.design.SwitchRow
 import io.github.jpbaking.smsgateway.design.Symbol
 import io.github.jpbaking.smsgateway.design.Wrong
 import io.github.jpbaking.smsgateway.net.ListenMode
 import io.github.jpbaking.smsgateway.service.GatewayService
-import io.github.jpbaking.smsgateway.service.localIpv4Addresses
-import io.github.jpbaking.smsgateway.tls.TlsMaterial
-import java.text.DateFormat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * The Server page: who can connect, ports and HTTPS in one card, so HTTP and HTTPS are edited (and
@@ -65,7 +37,31 @@ fun ServerSection(app: GatewayApp, running: Boolean) {
     val source = remember(certVersion) { app.settings.tlsSource }
 
     ServerOptions(app, running, hasCertificate = material != null)
-    CertificateCard(app, running, material, source, onChanged = { certVersion++ })
+    val settings = app.settings
+    val context = LocalContext.current
+    // The admin page may use it too, even while the server doesn't.
+    val shared = settings.adminHttps && settings.adminTlsSource == null
+    CertificateCard(
+        material, source,
+        inUse = running && settings.httpsEnabled,
+        restarts = "The server restarts to use it. Clients that trust or pin the old certificate need the new one." +
+            if (shared && settings.adminEnabled) " So does whoever opens the admin page, which uses it too." else "",
+        needed = when {
+            settings.httpsEnabled -> "Turn HTTPS off to remove the certificate."
+            shared -> "The admin page uses it. To remove it, first turn HTTPS off there, or give it a certificate of its own."
+            else -> null
+        },
+        onSave = { built, from ->
+            settings.saveTls(built, from)
+            if (running && settings.httpsEnabled) GatewayService.restart(context) else GatewayService.syncAdmin(context)
+            certVersion++
+        },
+        onRemove = {
+            settings.clearTls()
+            GatewayService.syncAdmin(context)
+            certVersion++
+        },
+    )
 }
 
 /** Why plain HTTP stays on with HTTPS, and who can reach it. */
@@ -130,7 +126,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             settings.ports.copy(
                 http = newPort,
                 https = newHttpsPort.takeIf { httpsEnabled },
-                adminHttps = settings.adminHttpsPort.takeIf { settings.adminEnabled && settings.adminOnLan && httpsEnabled },
+                adminHttps = settings.adminHttpsPort.takeIf { settings.adminEnabled && settings.adminOnLan && settings.adminHttpsIf(httpsEnabled) },
             ).problem()?.let { return@save it }
             if (httpsEnabled && !hasCertificate) return@save "Set up a certificate below before turning HTTPS on."
             if (listenMode == ListenMode.TUNNEL_ONLY && !tunnelReady) {
@@ -173,6 +169,14 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 if (!httpsEnabled && settings.httpsEnabled) add("HTTPS stops; clients using https:// lose access.")
                 if (httpsEnabled && settings.httpsEnabled && newHttpsPort != settings.httpsPort) {
                     add("HTTPS moves from port ${settings.httpsPort} to $newHttpsPort.")
+                }
+                val adminBefore = settings.adminHttps
+                val adminAfter = settings.adminHttpsIf(httpsEnabled)
+                if (settings.adminEnabled && settings.adminOnLan && adminAfter != adminBefore) {
+                    add(
+                        "The admin page goes along with it: the local network then opens it with " +
+                            if (adminAfter) "https:// on port ${settings.adminHttpsPort}." else "http:// on port ${settings.adminPort}, not encrypted.",
+                    )
                 }
                 val lanBefore = !settings.httpsEnabled || settings.httpOnLan
                 val lanAfter = !httpsEnabled || newHttpOnLan
@@ -313,274 +317,4 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
         },
     )
     PendingChangeDialog(pending) { pending = null }
-}
-
-@Composable
-private fun CertificateCard(
-    app: GatewayApp,
-    running: Boolean,
-    material: TlsMaterial?,
-    source: TlsSource?,
-    onChanged: () -> Unit,
-) {
-    val settings = app.settings
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var mode by rememberSaveable { mutableStateOf(source ?: TlsSource.SELF_SIGNED) }
-    var names by rememberSaveable { mutableStateOf((listOf("localhost") + localIpv4Addresses()).joinToString(", ")) }
-    var certPem by remember { mutableStateOf("") }
-    var keyPem by remember { mutableStateOf("") }
-    var p12Uri by remember { mutableStateOf<Uri?>(null) }
-    var p12Password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var pending by remember { mutableStateOf<PendingChange?>(null) }
-    var confirmDiscard by remember { mutableStateOf(false) }
-    var confirmRemove by remember { mutableStateOf(false) }
-
-    val pickP12 = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) p12Uri = uri
-    }
-
-    fun close() {
-        editing = false
-        error = null
-        certPem = ""
-        keyPem = ""
-        p12Password = ""
-        p12Uri = null
-    }
-
-    val dirty = certPem.isNotBlank() || keyPem.isNotBlank() || p12Uri != null || p12Password.isNotEmpty()
-    fun cancel() {
-        if (dirty) confirmDiscard = true else close()
-    }
-    BackHandler(enabled = editing && !busy) { cancel() }
-
-    // In use right now, so replacing it restarts the server.
-    val inUse = running && settings.httpsEnabled
-
-    fun use(newSource: TlsSource, build: () -> TlsMaterial) {
-        error = null
-        busy = true
-        scope.launch {
-            val result = withContext(Dispatchers.Default) { runCatching(build) }
-            busy = false
-            result.onSuccess { built ->
-                val commit = {
-                    settings.saveTls(built, newSource)
-                    if (inUse) GatewayService.restart(context) else GatewayService.syncAdmin(context)
-                    onChanged()
-                    close()
-                }
-                if (inUse) {
-                    pending = PendingChange(
-                        title = "Use the new certificate?",
-                        text = "The server restarts to use it. Clients that trust or pin the old certificate " +
-                            "need the new one.",
-                        confirmLabel = "Restart",
-                        commit = commit,
-                    )
-                } else {
-                    commit()
-                }
-            }.onFailure { error = it.message ?: "Couldn't use that certificate" }
-        }
-    }
-
-    Section(
-        title = "Certificate",
-        symbol = Symbol.LOCK,
-        action = if (editing) {
-            null
-        } else {
-            { TextButton(onClick = { editing = true }) { Text(if (material == null) "Set up" else "Replace") } }
-        },
-    ) {
-        if (!editing) {
-            if (material == null) {
-                Text(
-                    "No certificate yet.",
-                    color = if (settings.httpsEnabled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
-            } else {
-                CertificateSummary(material, source)
-                if (settings.httpsEnabled) {
-                    Muted("Turn HTTPS off to remove the certificate.")
-                } else {
-                    TextButton(onClick = { confirmRemove = true }) {
-                        Text("Remove certificate", color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-            return@Section
-        }
-
-        Column {
-            RadioOption(mode == TlsSource.SELF_SIGNED, "Self-signed", "Made on this phone. Clients must trust or pin it.") {
-                mode = TlsSource.SELF_SIGNED
-            }
-            RadioOption(mode == TlsSource.PEM, "Paste certificate and key", "PEM text, e.g. from Let's Encrypt.") {
-                mode = TlsSource.PEM
-            }
-            RadioOption(mode == TlsSource.PKCS12, "PKCS#12 file", "A .p12 or .pfx file and its password.") {
-                mode = TlsSource.PKCS12
-            }
-        }
-
-        val canUse = !busy && when (mode) {
-            TlsSource.SELF_SIGNED -> names.isNotBlank()
-            TlsSource.PEM -> certPem.isNotBlank() && keyPem.isNotBlank()
-            TlsSource.PKCS12 -> p12Uri != null
-        }
-
-        when (mode) {
-            TlsSource.SELF_SIGNED -> OutlinedTextField(
-                value = names,
-                onValueChange = { names = it },
-                label = { Text("Host names and IP addresses") },
-                supportingText = { Text("Comma-separated. Clients must connect using one of these.") },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            TlsSource.PEM -> {
-                OutlinedTextField(
-                    value = certPem,
-                    onValueChange = { certPem = it },
-                    label = { Text("Certificate (PEM, with any intermediates)") },
-                    placeholder = { Text("-----BEGIN CERTIFICATE-----") },
-                    enabled = !busy,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp),
-                )
-                OutlinedTextField(
-                    value = keyPem,
-                    onValueChange = { keyPem = it },
-                    label = { Text("Private key (PEM, unencrypted)") },
-                    placeholder = { Text("-----BEGIN PRIVATE KEY-----") },
-                    enabled = !busy,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp),
-                )
-            }
-
-            TlsSource.PKCS12 -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(enabled = !busy, onClick = { pickP12.launch(arrayOf("*/*")) }) {
-                        Text(if (p12Uri == null) "Choose file" else "Choose another file")
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        p12Uri?.lastPathSegment?.substringAfterLast('/') ?: "No file chosen",
-                        style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
-                    )
-                }
-                OutlinedTextField(
-                    value = p12Password,
-                    onValueChange = { p12Password = it },
-                    label = { Text("File password") },
-                    enabled = !busy,
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                )
-            }
-        }
-
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        if (busy) Muted("Working…")
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            OutlinedButton(enabled = !busy, onClick = { cancel() }) { Text("Cancel") }
-            Spacer(Modifier.width(8.dp))
-            Button(enabled = canUse, onClick = {
-                when (mode) {
-                    TlsSource.SELF_SIGNED -> {
-                        val list = names.split(',', ' ', '\n')
-                        use(TlsSource.SELF_SIGNED) { TlsMaterial.selfSigned(list) }
-                    }
-                    TlsSource.PEM -> {
-                        val text = certPem + "\n" + keyPem
-                        use(TlsSource.PEM) { TlsMaterial.fromPem(text) }
-                    }
-                    TlsSource.PKCS12 -> {
-                        val uri = p12Uri ?: return@Button
-                        val password = p12Password
-                        use(TlsSource.PKCS12) {
-                            val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-                                input.readBytes().also {
-                                    require(it.size <= MAX_P12_BYTES) { "That file is too big for a PKCS#12 file" }
-                                }
-                            } ?: throw IllegalArgumentException("Couldn't read that file")
-                            TlsMaterial.fromPkcs12(bytes, password)
-                        }
-                    }
-                }
-            }) {
-                Text(
-                    when (mode) {
-                        TlsSource.SELF_SIGNED -> "Generate"
-                        TlsSource.PEM -> "Save"
-                        TlsSource.PKCS12 -> "Import"
-                    },
-                )
-            }
-        }
-    }
-
-    PendingChangeDialog(pending) { pending = null }
-    if (confirmDiscard) {
-        ConfirmDialog(
-            title = "Discard changes?",
-            text = "The certificate you entered hasn't been saved.",
-            confirmLabel = "Discard",
-            onDismiss = { confirmDiscard = false },
-            onConfirm = {
-                confirmDiscard = false
-                close()
-            },
-        )
-    }
-    if (confirmRemove) {
-        ConfirmDialog(
-            title = "Remove the certificate?",
-            text = "Its private key is deleted from this phone. To turn HTTPS on again you'll need to set up a certificate.",
-            confirmLabel = "Remove",
-            onDismiss = { confirmRemove = false },
-            onConfirm = {
-                confirmRemove = false
-                settings.clearTls()
-                GatewayService.syncAdmin(context)
-                onChanged()
-            },
-        )
-    }
-}
-
-private const val MAX_P12_BYTES = 1 shl 20
-
-@Composable
-private fun CertificateSummary(material: TlsMaterial, source: TlsSource?) {
-    val leaf = material.leaf
-    val expired = leaf.notAfter.time < System.currentTimeMillis()
-    Column {
-        Text(source?.label ?: "Certificate", style = MaterialTheme.typography.bodyMedium)
-        Muted(leaf.subjectX500Principal.name)
-        if (material.names.isNotEmpty()) {
-            Muted("Valid for: ${material.names.joinToString(", ")}")
-        }
-        Text(
-            (if (expired) "Expired " else "Expires ") +
-                DateFormat.getDateInstance(DateFormat.MEDIUM).format(leaf.notAfter),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
-        Text("SHA-256 fingerprint", style = MaterialTheme.typography.labelSmall)
-        SelectionContainer {
-            Text(material.sha256Fingerprint, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-        }
-    }
 }

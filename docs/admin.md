@@ -44,9 +44,28 @@ flowchart LR
   on **Tunnel only**, and the other way round. Even if the API is open to **Anywhere**, the admin page isn't.
 - **It never answers over mobile data.** [Tailscale addresses](security.md#who-can-connect) are let in if they
   are for the API.
-- **Without HTTPS, the key crosses your network unencrypted.** Use that only on a network you trust. Once
-  [HTTPS](https.md) is on for the server, the local network gets the admin page over HTTPS only, at port `8444`,
-  with the same certificate. Plain HTTP then stays on the phone, for the tunnel.
+- **Without HTTPS, the key crosses your network unencrypted.** Use that only on a network you trust, or turn on
+  [HTTPS](#https) for the admin page.
+
+## HTTPS
+
+The admin page has its own switch for HTTPS and its own choice of a certificate, both under **Connect → Admin page**.
+
+1. Under **Certificate**, choose one:
+   - **Same as the server** uses the one under **Connect → Server**, and changes along with it.
+   - **Self-signed**, **Paste certificate and key** and **PKCS#12 file** give the admin page one of its own. They work
+     [as for the server](https.md).
+2. Under **Ports and HTTPS**, tap **Edit** and turn on **Serve HTTPS**.
+
+The local network then gets the admin page over HTTPS only, at port `8444`. Plain HTTP stays on the phone, for its own
+browser and the tunnel.
+
+- **Until you change it, the switch goes along with the server:** if you turn on HTTPS there, the admin page has it too,
+  with the same certificate.
+- **With a new certificate**, a browser warns again if it doesn't know it, and `lds` asks you to compare the fingerprint.
+  The app shows it under **Connect → Admin page → Certificate**.
+- **It stays on this phone.** A [backup](settings.md#backup-and-restore) has the certificate of the server, but not one that is
+  only for the admin page.
 
 ## Admin keys and API keys
 
@@ -70,28 +89,45 @@ admin page stays open, so you can start it again from where you are. The tunnel 
 
 ## From anywhere
 
-You need the [Cloudflare Tunnel](tunnel.md). Give the admin page a hostname of its own there:
+You need the [Cloudflare Tunnel](tunnel.md). The one that leads to the API can lead to the admin page too, with a second
+hostname. You don't need another tunnel or token. **Connect → Admin page → From the internet** in the app has these
+steps as well.
 
-1. In Cloudflare, open your tunnel and add another public hostname, for example `phone-admin.example.com`.
-2. Set the service to `http://localhost:8088`. It stays plain HTTP, also with HTTPS on: Cloudflare encrypts the
-   way to the phone.
-
-**Local network** can stay off for that.
+```mermaid
+flowchart LR
+    you([You, or lds]) -- phone-admin.example.com --> access{Cloudflare Access}
+    app([Your app]) -- sms.example.com --> tunnel
+    access -- knows you --> tunnel[The same tunnel]
+    access -- a stranger --> stop[Stops here]
+    tunnel -- localhost:8088 --> admin[Admin page]
+    tunnel -- localhost:8080 --> api[API for messages]
+```
 
 ### Protect it with Cloudflare Access
 
-Now anyone on the internet can open the login page. Nobody can guess the key, but it's better if strangers don't
-even get that far, for example if one day the app has a security hole. Cloudflare Access checks who somebody is
-before a request reaches the phone. It's free for small teams.
+Do this first. Without it, anyone on the internet can open the login page. Nobody can guess the key, but it's better if
+strangers don't even get that far, for example if one day the app has a security hole. Cloudflare Access checks who
+somebody is before a request reaches the phone. It's free for small teams.
 
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Zero Trust → Access controls →
-   Applications**, and add a self-hosted application for the hostname of the admin page.
-2. Add a policy with the action **Allow** that includes your own email address.
-3. For a program that uses the [API](admin-api.md), also add a **Service Auth** policy with a service token, as in
-   [Protect with Cloudflare Access](tunnel.md#protect-with-cloudflare-access).
+   Applications**, and add a self-hosted application for a new hostname, for example `phone-admin.example.com`.
+2. **For your browser:** add a policy with the action **Allow** that includes your own email address.
+3. **For [`lds`](#from-the-command-line) and other programs:** under **Access controls → Service credentials → Service Tokens**, create a
+   service token. Then add a second policy to the same application, with the action **Service Auth**, that includes
+   this token.
 
-Cloudflare then sends you a code by email before it shows the page, which asks for the key as before. Until Access
-is set up, the page reminds you.
+Cloudflare then sends you a code by email before it shows the page, which asks for the key as before.
+
+### Lead the tunnel to it
+
+1. Under **Networking → Tunnels**, open the same tunnel. Under **Routes**, choose **Add route → Published application**, and
+   enter the hostname from above.
+2. Set the service URL to `http://localhost:8088`. It stays plain HTTP, also with HTTPS on: Cloudflare encrypts the
+   way to the phone.
+3. In the app, enter the hostname under **Connect → Admin page → From the internet**. The app then shows the address.
+   **Check if it's protected** opens it like a stranger would, and tells you whether Cloudflare stops them.
+
+**Local network** can stay off for that. If Access isn't there, the admin page in the browser reminds you too.
 
 ## What it can't do
 
@@ -112,7 +148,8 @@ added through the API.
 | What you see | What to do |
 | --- | --- |
 | The page doesn't open | Is **Admin page** on, and does the app show its notification? From another device, **Local network** has to be on |
-| It opens with `https://` only, or not at all with `http://` | HTTPS is on for the server. Use the `https://` address in the app |
+| It opens with `https://` only, or not at all with `http://` | [HTTPS](#https) is on. Use the `https://` address in the app |
+| The browser warns about the certificate | It's one that the phone made itself. Compare the fingerprint with the one in the app, or use [your own certificate](https.md#your-own-certificate-pem) |
 | It doesn't open on the same Wi-Fi | Guest networks often keep devices apart. Use another network, or the tunnel |
 | "This key is wrong" | Did you enter an API key (`sgw_…`)? You need an admin key (`sga-…`) |
 | Nothing after a restart of the phone | Turn on **Start on boot** under **Settings** |
@@ -123,6 +160,7 @@ added through the API.
 ## From the command line
 
 [`lds`](https://github.com/LazyDroidSMS/lds-cli) does the same as the page, for one or several phones. It uses the same
-address and an admin key. It's still in development.
+address and an admin key. If Cloudflare Access is in front, it also asks for the client ID and the secret of a
+[service token](#protect-it-with-cloudflare-access). It's still in development.
 
 To manage the gateway from your own programs, see the [Admin API](admin-api.md).
