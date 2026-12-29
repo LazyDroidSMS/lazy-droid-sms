@@ -40,6 +40,9 @@ flowchart LR
   replays what was missed (`Last-Event-ID`), or the app reloads. If the gateway's event stream is
   off, the app refreshes every 15 seconds while it's open instead.
 
+- **A header that says how things are**: cyan while it's connected to the gateway, and grey while it
+  isn't. **Settings → Look** switches between dark, light, and like the phone.
+
 ## Set up
 
 1. On the gateway phone, create an API key for this phone, e.g. `my-phone`
@@ -53,7 +56,7 @@ flowchart LR
    own APK. It has the same version as the gateway release it came with.
 4. Enter the gateway URL and the API key, and tap **Save**. The app checks both before saving.
    If the gateway's URL is behind [Cloudflare Access](tunnel.md#protect-with-cloudflare-access)
-   with a service token, expand **Cloudflare Access** and enter the **Client ID** and **Client
+   with a service token, tap **Show** next to **Cloudflare Access** and enter the **Client ID** and **Client
    secret** as well.
 
 | Gateway URL | When |
@@ -61,6 +64,8 @@ flowchart LR
 | `http://192.168.1.50:8080` | Both phones on the same Wi-Fi, plain HTTP |
 | `https://192.168.1.50:8443` | Same Wi-Fi, gateway [serving HTTPS](https.md) |
 | `https://sms.example.com` | Through the [Cloudflare Tunnel](tunnel.md), from anywhere |
+
+To change any of this later, open **Settings** and tap the gateway's address.
 
 Typing just `192.168.1.50:8080` or `sms.example.com` works too: an IP address gets `http://`,
 a host name gets `https://`.
@@ -139,10 +144,10 @@ gets a new certificate, Save shows the new fingerprint to compare again.
 | What you see | What to do |
 | --- | --- |
 | "Can't reach the gateway" | Check that the gateway's server is running and that this phone can reach it: on the same Wi-Fi, over a VPN, or through the [tunnel](tunnel.md). Over mobile data, only the tunnel works by default. See [I can't reach the server](troubleshooting.md#i-cant-reach-the-server) |
-| "The gateway didn't accept the API key" | The key was revoked, regenerated or switched off on the gateway. Create a new one there, and enter it under **Settings** |
-| "The gateway's certificate isn't trusted" | The gateway has a new certificate, or one this phone was never told to trust. Tap **Save** in **Settings**, compare the fingerprint it shows with the one in the gateway app, and tap **Trust** if they match |
+| "The gateway didn't accept the API key" | The key was revoked, regenerated or switched off on the gateway. Create a new one there, and enter it under **Settings → Gateway** |
+| "The gateway's certificate isn't trusted" | The gateway has a new certificate, or one this phone was never told to trust. Tap **Save** under **Settings → Gateway**, compare the fingerprint it shows with the one in the gateway app, and tap **Trust** if they match |
 | "The address answered with a redirect" | The URL doesn't point at the gateway itself, for example a login page or a different port. Enter the address the gateway shows on its **Status** tab |
-| "Cloudflare Access refused the request" | The gateway URL is behind Cloudflare Access and the service token is missing, wrong, expired, or not matched by a **Service Auth** policy. Expand **Cloudflare Access** in **Settings** and check the **Client ID** and **Client secret** |
+| "Cloudflare Access refused the request" | The gateway URL is behind Cloudflare Access and the service token is missing, wrong, expired, or not matched by a **Service Auth** policy. Under **Settings → Gateway**, tap **Show** next to **Cloudflare Access**, and check the **Client ID** and **Client secret** |
 | "No live updates, so this refreshes every 15 seconds" | Turn on **Connect → Event stream** on the gateway, and give this phone's key the **Follow the event stream** permission |
 | A `403` error when sending or loading | The key lacks a permission. On the gateway, open it under **Connect → API keys** and switch on **Send messages** and **Read all messages** |
-| Numbers instead of names | Allow the contacts permission. The banner at the top of the list offers it again |
+| Numbers instead of names | Allow the contacts permission. The card at the top of the list offers it again |

@@ -79,12 +79,14 @@ flowchart TB
 
 The look is in `design/` (`:design`): colors, symbols, the bubble, headers, cards and charts. It started
 as a copy of the one of [LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-hosting/tree/main/design)
-and knows nothing about the gateway. The companion app doesn't use it yet.
+and knows nothing about the gateway. Both apps use it. The companion app has cyan headers, so that
+nobody mixes them up.
 
 - Always do both looks, dark and light. Colors come from `Theme.kt` and nowhere else.
 - Received and sent have the same two colors everywhere. They are checked for color blindness, and for
   contrast with the cards. Check again before you change one.
-- Green and red news always come with a symbol and a word. Grey means that the server is stopped.
+- Green and red news always come with a symbol and a word. Grey means that the server is
+  stopped, or in the companion that it isn't connected.
 - A chart only repeats what is also there as text.
 
 The companion app in `companion/` is a separate Gradle module (`:companion`) and APK: a client
@@ -116,8 +118,8 @@ cloud relay, can sit next to `GatewayServer` without changing it.
 - **API changes** should stay backwards compatible within `/api/v1`. Update [docs/api.md](docs/api.md)
   in the same pull request.
 - **The apps link to the docs.** The **?** buttons open pages in `docs/` by file name and heading
-  anchor: `Tab.help` and `SettingsPage.help` in the gateway, and `HelpButton(...)` / `openHelp(...)`
-  calls in the companion. If you rename a docs page or one of those headings, update the links
+  anchor: `Tab.help` and `SettingsPage.help` in the gateway, and `openHelp(...)` calls in the
+  companion. If you rename a docs page or one of those headings, update the links
   there too. New settings belong in [docs/settings.md](docs/settings.md).
 - **Diagrams** are Mermaid blocks in the Markdown, which GitHub renders. The graphics in
   `docs/images/` are hand-written SVG in the apps' colours: edit them as text, and keep the `<title>`
