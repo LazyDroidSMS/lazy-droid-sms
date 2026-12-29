@@ -73,6 +73,12 @@ removing its token while in **Tunnel only** asks first, then switches **Who can 
 Give the key you use over the tunnel only the [scopes](api.md#scopes) it needs. A public URL is
 the place where a leaked key costs the most.
 
+## The admin page
+
+The same tunnel can also lead to the [admin page](admin.md): add a second public hostname with the service
+`http://localhost:8088`. While the admin page is on, the tunnel stays connected when you stop the server, so that
+you can start it again from anywhere. See [From anywhere](admin.md#from-anywhere).
+
 ## Protect with Cloudflare Access
 
 By default, anyone who knows your tunnel's URL can reach the phone (where the gateway rejects

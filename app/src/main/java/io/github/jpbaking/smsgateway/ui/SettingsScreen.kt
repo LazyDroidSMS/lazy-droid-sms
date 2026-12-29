@@ -52,6 +52,7 @@ internal enum class SettingsPage(val tab: Tab, val title: String, val symbol: Sy
     TUNNEL(Tab.CONNECT, "Cloudflare Tunnel", Symbol.CLOUD, "Reach the API from the internet", "tunnel.md"),
     API_KEYS(Tab.CONNECT, "API keys", Symbol.KEY, "Who may use the API, and what each key may do", "security.md#api-keys"),
     WEBHOOKS(Tab.CONNECT, "Webhooks", Symbol.WEBHOOK, "Where messages are forwarded, and retries", "webhooks.md"),
+    ADMIN(Tab.CONNECT, "Admin page", Symbol.WEBSITE, "Manage this gateway from a browser", "admin.md"),
     EVENT_STREAM(Tab.CONNECT, "Event stream", Symbol.LIVE, "Live events for client apps (SSE)", "events.md"),
     DEFAULT_SMS(Tab.SETTINGS, "Default SMS app", Symbol.MESSAGES, "Get every one-time code, and read and write texts here", "default-sms-app.md"),
     STORAGE(Tab.SETTINGS, "Storage", Symbol.STORAGE, "How long messages are kept", "settings.md#storage"),
@@ -94,7 +95,7 @@ internal fun SettingsScreen(app: GatewayApp, open: (SettingsPage) -> Unit) {
                     app.settings.autoStart = it
                     autoStart = it
                 },
-                detail = "Brings the server back after a restart of the phone or an app update.",
+                detail = "Brings the server and the admin page back after a restart of the phone or an app update.",
                 symbol = Symbol.POWER,
             )
             HorizontalDivider()
@@ -139,6 +140,7 @@ internal fun SettingsPageScreen(app: GatewayApp, page: SettingsPage, back: () ->
                 WebhookRetrySettings(app)
             }
             SettingsPage.EVENT_STREAM -> EventStreamSettings(app)
+            SettingsPage.ADMIN -> AdminSection(app)
             SettingsPage.DEFAULT_SMS -> DefaultSmsSection()
             SettingsPage.STORAGE -> StorageSettings(app)
             SettingsPage.BACKUP -> BackupSection(app)

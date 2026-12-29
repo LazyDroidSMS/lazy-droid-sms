@@ -97,6 +97,9 @@ class TlsTest {
 
     @Test
     fun frontendServesHttpsToBackend() {
+        // Who the frontend says is behind the connection that the backend sees.
+        var behind: (Int) -> InetAddress? = { null }
+        var client: InetAddress? = null
         val material = TlsMaterial.selfSigned(listOf("127.0.0.1"))
         val backend = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
         thread(isDaemon = true) {
@@ -106,6 +109,7 @@ class TlsTest {
                     socket.use {
                         val reader = it.getInputStream().bufferedReader()
                         val requestLine = reader.readLine()
+                        client = behind(it.port)
                         while (reader.readLine()?.isNotEmpty() == true) Unit
                         val body = "you asked for $requestLine"
                         it.getOutputStream().write(
@@ -117,18 +121,20 @@ class TlsTest {
         }
         val frontend = TlsFrontend(material.sslContext(), port = 0, backendPort = backend.localPort)
         frontend.start()
+        behind = { frontend.clientBehind(it) }
         try {
             val trust = KeyStore.getInstance("PKCS12").apply {
                 load(null, null)
                 setCertificateEntry("gateway", material.leaf)
             }
             val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(trust) }
-            val client = SSLContext.getInstance("TLS").apply { init(null, tmf.trustManagers, null) }
+            val trusting = SSLContext.getInstance("TLS").apply { init(null, tmf.trustManagers, null) }
             val connection = URI("https://127.0.0.1:${frontend.localPort}/health").toURL()
                 .openConnection(java.net.Proxy.NO_PROXY) as HttpsURLConnection
-            connection.sslSocketFactory = client.socketFactory
+            connection.sslSocketFactory = trusting.socketFactory
             assertEquals(200, connection.responseCode)
             assertEquals("you asked for GET /health HTTP/1.1", connection.inputStream.bufferedReader().readText())
+            assertEquals(InetAddress.getByName("127.0.0.1"), client)
         } finally {
             frontend.stop()
             backend.close()

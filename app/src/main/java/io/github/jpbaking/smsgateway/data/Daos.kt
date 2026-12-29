@@ -203,3 +203,27 @@ interface UsageDao {
     @Query("DELETE FROM usage WHERE time < :cutoff")
     suspend fun deleteOlderThan(cutoff: Long): Int
 }
+
+@Dao
+interface AdminKeyDao {
+    @Insert
+    suspend fun insert(key: AdminKeyEntity)
+
+    @Query("SELECT * FROM admin_keys ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<AdminKeyEntity>>
+
+    @Query("SELECT * FROM admin_keys WHERE keyHash = :hash")
+    suspend fun byHash(hash: String): AdminKeyEntity?
+
+    @Query("SELECT COUNT(*) FROM admin_keys WHERE name = :name COLLATE NOCASE")
+    suspend fun countByName(name: String): Int
+
+    @Query("UPDATE admin_keys SET lastUsedAt = :now WHERE id = :id")
+    suspend fun touch(id: String, now: Long)
+
+    @Query("UPDATE admin_keys SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: String, enabled: Boolean): Int
+
+    @Query("DELETE FROM admin_keys WHERE id = :id")
+    suspend fun delete(id: String): Int
+}

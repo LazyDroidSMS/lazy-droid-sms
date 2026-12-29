@@ -118,6 +118,9 @@ object WebhookOrigin {
 
     /** Added in the app, on the phone itself. */
     const val PHONE = "phone"
+
+    /** Added through the admin port. [WebhookEntity.createdByKeyName] is the admin key's name. */
+    const val ADMIN = "admin"
 }
 
 /**
@@ -186,3 +189,22 @@ data class ApiKeyEntity(
 
     fun has(scope: Scope): Boolean = scope in scopeSet()
 }
+
+/**
+ * A named key for the admin port. Apart from [ApiKeyEntity] on purpose: neither kind works in place of the other.
+ * Like there, only a hash is stored. Not part of backups.
+ */
+@Entity(
+    tableName = "admin_keys",
+    indices = [Index(value = ["name"], unique = true), Index(value = ["keyHash"], unique = true)],
+)
+data class AdminKeyEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val keyHash: String,
+    /** The first characters of the key, so you can tell keys apart, e.g. `sga-7k3m`. */
+    val keyPrefix: String,
+    val createdAt: Long,
+    val lastUsedAt: Long? = null,
+    val enabled: Boolean = true,
+)

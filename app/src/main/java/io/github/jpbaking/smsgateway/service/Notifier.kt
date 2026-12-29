@@ -20,22 +20,29 @@ class Notifier(private val context: Context) {
 
     /**
      * A webhook is a new place for every incoming SMS to go, so adding one through the API is
-     * never silent. Shows only the URL's host: the rest can carry tokens.
+     * never silent. Shows only the URL's host: the rest can carry tokens. [who] is the key that did it.
      */
-    fun webhookAdded(keyName: String, url: String) {
+    fun webhookAdded(who: String, url: String) {
+        val host = runCatching { URI(url).host }.getOrNull() ?: "a new address"
+        show("Webhook added", "$who now forwards messages to $host. Not expected? Remove it under Connect > Webhooks.")
+    }
+
+    /** An API key can read every text, so one that wasn't made at the phone is never silent either. */
+    fun apiKeyAdded(who: String, name: String) =
+        show("API key added", "$who has created the API key \"$name\". Not expected? Revoke it under Connect > API keys.")
+
+    private fun show(title: String, text: String) {
         if (!canNotify()) return
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Security", NotificationManager.IMPORTANCE_DEFAULT),
         )
-        val host = runCatching { URI(url).host }.getOrNull() ?: "a new address"
         val openApp = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = "API key \"$keyName\" now forwards messages to $host. Not expected? Remove it under Connect > Webhooks."
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(context, R.color.brand_green))
-            .setContentTitle("Webhook added")
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openApp)

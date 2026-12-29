@@ -31,6 +31,7 @@ import io.github.jpbaking.smsgateway.design.palette
 import io.github.jpbaking.smsgateway.design.symbolSize
 import io.github.jpbaking.smsgateway.design.wholeWidth
 import io.github.jpbaking.smsgateway.net.ListenMode
+import io.github.jpbaking.smsgateway.service.GatewayService
 
 /** Everything that decides who gets in, and which apps do. */
 @Composable
@@ -42,6 +43,8 @@ internal fun ConnectScreen(app: GatewayApp, open: (SettingsPage) -> Unit) {
     val hooks by remember { app.db.webhooks().observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val streaming by app.events.enabled.collectAsStateWithLifecycle()
     val clients by app.events.clients.collectAsStateWithLifecycle()
+    val admin by GatewayService.admin.collectAsStateWithLifecycle()
+    val adminKeys by remember { app.adminKeys.observe() }.collectAsStateWithLifecycle(initialValue = null)
 
     Page(header = { TabHeader(Tab.CONNECT, reach.text) }, columns = true) {
         Box(Modifier.wholeWidth()) {
@@ -99,6 +102,8 @@ internal fun ConnectScreen(app: GatewayApp, open: (SettingsPage) -> Unit) {
             HorizontalDivider()
             PageRow(SettingsPage.EVENT_STREAM, open, if (streaming) "On, ${many(clients.toLong(), "app")} listening" else "Off")
         }
+
+        Section("From elsewhere", Symbol.PERSON) { PageRow(SettingsPage.ADMIN, open, adminText(admin, adminKeys?.size)) }
     }
 }
 

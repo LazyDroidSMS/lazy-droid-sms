@@ -78,39 +78,55 @@ class CloudflaredTunnel(private val context: Context, private val settings: Sett
     val binary: File get() = File(context.applicationInfo.nativeLibraryDir, BINARY_NAME)
     val isBundled: Boolean get() = binary.exists()
 
+    /** What cloudflared runs with. As long as that stays the same, it can go on. */
+    private data class Plan(val mode: TunnelMode, val token: String?, val port: Int?)
+    private var plan: Plan? = null
+
     @Volatile
     private var serverRunning = false
 
     @Volatile
+    private var adminRunning = false
+
+    @Volatile
     private var lastRegisteredAt = 0L
 
-    /** Called by the gateway service when the HTTP server starts or stops. */
-    fun setServerRunning(isRunning: Boolean, port: Int = this.port) {
-        serverRunning = isRunning
+    /**
+     * Called by the gateway service when what the tunnel can lead to starts or stops: the HTTP server, and the admin
+     * port. The tunnel runs while there is one of them, because somebody may only reach the admin port through it.
+     */
+    fun setRunning(server: Boolean, admin: Boolean, port: Int = this.port) {
+        serverRunning = server
+        adminRunning = admin
         this.port = port
         reload()
     }
 
-    /** Re-reads the tunnel settings and (re)starts or stops the tunnel to match them. */
+    /** Re-reads the tunnel settings and (re)starts or stops the tunnel to match them. Leaves it alone if nothing has changed. */
     fun reload() {
         scope.launch {
             lock.withLock {
+                val mode = settings.tunnelMode
+                val wanted = settings.tunnelEnabled &&
+                    // A quick tunnel leads to the server alone.
+                    (serverRunning || (adminRunning && mode == TunnelMode.TOKEN))
+                val next = Plan(mode, settings.tunnelToken, port.takeIf { mode == TunnelMode.QUICK })
+                if (wanted && job?.isActive == true && next == plan) return@withLock
                 job?.cancelAndJoin()
                 job = null
+                plan = next
                 when {
-                    !serverRunning || !settings.tunnelEnabled -> _state.value = TunnelState.Off
+                    !wanted -> _state.value = TunnelState.Off
                     !isBundled -> _state.value = TunnelState.NotBundled
                     // Quick tunnels are switched off in this build, whatever the saved setting says.
-                    settings.tunnelMode == TunnelMode.QUICK && !BuildConfig.QUICK_TUNNEL_ENABLED ->
+                    mode == TunnelMode.QUICK && !BuildConfig.QUICK_TUNNEL_ENABLED ->
                         _state.value = TunnelState.Off
-                    settings.tunnelMode == TunnelMode.TOKEN && settings.tunnelToken.isNullOrBlank() ->
+                    mode == TunnelMode.TOKEN && next.token.isNullOrBlank() ->
                         _state.value = TunnelState.MissingToken
                     else -> {
-                        val mode = settings.tunnelMode
-                        val token = settings.tunnelToken
                         val tunnelPort = port
                         _state.value = TunnelState.Connecting
-                        job = scope.launch { supervise(mode, token, tunnelPort) }
+                        job = scope.launch { supervise(mode, next.token, tunnelPort) }
                     }
                 }
             }

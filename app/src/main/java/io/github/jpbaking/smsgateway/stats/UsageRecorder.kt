@@ -11,14 +11,15 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 /**
- * Writes down what the app needs every few minutes while the server runs, for the chart. The
+ * Writes down what the app needs every few minutes while the server or the admin port runs, for the chart. The
  * processor's share is that of the whole time in between, so short work isn't missed.
  */
 class UsageRecorder(private val meter: UsageMeter, private val dao: UsageDao, private val scope: CoroutineScope) {
     private var job: Job? = null
 
     @Synchronized
-    fun setServerRunning(running: Boolean) {
+    fun setRunning(running: Boolean) {
+        if (running == (job != null)) return
         job?.cancel()
         job = if (running) scope.launch { record() } else null
     }
@@ -49,7 +50,7 @@ class UsageRecorder(private val meter: UsageMeter, private val dao: UsageDao, pr
     }
 }
 
-/** What the app needed in one hour or day, on average. All null while the server was off. */
+/** What the app needed in one hour or day, on average. All null while the app did nothing. */
 data class UsageColumn(val start: Long, val cpuPercent: Double?, val memory: Double?, val disk: Double?)
 
 fun usageColumns(samples: List<UsageEntity>, starts: List<Long>): List<UsageColumn> = starts.mapIndexed { i, start ->

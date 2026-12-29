@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import io.github.jpbaking.smsgateway.data.AdminKeyEntity
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.Scope
 import io.github.jpbaking.smsgateway.data.UsageEntity
@@ -114,6 +115,11 @@ class MigrationTest {
         // The table for what the app itself needs is new, and works.
         db.usage().insert(UsageEntity(10, 1.5, 100, null))
         assertEquals(1, db.usage().deleteOlderThan(11))
+
+        // So is the one for admin keys. No old key becomes one.
+        assertNull(db.adminKeys().byHash("hash"))
+        db.adminKeys().insert(AdminKeyEntity("a1", "laptop", "hash", "sga-7k3m", 1))
+        assertEquals("laptop", db.adminKeys().byHash("hash")?.name)
     }
 
     @Test
@@ -141,7 +147,7 @@ class MigrationTest {
         val db = open()
         assertTrue(db.webhooks().all().isEmpty())
         assertNull(db.apiKeys().get("nope"))
-        assertEquals(6, db.openHelper.readableDatabase.version)
+        assertEquals(7, db.openHelper.readableDatabase.version)
     }
 
     private companion object {

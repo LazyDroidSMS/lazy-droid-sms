@@ -127,7 +127,11 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
             } else {
                 settings.httpsPort
             }
-            if (httpsEnabled && newHttpsPort == newPort) return@save "HTTP and HTTPS need different ports."
+            settings.ports.copy(
+                http = newPort,
+                https = newHttpsPort.takeIf { httpsEnabled },
+                adminHttps = settings.adminHttpsPort.takeIf { settings.adminEnabled && settings.adminOnLan && httpsEnabled },
+            ).problem()?.let { return@save it }
             if (httpsEnabled && !hasCertificate) return@save "Set up a certificate below before turning HTTPS on."
             if (listenMode == ListenMode.TUNNEL_ONLY && !tunnelReady) {
                 return@save "\"${ListenMode.TUNNEL_ONLY.label}\" needs the Cloudflare Tunnel. Turn it on and add its " +
@@ -182,7 +186,8 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 settings.httpOnLan = newHttpOnLan
                 settings.listenMode = listenMode
                 settings.allowTailscale = allowTailscale
-                if (running && effects.isNotEmpty()) GatewayService.restart(context)
+                // The admin page uses HTTPS too, also while the server is stopped.
+                if (running && effects.isNotEmpty()) GatewayService.restart(context) else GatewayService.syncAdmin(context)
                 editing = false
                 reset()
             }
@@ -366,7 +371,7 @@ private fun CertificateCard(
             result.onSuccess { built ->
                 val commit = {
                     settings.saveTls(built, newSource)
-                    if (inUse) GatewayService.restart(context)
+                    if (inUse) GatewayService.restart(context) else GatewayService.syncAdmin(context)
                     onChanged()
                     close()
                 }
@@ -548,6 +553,7 @@ private fun CertificateCard(
             onConfirm = {
                 confirmRemove = false
                 settings.clearTls()
+                GatewayService.syncAdmin(context)
                 onChanged()
             },
         )

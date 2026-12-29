@@ -234,6 +234,12 @@ object GatewayBackupCodec {
     suspend fun restore(app: GatewayApp, archive: ParsedBackupArchive) = withContext(Dispatchers.IO) {
         val snapshot = decode(archive.dataJson)
         validate(snapshot.settings)
+        // The admin port belongs to this phone, so it stays as it is, like its keys. Backups know nothing about it.
+        app.settings.ports.copy(
+            http = snapshot.settings.port,
+            https = snapshot.settings.httpsPort.takeIf { snapshot.settings.httpsEnabled },
+            adminHttps = app.settings.run { adminHttpsPort.takeIf { adminEnabled && adminOnLan && snapshot.settings.httpsEnabled } },
+        ).problem()?.let { throw BackupException("The backup doesn't fit to the admin page of this phone. $it") }
 
         val restoredTls = if (!snapshot.settings.tlsCertPem.isNullOrBlank() &&
             !snapshot.settings.tlsPrivateKeyPem.isNullOrBlank()
@@ -340,7 +346,9 @@ object GatewayBackupCodec {
         } finally {
             // Also after a failed restore: the gateway must not stay down. Restart rather than start,
             // so that a server that didn't stop picks up the settings too.
-            if (wasRunning) GatewayService.restart(app)
+            if (wasRunning) GatewayService.restart(app) else GatewayService.syncAdmin(app)
+            // The tunnel also runs without the server, for the admin port. It may have another token now.
+            app.tunnel.reload()
         }
     }
 

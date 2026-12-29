@@ -112,7 +112,7 @@ internal fun ApiKeysSection(app: GatewayApp, open: (String) -> Unit) {
         )
     }
 
-    issued?.let { ShowKeyOnceDialog(it, onDone = { issued = null }) }
+    issued?.let { ShowApiKeyOnce(it) { issued = null } }
 }
 
 private fun lastUsedText(key: ApiKeyEntity): String =
@@ -242,7 +242,7 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
         )
     }
 
-    issued?.let { ShowKeyOnceDialog(it, onDone = { issued = null }) }
+    issued?.let { ShowApiKeyOnce(it) { issued = null } }
 }
 
 /** What a new key may do. Short codes only make sense for a key that can send. */
@@ -306,20 +306,26 @@ private fun CreateKeyDialog(onDismiss: () -> Unit, onCreate: (String, Set<Scope>
 }
 
 @Composable
-private fun ShowKeyOnceDialog(issued: ApiKeys.Issued, onDone: () -> Unit) {
+private fun ShowApiKeyOnce(issued: ApiKeys.Issued, onDone: () -> Unit) = ShowKeyOnceDialog(
+    issued.record.name, issued.plaintext, "Copy it now. It won't be shown again; if you lose it, regenerate it.", "API key", onDone,
+)
+
+/** For a new key of any kind. [label] names it for the clipboard. */
+@Composable
+internal fun ShowKeyOnceDialog(name: String, plaintext: String, advice: String, label: String, onDone: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         // Only the explicit button closes it, so the key isn't lost to a stray tap.
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text("Key for \"${issued.record.name}\"") },
+        title = { Text("Key for \"$name\"") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Copy it now. It won't be shown again; if you lose it, regenerate it.")
+                Text(advice)
                 SelectionContainer {
-                    Text(issued.plaintext, fontFamily = FontFamily.Monospace)
+                    Text(plaintext, fontFamily = FontFamily.Monospace)
                 }
-                Button(onClick = { copySensitive(context, "API key", issued.plaintext) }) { Text("Copy") }
+                Button(onClick = { copySensitive(context, label, plaintext) }) { Text("Copy") }
             }
         },
         confirmButton = { TextButton(onClick = onDone) { Text("Done") } },

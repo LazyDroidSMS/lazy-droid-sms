@@ -8,8 +8,11 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [MessageEntity::class, WebhookEntity::class, ApiKeyEntity::class, EventEntity::class, UsageEntity::class],
-    version = 6,
+    entities = [
+        MessageEntity::class, WebhookEntity::class, ApiKeyEntity::class, EventEntity::class, UsageEntity::class,
+        AdminKeyEntity::class,
+    ],
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -18,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun apiKeys(): ApiKeyDao
     abstract fun events(): EventDao
     abstract fun usage(): UsageDao
+    abstract fun adminKeys(): AdminKeyDao
 
     companion object {
         private const val NAME = "gateway.db"
@@ -28,12 +32,25 @@ abstract class AppDatabase : RoomDatabase() {
 
         /** Every migration, oldest first. Internal so tests can open an old database with them. */
         internal val MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .addMigrations(*MIGRATIONS)
                 .build()
+
+        /** v7: keys for the admin port. */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS admin_keys (id TEXT NOT NULL, name TEXT NOT NULL, " +
+                        "keyHash TEXT NOT NULL, keyPrefix TEXT NOT NULL, createdAt INTEGER NOT NULL, " +
+                        "lastUsedAt INTEGER, enabled INTEGER NOT NULL, PRIMARY KEY(id))",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_admin_keys_name ON admin_keys (name)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_admin_keys_keyHash ON admin_keys (keyHash)")
+            }
+        }
 
         /** v6: what the app itself needs, for the statistics. */
         private val MIGRATION_5_6 = object : Migration(5, 6) {

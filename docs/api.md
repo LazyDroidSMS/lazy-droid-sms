@@ -230,7 +230,7 @@ The webhook belongs to the key that added it: it is paused while that key is swi
 deleted when the key is revoked. The phone shows a notification each time a webhook is added through
 the API.
 
-Answers `403` when **Manage webhooks on this phone only** is on (**Connect → Webhooks**). Webhooks
+Answers `403` when **API keys can't change webhooks** is on (**Connect → Webhooks**). Webhooks
 are then added in the app instead.
 
 Up to 20 headers. These names are reserved and rejected: `Content-Type`, `Content-Length`, `Host`,
@@ -244,4 +244,4 @@ affects that one webhook, and has no effect on `http://` URLs.
 ## `DELETE /api/v1/webhooks/{id}`
 
 Returns `204`, or `404` if there is no such webhook or another key registered it. Any retries still
-pending for this webhook stop. Answers `403` when **Manage webhooks on this phone only** is on.
+pending for this webhook stop. Answers `403` when **API keys can't change webhooks** is on.

@@ -15,6 +15,7 @@ flowchart LR
     connect --> keys[API keys]
     connect --> hooks[Webhooks]
     connect --> sse[Event stream]
+    connect --> admin[Admin page]
     settings --> sms[Default SMS app]
     settings --> storage[Storage]
     settings --> backup["Backup & restore"]
@@ -68,7 +69,7 @@ What the gateway did in the last 24 hours, 7 days or 30 days:
 - **Why texts failed**: the reasons, most frequent first.
 - **What the app needs**: how much of the phone's processor, memory and storage SMS Gateway uses
   right now, with the Cloudflare Tunnel. **What it needed over time** shows the same as a chart. While
-  the server runs, the app measures it every 5 minutes, and keeps that for 31 days.
+  the server or the admin page runs, the app measures it every 5 minutes, and keeps that for 31 days.
 
 The texts are counted from the messages on the phone, so the statistics go back only as far as
 [messages are kept](#storage). Everything is counted on the phone, and nothing is sent anywhere.
@@ -77,7 +78,8 @@ The texts are counted from the messages on the phone, so the statistics go back 
 
 Shows whether this phone, the local network and the internet can reach the API right now, and leads
 to the pages below: [Server](#server), [Cloudflare Tunnel](#cloudflare-tunnel),
-[API keys](#api-keys), [Webhooks](#webhooks) and [Event stream](#event-stream).
+[API keys](#api-keys), [Webhooks](#webhooks), [Event stream](#event-stream) and
+[Admin page](#admin-page).
 
 ## Server
 
@@ -88,7 +90,7 @@ to the pages below: [Server](#server), [Cloudflare Tunnel](#cloudflare-tunnel),
 | **HTTP port** | `8080` | The plain HTTP port, from 1024 to 65535. If you use the [Cloudflare Tunnel](tunnel.md), point it at this port |
 | **Also allow plain HTTP from other devices** | Off | Only matters with HTTPS on. When off, plain HTTP answers only on the phone itself, where the tunnel and the HTTPS listener use it |
 | **Serve HTTPS** | Off | Encrypts the API on the network. Needs a certificate first. See [HTTPS](https.md) |
-| **HTTPS port** | `8443` | Must differ from the HTTP port |
+| **HTTPS port** | `8443` | Must differ from the other ports |
 
 ### Certificate
 
@@ -105,7 +107,7 @@ opening ports.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Enable tunnel** | Off | Starts the tunnel whenever the server runs. Turning it on asks you to confirm, since it makes the API reachable from the internet |
+| **Enable tunnel** | Off | Starts the tunnel whenever the server or the [admin page](admin.md) runs. Turning it on asks you to confirm, since it makes the API reachable from the internet |
 | **Tunnel token** | none | The token from the Cloudflare dashboard. Stored encrypted. **Remove token** deletes it |
 | **Public hostname** | none | Only for display: the app shows it as the public URL, e.g. `https://sms.example.com` |
 
@@ -137,8 +139,9 @@ See [API keys](security.md#api-keys) and [Scopes](api.md#scopes).
 - **Webhooks** lists every webhook, whether it was added here or through the API, with the key that
   added it. Switch one off to pause it, or **Delete** it. **Add webhook** asks for a URL and the
   events, then shows its signing secret once.
-- **Manage webhooks on this phone only** (off by default) stops the API from adding or removing
-  webhooks.
+- **API keys can't change webhooks** (off by default) stops the API from adding or removing them. Then
+  only this phone and its [admin page](admin.md) can. Older versions call it **Manage webhooks on this
+  phone only**.
 - **Webhook retries**: how long to keep retrying a webhook that fails.
 
 | Setting | Default | What it does |
@@ -156,12 +159,24 @@ See [Webhooks](webhooks.md).
 
 While it's on, the card shows how many clients are connected. See [Event stream](events.md).
 
+## Admin page
+
+Manage the gateway from the browser of another device. See [Admin page](admin.md).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| **Admin page** | Off | Opens it, on this phone and through the tunnel. **Stop** on the Status screen leaves it open |
+| **Local network** | Off | Also lets devices on the same Wi-Fi, Ethernet or VPN open it, whatever **Who can connect** says |
+| **Admin keys** | none | Who can sign in. Each key is shown once, can be switched off or revoked, and can do everything there |
+| **Port** | `8088` | Plain HTTP. Point the tunnel's hostname for the admin page at it |
+| **HTTPS port** | `8444` | For the local network, once **Serve HTTPS** is on |
+
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Look** | Auto | Dark, light, or like the phone |
-| **Start on boot** | Off | Starts the server again after the phone restarts or the app updates |
+| **Start on boot** | Off | Starts the server, and opens the [admin page](admin.md) if that's on, after the phone restarts or the app updates |
 
 The rows below lead to the pages that follow.
 

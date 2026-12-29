@@ -34,6 +34,43 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(KEY_RESTART_AFTER_UPDATE, value).commit()
         }
 
+    /**
+     * Whether the server is meant to run: true from Start to Stop. Tells a service that Android starts again,
+     * or that comes back after an update, whether that goes for the server too or only for the admin page.
+     */
+    var serverOn: Boolean
+        get() = prefs.getBoolean(KEY_SERVER_ON, true)
+        set(value) = prefs.edit().putBoolean(KEY_SERVER_ON, value).apply()
+
+    /** Whether the admin port is open, at least on this phone. Changed on the phone only, like all of its settings. */
+    var adminEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ADMIN_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ADMIN_ENABLED, value).apply()
+
+    /** Plain HTTP. Listens on this phone only while there is HTTPS for the others. */
+    var adminPort: Int
+        get() = prefs.getInt(KEY_ADMIN_PORT, DEFAULT_ADMIN_PORT)
+        set(value) = prefs.edit().putInt(KEY_ADMIN_PORT, value).apply()
+
+    /** Whether devices on the local network can open the admin port. Apart from [listenMode]. */
+    var adminOnLan: Boolean
+        get() = prefs.getBoolean(KEY_ADMIN_ON_LAN, false)
+        set(value) = prefs.edit().putBoolean(KEY_ADMIN_ON_LAN, value).apply()
+
+    /** Where the local network finds the admin port while [httpsEnabled] is on. */
+    var adminHttpsPort: Int
+        get() = prefs.getInt(KEY_ADMIN_HTTPS_PORT, DEFAULT_ADMIN_HTTPS_PORT)
+        set(value) = prefs.edit().putInt(KEY_ADMIN_HTTPS_PORT, value).apply()
+
+    /** The ports as they are saved now. */
+    val ports: Ports
+        get() = Ports(
+            http = port,
+            https = httpsPort.takeIf { httpsEnabled },
+            admin = adminPort.takeIf { adminEnabled },
+            adminHttps = adminHttpsPort.takeIf { adminEnabled && adminOnLan && httpsEnabled },
+        )
+
     /** Longest wait between webhook retries. Early retries are quicker (10s, 20s, 40s, ...). */
     var webhookRetryIntervalSeconds: Int
         get() = prefs.getInt(KEY_RETRY_INTERVAL, DEFAULT_RETRY_INTERVAL_SECONDS)
@@ -160,6 +197,15 @@ class Settings(context: Context) {
     companion object {
         const val DEFAULT_PORT = 8080
         const val DEFAULT_HTTPS_PORT = 8443
+
+        /** Not 8089, which is that of LazyDroidHost: both apps can be on one phone. */
+        const val DEFAULT_ADMIN_PORT = 8088
+        const val DEFAULT_ADMIN_HTTPS_PORT = 8444
+        private const val KEY_SERVER_ON = "server_on"
+        private const val KEY_ADMIN_ENABLED = "admin_enabled"
+        private const val KEY_ADMIN_PORT = "admin_port"
+        private const val KEY_ADMIN_ON_LAN = "admin_on_lan"
+        private const val KEY_ADMIN_HTTPS_PORT = "admin_https_port"
         private const val KEY_LISTEN_MODE = "listen_mode"
         private const val KEY_ALLOW_TAILSCALE = "allow_tailscale"
         private const val KEY_WEBHOOKS_PHONE_ONLY = "webhooks_phone_only"
@@ -216,6 +262,29 @@ class Settings(context: Context) {
             SecureRandom().nextBytes(buf)
             return buf.joinToString("") { "%02x".format(it) }
         }
+    }
+}
+
+/** The ports that this app opens. Null for what is off. */
+data class Ports(val http: Int, val https: Int? = null, val admin: Int? = null, val adminHttps: Int? = null) {
+
+    /** Says what is wrong with them, or null if they are fine. */
+    fun problem(): String? {
+        val named = listOf(
+            "The HTTP port" to http, "The HTTPS port" to https,
+            "The port of the admin page" to admin, "The HTTPS port of the admin page" to adminHttps,
+        ).mapNotNull { (name, port) -> port?.let { name to it } }
+        named.firstOrNull { it.second !in RANGE }?.let { return "${it.first} must be between ${RANGE.first} and ${RANGE.last}." }
+        for ((name, port) in named) {
+            val other = named.firstOrNull { it.second == port }!!
+            if (other.first != name) return "${other.first} and ${name.replaceFirstChar(Char::lowercase)} can't both be $port."
+        }
+        return null
+    }
+
+    companion object {
+        /** Android doesn't let apps have the lower ones. */
+        val RANGE = 1024..65535
     }
 }
 

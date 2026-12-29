@@ -1,0 +1,197 @@
+package io.github.jpbaking.smsgateway.admin
+
+import io.github.jpbaking.smsgateway.data.Ports
+import io.github.jpbaking.smsgateway.net.ListenMode
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AdminApiTest {
+    private val host = FakeAdminHost()
+    private val api = AdminApi(host)
+    private var connection = ConnectionJson()
+
+    private fun ask(method: String, path: String, body: String = "", vararg query: Pair<String, String>) = runBlocking {
+        api.handle(AdminRequest(method, path.split('/'), AdminCaller("a1", "laptop"), body, connection, query.toMap()))
+    }
+
+    private fun refused(status: Int, method: String, path: String, body: String = ""): String {
+        val answer = ask(method, path, body)
+        assertEquals("$method $path $body: ${answer.json}", status, answer.status)
+        return Json.decodeFromString<AdminErrorJson>(answer.json).error
+    }
+
+    private fun change(body: String) {
+        val answer = ask("PATCH", "settings", body)
+        assertEquals("$body: ${answer.json}", 200, answer.status)
+    }
+
+    @Test fun `knows its addresses and methods`() {
+        listOf("", "x", "status/x", "settings/port", "keys/a/b", "keys/a/regenerate/x", "webhooks/a/b", "tunnel", "tunnel/x", "update", "update/x", "backup/x")
+            .forEach { refused(404, "GET", it) }
+        assertEquals("Use GET here.", refused(405, "POST", "status"))
+        assertEquals("Use GET or POST here.", refused(405, "DELETE", "keys"))
+        assertEquals("Use POST here.", refused(405, "GET", "update/install"))
+    }
+
+    @Test fun `tells the status, and what it can do`() {
+        connection = ConnectionJson(cloudflare = true, access = true, key = "laptop")
+        val status = Json.decodeFromString<AdminStatusJson>(ask("GET", "status").json)
+        assertEquals("1.5.0", status.version)
+        assertEquals(connection, status.connection)
+        assertTrue("settings" in status.features)
+    }
+
+    @Test fun `starts and stops the server`() {
+        assertTrue(ask("POST", "stop").json.contains("\"state\":\"stopped\""))
+        assertFalse(host.running)
+        assertTrue(ask("POST", "start").json.contains("\"state\":\"running\""))
+        assertTrue(host.running)
+    }
+
+    @Test fun `changes settings`() {
+        change("""{"port":9000,"startOnBoot":true,"retentionDays":0,"webhookRetrySeconds":60,"webhookRetryHours":24,"allowTailscale":true}""")
+        host.settings.run {
+            assertEquals(9000, ports.http)
+            assertTrue(startOnBoot)
+            assertEquals(0, retentionDays)
+            assertEquals(60, webhookRetrySeconds)
+            assertEquals(24, webhookRetryHours)
+            assertTrue(allowTailscale)
+        }
+        change("""{"listenMode":"anywhere","eventStream":true,"webhooksPhoneOnly":true,"updateFrequency":"daily","updateWifiOnly":false,"backup":true,"backupFrequency":"monthly","backupKeep":3,"autoUpdate":true}""")
+        assertEquals(ListenMode.ANYWHERE, host.settings.listenMode)
+        assertTrue(ask("GET", "settings").json.contains("\"backupFrequency\":\"monthly\""))
+    }
+
+    @Test fun `a request with a mistake changes nothing`() {
+        val before = host.settings
+        listOf(
+            "", "[]", "{", """{"port":80}""", """{"port":"8080"}""", """{"port":99999}""", """{"startOnBoot":"yes"}""", """{"startOnBoot":1}""",
+            """{"listenMode":"wifi"}""", """{"retentionDays":-1}""", """{"webhookRetrySeconds":5}""", """{"webhookRetryHours":0}""", """{"webhookRetryHours":721}""",
+            """{"tunnelHostname":"a b"}""", """{"tunnelToken":"short"}""", """{"nothing":1}""", """{"startOnBoot":true,"port":1}""",
+            // Only on the phone.
+            """{"httpsEnabled":true}""", """{"httpOnLan":true}""", """{"adminPort":9000}""", """{"adminOnLan":true}""", """{"adminEnabled":false}""",
+        ).forEach { refused(400, "PATCH", "settings", it) }
+        assertEquals(before, host.settings)
+        assertEquals(0, host.saves)
+    }
+
+    @Test fun `ports can't clash, not even with the admin port`() {
+        assertTrue(refused(400, "PATCH", "settings", """{"port":8088}""").contains("admin page"))
+        host.settings = host.settings.copy(ports = Ports(8080, https = 8443, admin = 8088, adminHttps = 8444))
+        refused(400, "PATCH", "settings", """{"port":8443}""")
+        refused(400, "PATCH", "settings", """{"port":8444}""")
+        change("""{"port":8081}""")
+    }
+
+    private val token = "eyJhIjoiMTIzNDU2Nzg5MCIsInQiOiJhYmMifQ=="
+
+    @Test fun `takes the tunnel token, and never gives it back`() {
+        refused(400, "PATCH", "settings", """{"tunnel":true}""")
+        change("""{"tunnel":true,"tunnelToken":"cloudflared service install $token","tunnelHostname":"https://sms.example.com/"}""")
+        assertEquals(token, host.settings.newTunnelToken)
+        assertEquals("sms.example.com", host.settings.tunnelHostname)
+        val shown = ask("GET", "settings").json
+        assertTrue(shown.contains("\"hasTunnelToken\":true"))
+        assertFalse(shown.contains(token))
+    }
+
+    @Test fun `nobody makes the server unreachable by accident`() {
+        refused(409, "PATCH", "settings", """{"listenMode":"tunnel"}""")
+        host.settings = host.settings.copy(tunnel = true, hasTunnelToken = true)
+        change("""{"listenMode":"tunnel"}""")
+        refused(409, "PATCH", "settings", """{"tunnel":false}""")
+        refused(409, "PATCH", "settings", """{"tunnelToken":null}""")
+        change("""{"tunnel":false,"listenMode":"local"}""")
+        // From a version without that rule. Everything else can still be changed.
+        host.settings = host.settings.copy(listenMode = ListenMode.TUNNEL_ONLY)
+        change("""{"startOnBoot":true}""")
+    }
+
+    @Test fun `nobody cuts the connection they are using`() {
+        host.settings = host.settings.copy(tunnel = true, hasTunnelToken = true, allowTailscale = true)
+        connection = ConnectionJson(cloudflare = true)
+        refused(409, "PATCH", "settings", """{"tunnel":false}""")
+        refused(409, "PATCH", "settings", """{"tunnelToken":"$token"}""")
+        refused(409, "PATCH", "settings", """{"tunnelToken":null}""")
+        change("""{"tunnelHostname":"x.example.com","allowTailscale":false}""")
+
+        host.settings = host.settings.copy(allowTailscale = true)
+        connection = ConnectionJson(tailscale = true)
+        refused(409, "PATCH", "settings", """{"allowTailscale":false}""")
+        change("""{"tunnel":false}""")
+    }
+
+    @Test fun `backups need a folder that somebody chose on the phone`() {
+        assertEquals(202, ask("POST", "backup").status)
+        assertEquals(listOf("backup"), host.done)
+        host.hasBackupFolder = false
+        refused(409, "POST", "backup")
+        refused(409, "PATCH", "settings", """{"backup":true}""")
+        refused(409, "PATCH", "settings", """{"autoUpdate":true}""")
+        change("""{"backup":false}""")
+        // Whoever has it on already can still change the rest.
+        host.settings = host.settings.copy(backup = true)
+        change("""{"backupKeep":7}""")
+    }
+
+    @Test fun `creates, changes and revokes API keys`() {
+        val made = ask("POST", "keys", """{"name":"billing","scopes":["send","webhooks"]}""")
+        assertEquals(201, made.status)
+        assertEquals("sgw_plain", Json.decodeFromString<ApiKeyJson>(made.json).key)
+        assertEquals(listOf("key billing by laptop"), host.done)
+
+        val listed = Json.decodeFromString<List<ApiKeyJson>>(ask("GET", "keys").json).single()
+        assertNull(listed.key)
+        assertEquals(listOf("send", "webhooks"), listed.scopes)
+
+        val changed = Json.decodeFromString<ApiKeyJson>(ask("PATCH", "keys/k1", """{"enabled":false,"scopes":["read"]}""").json)
+        assertFalse(changed.enabled)
+        assertEquals(listOf("read"), changed.scopes)
+        assertTrue(ask("POST", "keys/k1/regenerate").json.contains("sgw_again"))
+        assertEquals(204, ask("DELETE", "keys/k1").status)
+        assertTrue(host.keys.isEmpty())
+        listOf("PATCH" to "keys/k1", "DELETE" to "keys/k1", "POST" to "keys/k1/regenerate").forEach { (method, path) -> refused(404, method, path, "{}") }
+    }
+
+    @Test fun `a new API key may send and read unless told otherwise`() {
+        ask("POST", "keys", """{"name":"plain"}""")
+        assertEquals("send,read", host.keys.single().scopes)
+        listOf("""{}""", """{"name":5}""", """{"name":"plain"}""", """{"name":"x","scopes":[]}""", """{"name":"x","scopes":["admin"]}""", """{"name":"x","scopes":["send:shortcode"]}""", """{"name":"x","enabled":true}""")
+            .forEach { refused(400, "POST", "keys", it) }
+        listOf("""{"name":"new"}""", """{"scopes":[]}""", """{"enabled":"no"}""", """{"enabled":false,"scopes":["x"]}""").forEach { refused(400, "PATCH", "keys/k1", it) }
+        assertTrue(host.keys.single().enabled)
+    }
+
+    @Test fun `adds, pauses and deletes webhooks`() {
+        val made = ask("POST", "webhooks", """{"url":"https://example.com/sms","events":["sms:received"]}""")
+        assertEquals(201, made.status)
+        assertTrue(made.json.contains("the-secret"))
+        val listed = ask("GET", "webhooks").json
+        assertFalse(listed.contains("the-secret") || listed.contains("encrypted"))
+        assertEquals("laptop", Json.decodeFromString<List<AdminWebhookJson>>(listed).single().createdBy)
+        assertTrue(ask("PATCH", "webhooks/w1", """{"enabled":false}""").json.contains("\"enabled\":false"))
+        listOf("{}", """{"url":"https://example.com"}""").forEach { refused(400, "PATCH", "webhooks/w1", it) }
+        assertEquals(204, ask("DELETE", "webhooks/w1").status)
+        refused(404, "DELETE", "webhooks/w1")
+        listOf("""{}""", """{"url":"ftp://x"}""", """{"url":"https://x","events":["sms:x"]}""", """{"url":"https://x","events":[]}""", """{"url":"https://x","headers":[{"key":"Host","value":"x"}]}""", """{"url":"https://x","enabled":true}""")
+            .forEach { refused(400, "POST", "webhooks", it) }
+    }
+
+    @Test fun `updates, statistics and the log`() {
+        assertEquals(202, ask("POST", "update/check").status)
+        assertEquals(202, ask("POST", "update/install").status)
+        assertEquals(listOf("check", "install"), host.done)
+        host.updateProblem = "Nobody is there."
+        assertEquals("Nobody is there.", refused(409, "POST", "update/install"))
+        assertTrue(ask("GET", "stats").json.contains("\"range\":\"day\""))
+        assertTrue(ask("GET", "stats", "", "range" to "month").json.contains("\"range\":\"month\""))
+        assertEquals(400, ask("GET", "stats", "", "range" to "year").status)
+        assertEquals("""{"lines":["line"]}""", ask("GET", "tunnel/log").json)
+    }
+}

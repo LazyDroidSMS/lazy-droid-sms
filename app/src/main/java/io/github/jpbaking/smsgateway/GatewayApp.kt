@@ -1,11 +1,14 @@
 package io.github.jpbaking.smsgateway
 
 import android.app.Application
+import io.github.jpbaking.smsgateway.admin.AdminApi
+import io.github.jpbaking.smsgateway.admin.AppAdminHost
 import io.github.jpbaking.smsgateway.backup.BackupAppTag
 import io.github.jpbaking.smsgateway.backup.BackupHost
 import io.github.jpbaking.smsgateway.backup.BackupManager
 import io.github.jpbaking.smsgateway.backup.BackupPayload
 import io.github.jpbaking.smsgateway.backup.ParsedBackupArchive
+import io.github.jpbaking.smsgateway.data.AdminKeys
 import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.GatewayBackupCodec
@@ -21,6 +24,7 @@ import io.github.jpbaking.smsgateway.maintenance.CleanupWorker
 import io.github.jpbaking.smsgateway.net.CellularAddresses
 import io.github.jpbaking.smsgateway.service.Notifier
 import io.github.jpbaking.smsgateway.server.EventStream
+import io.github.jpbaking.smsgateway.service.AdminState
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
 import io.github.jpbaking.smsgateway.sms.SimRepository
@@ -55,6 +59,8 @@ class GatewayApp : Application(), BackupHost {
     lateinit var settings: Settings
         private set
     lateinit var apiKeys: ApiKeys
+        private set
+    lateinit var adminKeys: AdminKeys
         private set
     lateinit var sims: SimRepository
         private set
@@ -97,6 +103,7 @@ class GatewayApp : Application(), BackupHost {
         // A key that is disabled, revoked or regenerated loses its open event streams at once.
         apiKeys = ApiKeys(db.apiKeys(), settings, db.webhooks(), onAccessReduced = events::closeStreamsOf)
         scope.launch { apiKeys.migrateLegacyKey() }
+        adminKeys = AdminKeys(db.adminKeys())
         CleanupWorker.schedule(this)
         sims = SimRepository(this)
         webhooks = WebhookDispatcher(this, db.webhooks(), events, apiKeys)
@@ -141,8 +148,12 @@ class GatewayApp : Application(), BackupHost {
     override suspend fun importBackupPayload(archive: ParsedBackupArchive) =
         GatewayBackupCodec.restore(this, archive)
 
+    /** What the admin port can do. Measures what it shows since the last time, so there is only one. */
+    val adminApi by lazy { AdminApi(AppAdminHost(this)) }
+
     override fun beforeSelfUpdate() {
-        settings.restartAfterUpdate = GatewayService.state.value is ServerState.Running
+        settings.restartAfterUpdate = GatewayService.state.value is ServerState.Running ||
+            GatewayService.admin.value is AdminState.Running
     }
 
     companion object {

@@ -55,8 +55,10 @@ import io.github.jpbaking.smsgateway.design.many
 import io.github.jpbaking.smsgateway.design.palette
 import io.github.jpbaking.smsgateway.design.symbolSize
 import io.github.jpbaking.smsgateway.net.ListenMode
+import io.github.jpbaking.smsgateway.service.AdminState
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
+import io.github.jpbaking.smsgateway.service.lanAddresses
 import io.github.jpbaking.smsgateway.service.localIpv4Addresses
 import io.github.jpbaking.smsgateway.stats.TextStats
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
@@ -145,6 +147,7 @@ internal fun StatusScreen(app: GatewayApp, openSettings: (SettingsPage) -> Unit,
 @Composable
 private fun StartStop(running: Boolean) {
     val context = LocalContext.current
+    val admin by GatewayService.admin.collectAsStateWithLifecycle()
     var confirmStop by remember { mutableStateOf(false) }
     if (running) {
         HeaderButton("Stop", Symbol.STOP) { confirmStop = true }
@@ -154,7 +157,8 @@ private fun StartStop(running: Boolean) {
     if (confirmStop) {
         ConfirmDialog(
             title = "Stop the server?",
-            text = "The API stops answering and incoming SMS are no longer forwarded to webhooks until you start it again.",
+            text = "The API stops answering and incoming SMS are no longer forwarded to webhooks until you start it again." +
+                if (admin is AdminState.Running) " The admin page stays open." else "",
             confirmLabel = "Stop",
             onDismiss = { confirmStop = false },
             onConfirm = {
@@ -198,7 +202,8 @@ private fun AddressesCard(app: GatewayApp, state: ServerState) = Section("Reach 
     }
     // In "Tunnel only" nothing on the network can connect, so there are no addresses to show.
     if (app.settings.listenMode != ListenMode.TUNNEL_ONLY) {
-        localIpv4Addresses().forEach { ip ->
+        val addresses = if (app.settings.listenMode == ListenMode.LAN) lanAddresses(app.cellular) else localIpv4Addresses()
+        addresses.forEach { ip ->
             state.httpsPort?.let { AddressRow(Symbol.NETWORK, "https://$ip:$it", "On the local network") }
             if (!state.httpLocalOnly) AddressRow(Symbol.NETWORK, "http://$ip:${state.port}", "On the local network")
         }
@@ -221,7 +226,7 @@ private fun AddressesCard(app: GatewayApp, state: ServerState) = Section("Reach 
 
 /** An address with a button that copies it. */
 @Composable
-private fun AddressRow(symbol: Symbol, address: String, detail: String) {
+internal fun AddressRow(symbol: Symbol, address: String, detail: String) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SymbolTile(symbol)
