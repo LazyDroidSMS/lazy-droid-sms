@@ -57,7 +57,20 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_ADMIN_ON_LAN, false)
         set(value) = prefs.edit().putBoolean(KEY_ADMIN_ON_LAN, value).apply()
 
-    /** Where the local network finds the admin port while [httpsEnabled] is on. */
+    /** The public hostname that leads to the admin port through the tunnel. Only used for display, like [tunnelHostname]. */
+    var adminHostname: String
+        get() = prefs.getString(KEY_ADMIN_HOSTNAME, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_ADMIN_HOSTNAME, value.trim()).apply()
+
+    /** Whether devices on the local network get the admin port over HTTPS, and only so. */
+    var adminHttps: Boolean
+        get() = adminHttpsIf(httpsEnabled)
+        set(value) = prefs.edit().putBoolean(KEY_ADMIN_HTTPS, value).apply()
+
+    /** What [adminHttps] is if [httpsEnabled] is [server]. It goes along with that until somebody chooses. */
+    fun adminHttpsIf(server: Boolean): Boolean = if (prefs.contains(KEY_ADMIN_HTTPS)) prefs.getBoolean(KEY_ADMIN_HTTPS, false) else server
+
+    /** Where the local network finds the admin port while [adminHttps] is on. */
     var adminHttpsPort: Int
         get() = prefs.getInt(KEY_ADMIN_HTTPS_PORT, DEFAULT_ADMIN_HTTPS_PORT)
         set(value) = prefs.edit().putInt(KEY_ADMIN_HTTPS_PORT, value).apply()
@@ -68,7 +81,7 @@ class Settings(context: Context) {
             http = port,
             https = httpsPort.takeIf { httpsEnabled },
             admin = adminPort.takeIf { adminEnabled },
-            adminHttps = adminHttpsPort.takeIf { adminEnabled && adminOnLan && httpsEnabled },
+            adminHttps = adminHttpsPort.takeIf { adminEnabled && adminOnLan && adminHttps },
         )
 
     /** Longest wait between webhook retries. Early retries are quicker (10s, 20s, 40s, ...). */
@@ -176,23 +189,38 @@ class Settings(context: Context) {
      * The HTTPS certificate and key, or null if none is saved (or it can't be read any more).
      * The certificate is public and stored as PEM; the private key is stored encrypted.
      */
-    fun tlsMaterial(): TlsMaterial? {
-        val cert = prefs.getString(KEY_TLS_CERT, null) ?: return null
-        val key = prefs.getString(KEY_TLS_KEY, null) ?: return null
+    fun tlsMaterial(): TlsMaterial? = readTls("")
+
+    fun saveTls(material: TlsMaterial, source: TlsSource) = writeTls("", material, source)
+
+    fun clearTls() = removeTls("")
+
+    /** Where the admin port's own certificate came from, or null if it uses that of the server. */
+    val adminTlsSource: TlsSource?
+        get() = TlsSource.entries.firstOrNull { it.name == prefs.getString(ADMIN_TLS + KEY_TLS_SOURCE, null) }
+
+    /** The certificate that the admin port uses. If its own can't be read any more, that's null, and not another one. */
+    fun adminTlsMaterial(): TlsMaterial? = if (adminTlsSource == null) tlsMaterial() else readTls(ADMIN_TLS)
+
+    fun saveAdminTls(material: TlsMaterial, source: TlsSource) = writeTls(ADMIN_TLS, material, source)
+
+    /** From now on, the admin port uses the certificate of the server. */
+    fun clearAdminTls() = removeTls(ADMIN_TLS)
+
+    private fun readTls(prefix: String): TlsMaterial? {
+        val cert = prefs.getString(prefix + KEY_TLS_CERT, null) ?: return null
+        val key = prefs.getString(prefix + KEY_TLS_KEY, null) ?: return null
         return runCatching { TlsMaterial.fromPem(cert + "\n" + SecretBox.decrypt(key)) }.getOrNull()
     }
 
-    fun saveTls(material: TlsMaterial, source: TlsSource) {
-        prefs.edit()
-            .putString(KEY_TLS_CERT, material.certificatePem())
-            .putString(KEY_TLS_KEY, SecretBox.encrypt(material.privateKeyPem()))
-            .putString(KEY_TLS_SOURCE, source.name)
-            .apply()
-    }
+    private fun writeTls(prefix: String, material: TlsMaterial, source: TlsSource) = prefs.edit()
+        .putString(prefix + KEY_TLS_CERT, material.certificatePem())
+        .putString(prefix + KEY_TLS_KEY, SecretBox.encrypt(material.privateKeyPem()))
+        .putString(prefix + KEY_TLS_SOURCE, source.name)
+        .apply()
 
-    fun clearTls() {
-        prefs.edit().remove(KEY_TLS_CERT).remove(KEY_TLS_KEY).remove(KEY_TLS_SOURCE).apply()
-    }
+    private fun removeTls(prefix: String) =
+        prefs.edit().remove(prefix + KEY_TLS_CERT).remove(prefix + KEY_TLS_KEY).remove(prefix + KEY_TLS_SOURCE).apply()
 
     companion object {
         const val DEFAULT_PORT = 8080
@@ -206,6 +234,11 @@ class Settings(context: Context) {
         private const val KEY_ADMIN_PORT = "admin_port"
         private const val KEY_ADMIN_ON_LAN = "admin_on_lan"
         private const val KEY_ADMIN_HTTPS_PORT = "admin_https_port"
+        private const val KEY_ADMIN_HTTPS = "admin_https"
+        private const val KEY_ADMIN_HOSTNAME = "admin_hostname"
+
+        /** Comes before the names of the certificate's settings, for the admin port's own one. */
+        private const val ADMIN_TLS = "admin_"
         private const val KEY_LISTEN_MODE = "listen_mode"
         private const val KEY_ALLOW_TAILSCALE = "allow_tailscale"
         private const val KEY_WEBHOOKS_PHONE_ONLY = "webhooks_phone_only"

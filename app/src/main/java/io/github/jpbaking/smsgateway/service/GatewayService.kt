@@ -172,9 +172,9 @@ class GatewayService : Service() {
     /** Opens, closes or reopens the admin port, as the settings want it. */
     private fun syncAdmin() {
         val settings = app.settings
-        val material = if (settings.adminEnabled && settings.adminOnLan && settings.httpsEnabled) settings.tlsMaterial() else null
+        val material = if (settings.adminEnabled && settings.adminOnLan && settings.adminHttps) settings.adminTlsMaterial() else null
         val plan = if (!settings.adminEnabled) null else AdminPlan(
-            settings.adminPort, settings.adminOnLan, settings.httpsEnabled, settings.adminHttpsPort, material?.certificatePem(),
+            settings.adminPort, settings.adminOnLan, settings.adminHttps, settings.adminHttpsPort, material?.certificatePem(),
         )
         if (plan == adminPlan && (plan == null || adminServer != null)) return
         stopAdmin()
@@ -186,7 +186,7 @@ class GatewayService : Service() {
             fun accept(remote: InetAddress?, local: InetAddress?) =
                 AccessPolicy(ListenMode.LAN, settings.allowTailscale, app.cellular::contains).allows(remote, local)
 
-            // HTTPS for the server means that nothing should cross the network in the clear, so that goes for the admin key too.
+            // With HTTPS on, the admin key never crosses the network in the clear.
             val plainOnLan = plan.onLan && !plan.https
             val starting = AdminServer(
                 api = app.adminApi,

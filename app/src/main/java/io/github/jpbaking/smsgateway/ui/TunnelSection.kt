@@ -163,6 +163,10 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
             if (settings.tunnelMode == TunnelMode.TOKEN) {
                 ValueRow("Token", if (hasToken) "Saved" else "Not set")
                 ValueRow("Public hostname", settings.tunnelHostname.ifBlank { "Not set" })
+                if (settings.adminEnabled) {
+                    ValueRow("Hostname of the admin page", settings.adminHostname.ifBlank { "Not set" })
+                    Muted("The same tunnel can lead to the admin page. How to set that up is under Connect > Admin page.")
+                }
             }
             if (settings.tunnelEnabled) {
                 Text(tunnelStatusText(state), style = MaterialTheme.typography.bodyLarge)
@@ -205,8 +209,8 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
             }
             if (mode == TunnelMode.TOKEN) {
                 Muted(
-                    "In Cloudflare Zero Trust, go to Networks > Tunnels, create a tunnel, and copy its token. " +
-                        "Add a public hostname with the service set to http://localhost:$port." +
+                    "At Cloudflare, go to Networking > Tunnels, create a tunnel, and copy its token. " +
+                        "Under Routes, add a published application with the service URL http://localhost:$port." +
                         if (settings.adminEnabled) " For the admin page, add another one, with http://localhost:${settings.adminPort}." else "",
                 )
                 OutlinedTextField(

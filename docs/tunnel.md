@@ -38,12 +38,12 @@ A free Cloudflare account and a domain on Cloudflare. The tunnel gets your own h
 
 ## Set up your own tunnel
 
-1. In the [Cloudflare dashboard](https://one.dash.cloudflare.com/), open **Zero Trust > Networks > Tunnels**
-   and create a tunnel of type **Cloudflared**.
-2. On the install step, copy the token. It's the long string after `--token` in any of the install
-   commands. You don't need to install anything.
-3. Add a **public hostname**, for example `sms.example.com`, with service type **HTTP** and URL
-   `localhost:8080` (use the port shown in the app).
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Networking → Tunnels**
+   and create a tunnel.
+2. On the install step, copy the token. It's the long string that starts with `eyJ` in the install
+   command. You don't need to install anything.
+3. Open the tunnel, and under **Routes** choose **Add route → Published application**. Enter a hostname, for
+   example `sms.example.com`, and the service URL `http://localhost:8080` (use the port shown in the app).
 4. In the app, open **Connect → Cloudflare Tunnel** and tap **Edit**. Turn on **Enable tunnel**, paste
    the token, optionally type the hostname so the app can show it, and tap **Save**. The app asks
    you to confirm before it makes the API public.
@@ -75,8 +75,8 @@ the place where a leaked key costs the most.
 
 ## The admin page
 
-The same tunnel can also lead to the [admin page](admin.md): add a second public hostname with the service
-`http://localhost:8088`. While the admin page is on, the tunnel stays connected when you stop the server, so that
+The same tunnel can also lead to the [admin page](admin.md): first protect a second hostname with Cloudflare Access, then
+add it to the tunnel with the service URL `http://localhost:8088`. While the admin page is on, the tunnel stays connected when you stop the server, so that
 you can start it again from anywhere. See [From anywhere](admin.md#from-anywhere).
 
 ## Protect with Cloudflare Access
@@ -86,11 +86,11 @@ requests without a valid API key). To stop unauthenticated traffic at Cloudflare
 ever reaches the phone, put the tunnel hostname behind a **Cloudflare Access** application with a
 service token:
 
-1. In the [Cloudflare dashboard](https://one.dash.cloudflare.com/), open **Zero Trust > Access >
-   Service Auth > Service Tokens** and create a service token. Save the **Client ID** and **Client
+1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), open **Zero Trust → Access controls →
+   Service credentials → Service Tokens** and create a service token. Save the **Client ID** and **Client
    secret** (the secret is shown once) and note the expiry date (one year by default) so you can
    rotate it before it expires. Service tokens do not use Zero Trust seats.
-2. Open **Zero Trust > Access > Applications** and add a **Self-hosted** application for your
+2. Open **Zero Trust → Access controls → Applications** and add a **Self-hosted** application for your
    tunnel hostname (for example `sms.example.com`).
 3. Add a policy with action **Service Auth** (not *Allow*, which expects a person to sign in) that
    includes the service token you created.

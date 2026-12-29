@@ -234,11 +234,11 @@ object GatewayBackupCodec {
     suspend fun restore(app: GatewayApp, archive: ParsedBackupArchive) = withContext(Dispatchers.IO) {
         val snapshot = decode(archive.dataJson)
         validate(snapshot.settings)
-        // The admin port belongs to this phone, so it stays as it is, like its keys. Backups know nothing about it.
+        // The admin port belongs to this phone, so it stays as it is, like its keys and its own certificate. Backups know nothing about it.
         app.settings.ports.copy(
             http = snapshot.settings.port,
             https = snapshot.settings.httpsPort.takeIf { snapshot.settings.httpsEnabled },
-            adminHttps = app.settings.run { adminHttpsPort.takeIf { adminEnabled && adminOnLan && snapshot.settings.httpsEnabled } },
+            adminHttps = app.settings.run { adminHttpsPort.takeIf { adminEnabled && adminOnLan && adminHttpsIf(snapshot.settings.httpsEnabled) } },
         ).problem()?.let { throw BackupException("The backup doesn't fit to the admin page of this phone. $it") }
 
         val restoredTls = if (!snapshot.settings.tlsCertPem.isNullOrBlank() &&

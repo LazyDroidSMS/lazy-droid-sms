@@ -11,6 +11,8 @@ to get a certificate. Then tap **Edit** on the **Server** card, turn on **Serve 
 | **Paste certificate and key** | You have PEM files, for example from Let's Encrypt or your own CA. |
 | **PKCS#12 file** | You have a `.p12` / `.pfx` bundle and its password. |
 
+The [admin page](admin.md#https) has a switch of its own for HTTPS. It can use this certificate, or another one.
+
 If the server is running when you save a change (or replace the certificate), the app asks before it
 restarts the server to apply it.
 
