@@ -88,7 +88,9 @@
         <activity
             android:name=".defaultsms.MessagingActivity"
             android:exported="true"
+            android:icon="@mipmap/ic_launcher_messages"
             android:label="@string/messages_name"
+            android:roundIcon="@mipmap/ic_launcher_messages"
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.messages"
             android:theme="@style/Theme.SmsGateway.Messages"
@@ -109,7 +111,9 @@
             android:name=".defaultsms.MessagesLauncher"
             android:enabled="false"
             android:exported="true"
+            android:icon="@mipmap/ic_launcher_messages"
             android:label="@string/messages_name"
+            android:roundIcon="@mipmap/ic_launcher_messages"
             android:targetActivity=".defaultsms.MessagingActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -91,7 +91,7 @@ function editToken() {
 
 function streamCard() {
   return card('Event stream', 'live',
-    setting('live', 'Serve the event stream', 'eventStream', 'Apps such as Gateway SMS get new texts and updates at once, over a connection that stays open.'),
+    setting('live', 'Serve the event stream', 'eventStream', 'Apps such as LDS Companion get new texts and updates at once, over a connection that stays open.'),
     more.settings.eventStream && muted(`${many(status.listeners, 'app')} listening right now.`));
 }
 

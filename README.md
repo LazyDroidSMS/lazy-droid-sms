@@ -1,15 +1,18 @@
 <p align="center">
-  <img src="docs/images/icon.png" alt="SMS Gateway icon" width="160">
+  <img src="brand/lazydroidsms-logo.svg" alt="" width="120">
 </p>
 
-<h1 align="center">SMS Gateway for Android</h1>
+<h1 align="center">LazyDroidSMS</h1>
 
 **Turn a spare Android phone into an SMS gateway.** Send and receive text messages from your own apps
 over a simple HTTP API, get webhooks for incoming SMS and delivery reports, and choose which SIM
 sends each message. Everything runs on the phone: no cloud service, no subscription.
 
-[![CI](https://github.com/jpbaking/sms-gateway-android/actions/workflows/ci.yml/badge.svg)](https://github.com/jpbaking/sms-gateway-android/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/jpbaking/sms-gateway-android?include_prereleases)](https://github.com/jpbaking/sms-gateway-android/releases)
+Until version 1.4.0 it was called **SMS Gateway for Android**, and its companion app **Gateway SMS**. Update as usual: they
+are the same apps, and keep their settings and data.
+
+[![CI](https://github.com/LazyDroidSMS/lazy-droid-sms/actions/workflows/ci.yml/badge.svg)](https://github.com/LazyDroidSMS/lazy-droid-sms/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/LazyDroidSMS/lazy-droid-sms?include_prereleases)](https://github.com/LazyDroidSMS/lazy-droid-sms/releases)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
 [![License](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
@@ -48,7 +51,7 @@ looks like this:
 ```mermaid
 sequenceDiagram
     participant A as Your app
-    participant G as SMS Gateway
+    participant G as LazyDroidSMS
     participant R as Recipient
     A->>G: POST /api/v1/messages {to, body, simSlot}
     G-->>A: 202 Accepted {id, status: queued}
@@ -60,21 +63,21 @@ sequenceDiagram
 
 ## Download
 
-Every [release](https://github.com/jpbaking/sms-gateway-android/releases) has two APKs:
+Every [release](https://github.com/LazyDroidSMS/lazy-droid-sms/releases) has two APKs:
 
 | File | Install it on | What it is |
 | --- | --- | --- |
-| `sms-gateway-<version>.apk` | The phone with the SIM cards | **SMS Gateway**, the gateway itself |
-| `gateway-sms-companion-<version>.apk` | Another phone (optional) | **Gateway SMS**, a messaging app for the gateway's texts. See [Companion app](docs/companion.md) |
+| `lazy-droid-sms-<version>.apk` | The phone with the SIM cards | **LazyDroidSMS**, the gateway itself |
+| `lds-companion-<version>.apk` | Another phone (optional) | **LDS Companion**, a messaging app for the gateway's texts. See [Companion app](docs/companion.md) |
 
-To check a download, compare the output of `sha256sum sms-gateway-*.apk` (macOS:
-`shasum -a 256 sms-gateway-*.apk`) with the release's `SHA256SUMS.txt`. Updates install over the
+To check a download, compare the output of `sha256sum lazy-droid-sms-*.apk` (macOS:
+`shasum -a 256 lazy-droid-sms-*.apk`) with the release's `SHA256SUMS.txt`. Updates install over the
 previous version and keep your settings and data. From v1.2.0, both apps can also
 [update themselves](docs/settings.md#updates).
 
 ## Quick start
 
-1. Install `sms-gateway-<version>.apk` on the phone. If Play Protect complains, see
+1. Install `lazy-droid-sms-<version>.apk` on the phone. If Play Protect complains, see
    [Troubleshooting](docs/troubleshooting.md#the-install-is-blocked).
 2. Open the app, **Grant permissions**, tap **Allow running in background**, then **Start**.
 3. In **Connect → API keys**, tap **New key** and copy the key.
@@ -91,7 +94,7 @@ Full walkthrough: **[Getting started](docs/getting-started.md)**.
 ## Documentation
 
 The **[user guide](docs/README.md)** covers everything, and is also on the website at
-**[sms-gateway-android.lazyway.io](https://sms-gateway-android.lazyway.io)**. The app's **?**
+**[lazydroidsms.lazyway.io](https://lazydroidsms.lazyway.io)**. The app's **?**
 buttons open it at the right page.
 
 - [Getting started](docs/getting-started.md): install, set up, send your first SMS

@@ -7,7 +7,7 @@ import android.net.Uri
 import android.widget.Toast
 import io.github.jpbaking.smsgateway.BuildConfig
 
-internal const val REPO_URL = "https://github.com/jpbaking/sms-gateway-android"
+internal const val REPO_URL = "https://github.com/LazyDroidSMS/lazy-droid-sms"
 
 /**
  * A page of the user guide in `docs/`, e.g. `"tunnel.md"` or `"security.md#api-keys"`, on GitHub.

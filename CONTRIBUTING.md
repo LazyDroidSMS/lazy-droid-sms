@@ -2,10 +2,10 @@
 
 Thanks for helping out! Bug reports, fixes and ideas are all welcome.
 
-- **Bugs and ideas:** open an [issue](https://github.com/jpbaking/sms-gateway-android/issues). For bugs,
+- **Bugs and ideas:** open an [issue](https://github.com/LazyDroidSMS/lazy-droid-sms/issues). For bugs,
   include the phone model, Android version, app version (shown at the bottom of the app), and what
   you sent and got back.
-- **Security problems:** please use a [private advisory](https://github.com/jpbaking/sms-gateway-android/security/advisories/new),
+- **Security problems:** please use a [private advisory](https://github.com/LazyDroidSMS/lazy-droid-sms/security/advisories/new),
   not a public issue.
 
 ## Development setup
@@ -13,8 +13,8 @@ Thanks for helping out! Bug reports, fixes and ideas are all welcome.
 You need **JDK 25** and the **Android SDK**. Android Studio installs the SDK and can download the JDK.
 
 ```sh
-git clone https://github.com/jpbaking/sms-gateway-android
-cd sms-gateway-android
+git clone https://github.com/LazyDroidSMS/lazy-droid-sms
+cd lazy-droid-sms
 ./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest    # unit tests
 ```
@@ -136,7 +136,7 @@ cloud relay, can sit next to `GatewayServer` without changing it.
 - **Diagrams** are Mermaid blocks in the Markdown, which GitHub renders. The graphics in
   `docs/images/` are hand-written SVG in the apps' colours: edit them as text, and keep the `<title>`
   and `<desc>` up to date for screen readers.
-- **The website** at <https://sms-gateway-android.lazyway.io> is built from `site/` (the landing
+- **The website** at <https://lazydroidsms.lazyway.io> is built from `site/` (the landing
   page, styles and build script) and `docs/` (the user guide, rendered as is). The guide's page
   order comes from the table in `docs/README.md`, and a new page must be listed there or the build
   fails. Preview it with `cd site && npm install && npm run serve`, then open
@@ -156,8 +156,8 @@ cloud relay, can sit next to `GatewayServer` without changing it.
 ## Releases (maintainers)
 
 Pushing a version tag builds two signed APKs and publishes them on the
-[Releases page](https://github.com/jpbaking/sms-gateway-android/releases): the gateway
-(`sms-gateway-<tag>.apk`) and the companion app (`gateway-sms-companion-<tag>.apk`), with a
+[Releases page](https://github.com/LazyDroidSMS/lazy-droid-sms/releases): the gateway
+(`lazy-droid-sms-<tag>.apk`) and the companion app (`lds-companion-<tag>.apk`), with a
 `SHA256SUMS.txt` for both.
 
 | Tag | Published as |
@@ -191,7 +191,7 @@ Add these repository secrets, either in Settings → Secrets and variables → A
 [`gh`](https://cli.github.com/). Run this from the folder that contains `release.jks`:
 
 ```sh
-REPO=jpbaking/sms-gateway-android
+REPO=LazyDroidSMS/lazy-droid-sms
 
 # macOS
 base64 -i release.jks | gh secret set SIGNING_KEYSTORE_BASE64 -R $REPO

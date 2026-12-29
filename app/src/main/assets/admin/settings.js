@@ -50,7 +50,7 @@ function backupCard() {
 
 function updateCard() {
   const { update, version } = status;
-  return card(`SMS Gateway ${version}`, 'update',
+  return card(`LazyDroidSMS ${version}`, 'update',
     update.problem && wrong(update.problem),
     update.activity === 'checking' ? working('Looking for a new version')
       : update.available ? el('p', {}, `${update.available} is available. `, update.notesUrl && el('a', { href: update.notesUrl, target: '_blank', rel: 'noopener noreferrer' }, "What's new"))

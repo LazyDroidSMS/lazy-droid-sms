@@ -11,7 +11,7 @@ It is **off by default**. While it's off, `GET /api/v1/events` isn't served at a
 ```mermaid
 sequenceDiagram
     participant C as Client app
-    participant G as SMS Gateway
+    participant G as LazyDroidSMS
     C->>G: GET /api/v1/events (X-API-Key)
     G-->>C: 200 text/event-stream
     G-->>C: id: 41, event: sms:received

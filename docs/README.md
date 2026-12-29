@@ -1,6 +1,6 @@
-# SMS Gateway user guide
+# LazyDroidSMS user guide
 
-SMS Gateway turns an Android phone into an SMS gateway for your own apps. Start with **Getting
+LazyDroidSMS turns an Android phone into an SMS gateway for your own apps. Start with **Getting
 started**, then read the other pages as you need them. In the app, the **?** at the top of each
 screen opens the page about that screen.
 
@@ -65,7 +65,7 @@ Whichever you pick, every request still needs an [API key](security.md#api-keys)
 ## Getting help
 
 - Check [Troubleshooting](troubleshooting.md) first.
-- Found a bug, or have an idea? Open an [issue](https://github.com/jpbaking/sms-gateway-android/issues),
+- Found a bug, or have an idea? Open an [issue](https://github.com/LazyDroidSMS/lazy-droid-sms/issues),
   with your phone model, Android version and the app version (**Settings → About & help**).
-- Security problems: please use a [private advisory](https://github.com/jpbaking/sms-gateway-android/security/advisories/new)
+- Security problems: please use a [private advisory](https://github.com/LazyDroidSMS/lazy-droid-sms/security/advisories/new)
   instead.

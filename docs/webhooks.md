@@ -9,7 +9,7 @@ Can't receive calls, for example in an app on another phone? The optional
 ```mermaid
 sequenceDiagram
     participant N as Mobile network
-    participant P as Phone (SMS Gateway)
+    participant P as Phone (LazyDroidSMS)
     participant S as Your server
     N->>P: Incoming SMS
     P->>P: Save to database

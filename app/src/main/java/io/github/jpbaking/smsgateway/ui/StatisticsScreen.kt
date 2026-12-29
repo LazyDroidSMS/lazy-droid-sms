@@ -319,7 +319,7 @@ private fun SimRow(number: String, name: String, detail: String, stats: TextStat
     }
 }
 
-/** What SMS Gateway itself needs at the moment. [cpuPercent] is null until there are two readings to compare. */
+/** What LazyDroidSMS itself needs at the moment. [cpuPercent] is null until there are two readings to compare. */
 private class UsageNow(val cpuPercent: Double?, val reading: UsageReading, val disk: DiskUsage?, val phone: PhoneCapacity)
 
 /** Measured again every few seconds, only while it's on the screen. */
@@ -393,7 +393,7 @@ private fun UsageCard(usage: UsageNow, cores: Int) = Section("What the app needs
         )
         Shares(disk.total, phone.disk, phone.freeDisk)
     }
-    Legend(MaterialTheme.colorScheme.primary to "SMS Gateway", palette.rest to "Everything else", palette.track to "Free")
+    Legend(MaterialTheme.colorScheme.primary to "LazyDroidSMS", palette.rest to "Everything else", palette.track to "Free")
 }
 
 @Composable

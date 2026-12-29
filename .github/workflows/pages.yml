@@ -1,13 +1,13 @@
 name: Website
 
-# Builds https://sms-gateway-android.lazyway.io from site/ (the landing page) and docs/ (the user
+# Builds https://lazydroidsms.lazyway.io from site/ (the landing page) and docs/ (the user
 # guide), and publishes it to GitHub Pages. Pull requests only build it, to catch breakage early.
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "site/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "site/**", "brand/**", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["docs/**", "site/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "site/**", "brand/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

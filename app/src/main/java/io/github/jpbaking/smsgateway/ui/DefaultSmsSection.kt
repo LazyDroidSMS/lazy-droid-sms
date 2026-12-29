@@ -65,10 +65,10 @@ internal fun DefaultSmsSection() {
         ValueRow("Status", if (active) "On" else "Off")
         if (active) {
             Text(
-                "Texts on this phone are read and written in Gateway Messages, which has its own icon. " +
+                "Texts on this phone are read and written in LDS Messages, which has its own icon. " +
                     "One-time codes arrive right away. The gateway works as before.",
             )
-            Button(onClick = { context.startActivity(Intent(context, MessagingActivity::class.java)) }) { Text("Open Gateway Messages") }
+            Button(onClick = { context.startActivity(Intent(context, MessagingActivity::class.java)) }) { Text("Open LDS Messages") }
             Text("To turn it off, pick another SMS app in Android's settings. Your texts stay on the phone.")
             OutlinedButton(onClick = { context.startActivity(DefaultSms.systemSettingsIntent()) }) { Text("Change SMS app") }
         } else {
@@ -76,7 +76,7 @@ internal fun DefaultSmsSection() {
                 "Android 17 holds back some one-time codes for 3 hours, except for the phone's default SMS app. " +
                     "Turn this on to get them right away. Android 16 and older don't need it.",
             )
-            Text("Meant for a spare phone: SMS Gateway then replaces the messaging app you use now.")
+            Text("Meant for a spare phone: LazyDroidSMS then replaces the messaging app you use now.")
             Button(onClick = { explain = true }) { Text("Turn on") }
         }
     }
@@ -84,7 +84,7 @@ internal fun DefaultSmsSection() {
     if (explain) {
         ConfirmDialog(
             title = "Replace your messaging app?",
-            text = "\u2022 Texts then arrive in Gateway Messages. Your current app stops receiving them.\n" +
+            text = "\u2022 Texts then arrive in LDS Messages. Your current app stops receiving them.\n" +
                 "\u2022 RCS chats don't work here. Turn RCS off in your current app first, or people who use it " +
                 "may keep sending chats that never arrive.\n" +
                 "\u2022 You can receive pictures and group messages, but not send them.\n\n" +
@@ -107,11 +107,11 @@ internal fun DefaultSmsSection() {
 @Composable
 internal fun OpenMessagesCard() {
     val context = LocalContext.current
-    Section("Gateway Messages", Symbol.MESSAGES) {
+    Section("LDS Messages", Symbol.MESSAGES) {
         Text("Read and write texts as conversations. The list below is the gateway's own log.")
         Button(
             onClick = { context.startActivity(Intent(context, MessagingActivity::class.java)) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Open Gateway Messages") }
+        ) { Text("Open LDS Messages") }
     }
 }

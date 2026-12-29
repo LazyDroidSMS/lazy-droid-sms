@@ -3,7 +3,7 @@
 // Works with the API in docs/admin-api.md. Text from outside only ever becomes text: el() sets no HTML.
 
 const $ = (id) => document.getElementById(id);
-const GUIDE = 'https://github.com/jpbaking/sms-gateway-android/blob/main/docs/';
+const GUIDE = 'https://github.com/LazyDroidSMS/lazy-droid-sms/blob/main/docs/';
 const STORE = 'sga-key';
 let key = null;
 let status = null;
@@ -256,7 +256,7 @@ function drawHead() {
       : state === 'failed' ? "The server couldn't start" : 'The server is stopped'],
     statistics: ['Statistics', statsHeadline()],
     connect: ['Connect', `${many(status.apiKeys, 'API key')}, ${many(status.webhooks, 'webhook')}`],
-    settings: ['Settings', `SMS Gateway ${status.version}`],
+    settings: ['Settings', `LazyDroidSMS ${status.version}`],
   }[place.page];
   const now = JSON.stringify([place.page, title, detail, grey, silent, state]);
   if (drawHead.shown === now && $('head').hasChildNodes()) return;
@@ -264,7 +264,7 @@ function drawHead() {
   const focused = document.activeElement?.dataset?.focus;
   $('head').className = grey ? 'asleep' : '';
   // The phone's name first: somebody may have several of these pages open.
-  document.title = `${status.phone.model} \u2013 ${place.page === 'status' ? 'SMS Gateway' : title}`;
+  document.title = `${status.phone.model} \u2013 ${place.page === 'status' ? 'LazyDroidSMS' : title}`;
   const buttons = place.page === 'status' && !silent && (state === 'running'
     ? button('Stop', 'stop', stopServer, { focus: 'power' })
     : button('Start', 'start', startServer, { kind: 'primary', focus: 'power' }));
@@ -296,16 +296,16 @@ function notices() {
       el('a', { href: GUIDE + 'admin.md#protect-it-with-cloudflare-access', target: '_blank', rel: 'noopener noreferrer' }, 'Show me how')));
   }
   if (update.available && update.activity === 'idle') {
-    list.push(el('div', { class: 'notice' }, symbol('update'), el('p', { class: 'grow' }, `${update.available} of SMS Gateway is available.`, !update.alone && ' Somebody has to install it on the phone.'),
+    list.push(el('div', { class: 'notice' }, symbol('update'), el('p', { class: 'grow' }, `${update.available} of LazyDroidSMS is available.`, !update.alone && ' Somebody has to install it on the phone.'),
       update.alone && button('Update', null, installUpdate, { kind: 'primary', focus: 'update-install' })));
   } else if (update.activity === 'downloading' || update.activity === 'installing') {
-    list.push(el('div', { class: 'card' }, working(`Updating SMS Gateway: ${update.activity}. The phone is away for a few seconds.`, update.percent)));
+    list.push(el('div', { class: 'card' }, working(`Updating LazyDroidSMS: ${update.activity}. The phone is away for a few seconds.`, update.percent)));
   }
   return list;
 }
 
 function installUpdate() {
-  ask('Update SMS Gateway?', 'The phone makes a backup, downloads the new version and installs it. The server and this page are away for a few seconds.', 'Update',
+  ask('Update LazyDroidSMS?', 'The phone makes a backup, downloads the new version and installs it. The server and this page are away for a few seconds.', 'Update',
     () => send('POST', 'update/install'));
 }
 

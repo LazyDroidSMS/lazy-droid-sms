@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SMS Gateway for Android · Send and receive SMS over HTTP</title>
+  <title>LazyDroidSMS · Send and receive SMS over HTTP</title>
   <meta name="description" content="Turn a spare Android phone into an SMS gateway. Send and receive texts from your own apps over a simple HTTP API, with signed webhooks, delivery tracking and dual-SIM support. No cloud, no subscription.">
   <meta name="theme-color" content="#010C27">
   <script>try{var t=localStorage.getItem("sgw-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
-  <link rel="canonical" href="https://sms-gateway-android.lazyway.io/">
-  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="canonical" href="https://lazydroidsms.lazyway.io/">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="SMS Gateway for Android">
-  <meta property="og:title" content="SMS Gateway for Android">
+  <meta property="og:site_name" content="LazyDroidSMS">
+  <meta property="og:title" content="LazyDroidSMS">
   <meta property="og:description" content="Turn a spare Android phone into an SMS gateway: an HTTP API, signed webhooks and dual-SIM, all running on the phone.">
-  <meta property="og:url" content="https://sms-gateway-android.lazyway.io/">
-  <meta property="og:image" content="https://sms-gateway-android.lazyway.io/assets/icon.png">
+  <meta property="og:url" content="https://lazydroidsms.lazyway.io/">
+  <meta property="og:image" content="https://lazydroidsms.lazyway.io/assets/social.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -33,7 +33,7 @@
           webhooks for incoming SMS and delivery reports, and pick which SIM sends each message.
           Everything runs on the phone: no cloud service, no subscription.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/jpbaking/sms-gateway-android/releases/latest">
+          <a class="btn btn-primary" href="https://github.com/LazyDroidSMS/lazy-droid-sms/releases/latest">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
             Download the APK
           </a>
@@ -47,7 +47,7 @@
       </div>
       <div class="hero-visual">
         <div class="hero-icon">
-          <img src="assets/icon.png" alt="The SMS Gateway app icon: a glowing neon green speech bubble reading SMS, surrounded by small robots in deep space." width="512" height="512">
+          <img src="assets/logo.svg" alt="The logo of LazyDroidSMS: a speech bubble with two eyes and an antenna, white on green." width="512" height="512">
         </div>
       </div>
     </div>
@@ -177,7 +177,7 @@
     <ol class="steps">
       <li>
         <h3>Install the APK</h3>
-        <p>Download <code>sms-gateway-&lt;version&gt;.apk</code> from the <a href="https://github.com/jpbaking/sms-gateway-android/releases/latest">latest release</a> and open it on the phone. If Play Protect complains, <a href="docs/troubleshooting.html#the-install-is-blocked">here's what to do</a>.</p>
+        <p>Download <code>lazy-droid-sms-&lt;version&gt;.apk</code> from the <a href="https://github.com/LazyDroidSMS/lazy-droid-sms/releases/latest">latest release</a> and open it on the phone. If Play Protect complains, <a href="docs/troubleshooting.html#the-install-is-blocked">here's what to do</a>.</p>
       </li>
       <li>
         <h3>Set it up</h3>
@@ -199,26 +199,26 @@
     <div class="section-head">
       <p class="eyebrow">Download</p>
       <h2>Two apps, one release.</h2>
-      <p>Every <a href="https://github.com/jpbaking/sms-gateway-android/releases">release</a> has
+      <p>Every <a href="https://github.com/LazyDroidSMS/lazy-droid-sms/releases">release</a> has
         both APKs. Updates install over the previous version and keep your settings and data.</p>
     </div>
     <div class="downloads">
-      <a class="download-card download-gateway" href="https://github.com/jpbaking/sms-gateway-android/releases/latest">
+      <a class="download-card download-gateway" href="https://github.com/LazyDroidSMS/lazy-droid-sms/releases/latest">
         <span class="download-kicker">For the phone with the SIM cards</span>
-        <span class="download-name">SMS Gateway</span>
+        <span class="download-name">LazyDroidSMS</span>
         <span class="download-text">The gateway itself: the HTTP API, webhooks, and the message database.</span>
-        <code>sms-gateway-&lt;version&gt;.apk</code>
+        <code>lazy-droid-sms-&lt;version&gt;.apk</code>
       </a>
-      <a class="download-card download-companion" href="https://github.com/jpbaking/sms-gateway-android/releases/latest">
+      <a class="download-card download-companion" href="https://github.com/LazyDroidSMS/lazy-droid-sms/releases/latest">
         <span class="download-kicker">Optional, for another phone</span>
-        <span class="download-name">Gateway SMS</span>
+        <span class="download-name">LDS Companion</span>
         <span class="download-text">A messaging app that shows the gateway's texts as chats and replies through it.</span>
-        <code>gateway-sms-companion-&lt;version&gt;.apk</code>
+        <code>lds-companion-&lt;version&gt;.apk</code>
       </a>
     </div>
     <p class="fine-print">Distributed as APKs rather than on the Play Store, because Google limits SMS
       permissions on Play to default SMS apps. To check a download, compare
-      <code>sha256sum sms-gateway-*.apk</code> with the release's <code>SHA256SUMS.txt</code>.</p>
+      <code>sha256sum lazy-droid-sms-*.apk</code> with the release's <code>SHA256SUMS.txt</code>.</p>
   </section>
 
   <section class="section" id="docs">

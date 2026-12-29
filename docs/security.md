@@ -186,5 +186,5 @@ Every webhook is signed. Verify it on your server so nobody else can fake incomi
 
 ## Reporting a vulnerability
 
-Please open a [private security advisory](https://github.com/jpbaking/sms-gateway-android/security/advisories/new)
+Please open a [private security advisory](https://github.com/LazyDroidSMS/lazy-droid-sms/security/advisories/new)
 rather than a public issue.

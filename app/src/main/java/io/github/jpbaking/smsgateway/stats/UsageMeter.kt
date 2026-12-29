@@ -37,7 +37,7 @@ data class DiskUsage(val app: Long, val data: Long, val database: Long) {
 /** What the whole phone has, to compare with. */
 data class PhoneCapacity(val memory: Long, val freeMemory: Long, val disk: Long, val freeDisk: Long)
 
-/** Measures what SMS Gateway itself needs, with the cloudflared it runs. */
+/** Measures what LazyDroidSMS itself needs, with the cloudflared it runs. */
 class UsageMeter(private val context: Context) {
     val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
     private val cloudflared = File(context.applicationInfo.nativeLibraryDir, "libcloudflared.so").path
