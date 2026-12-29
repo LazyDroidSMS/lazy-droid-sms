@@ -4,6 +4,8 @@
 conversations, like a normal SMS app, and sends and replies through the gateway. It has
 [a repository of its own](https://github.com/LazyDroidSMS/lds-companion), and installs next to the gateway app as its own app.
 
+It can be connected to [several gateway phones](#several-phones), and can also [manage them](#manage-a-phone) if you want.
+
 It only ever shows the gateway's messages. It doesn't read, send or mix in the SMS of the phone it
 runs on.
 
@@ -39,7 +41,9 @@ flowchart LR
   service: nothing is connected while the app is closed, and when it's opened again the stream
   replays what was missed (`Last-Event-ID`), or the app reloads. If the gateway's event stream is
   off, the app refreshes every 15 seconds while it's open instead.
-
+- **Several phones**, each with its own conversations. See [Several phones](#several-phones).
+- **Managing**: status, statistics, API keys, webhooks and settings of the gateway. It's off until you set it up. See
+  [Manage a phone](#manage-a-phone).
 - **A header that says how things are**: cyan while it's connected to the gateway, and grey while it
   isn't. **Settings → Look** switches between dark, light, and like the phone.
 
@@ -65,7 +69,7 @@ flowchart LR
 | `https://192.168.1.50:8443` | Same Wi-Fi, gateway [serving HTTPS](https.md) |
 | `https://sms.example.com` | Through the [Cloudflare Tunnel](tunnel.md), from anywhere |
 
-To change any of this later, open **Settings** and tap the gateway's address.
+To change any of this later, open **Settings**, tap the phone, and then **Name and connection**.
 
 Typing just `192.168.1.50:8080` or `sms.example.com` works too: an IP address gets `http://`,
 a host name gets `https://`.
@@ -77,6 +81,46 @@ unencrypted, so anyone on the same Wi-Fi could read them. Use it on a network yo
 The gateway's default **Local network** mode only accepts connections from the same network. To use
 the app from elsewhere, connect through the [Cloudflare Tunnel](tunnel.md) or a VPN. See
 [Who can connect](security.md#who-can-connect).
+
+## Several phones
+
+To add one, open **Settings → Connect to another phone**. It needs its own address and API key. Give each phone a name, such as
+`Office`, so that you can tell them apart. Without one, the app shows the address.
+
+- With more than one phone, there is a switch above the conversations. Each phone has its own, and what you've read is kept
+  apart too. The number next to a name says how many conversations have something new.
+- While the app is open, it stays connected to all of them. So a new text on another phone shows up right away.
+- **A text goes out from the phone that its conversation belongs to.** The conversation says which one that is.
+- To remove a phone from the app, tap it under **Settings**, then **Forget this phone**. Its messages stay on the gateway. Its API key
+  still works until you revoke it there.
+
+## Manage a phone
+
+The app can also do what the [admin page](admin.md) in the browser does: show how the gateway is doing and its statistics, start and
+stop the server, create and revoke API keys, add webhooks, change most settings and the tunnel, make a backup, and install an update.
+The gateway phone needs version 1.5.0 or newer.
+
+This is a second connection, with an address and a key of its own. Without it, the app only handles messages.
+
+1. On the gateway phone, turn on **Connect → Admin page**, and **Local network** there to reach it from the same network. Tap **New
+   admin key**, and name it after the phone that will use it.
+2. In the companion app, open **Settings**, tap the phone, and then **Set it up**.
+3. Enter the address of the admin page and the admin key, and tap **Save**. The port isn't that of the messages: it's 8088, or 8444
+   with HTTPS, unless you changed it.
+4. If the admin page has [HTTPS](https.md) with a self-signed certificate, the app shows its fingerprint. Compare it with the one in the
+   gateway app under **Connect → Admin page → Certificate**, and tap **Trust** only if they match.
+
+To manage the phone from anywhere, give the admin page a hostname of its own on the [tunnel](admin.md#from-anywhere), and
+protect it with Cloudflare Access. The app signs in there with a service token: tap **Show** next to **Cloudflare Access** to enter it.
+
+> **An admin key is worth as much as your whole inbox**, because it can create API keys that read every text. The app stores it
+> encrypted, and leaves it out of its backups. If you lose the phone with the app, revoke its admin key on the gateway phone.
+
+- Every question before a change names the phone, so that you don't stop the wrong one.
+- If you regenerate the API key that the app itself uses, it takes over the new one. If you revoke it, the conversations of that phone
+  stop until you enter another.
+- What the [admin page can't do](admin.md#what-it-cant-do), the app can't do either, for example set up HTTPS or create admin keys.
+- **Stop managing it here** makes the app forget the admin key, and keeps the conversations.
 
 ## How it stays up to date
 
@@ -128,8 +172,8 @@ gets a new certificate, Save shows the new fingerprint to compare again.
 - The API key and any Cloudflare Access service-token credentials are stored encrypted with the
   Android Keystore, and are left out of Android's own backups and of the copy it makes when you move
   to a new phone. Enter them again there, or restore a backup made in the app.
-- **Settings → Backup & restore** saves the gateway address, the API key, any Cloudflare Access
-  credentials and what you've read to a `.zip` file. It isn't encrypted, so keep it somewhere only
+- **Settings → Backup & restore** saves the addresses of all phones, their API keys, any Cloudflare Access
+  credentials and what you've read to a `.zip` file. Admin keys aren't in it. It isn't encrypted, so keep it somewhere only
   you can read. See [Security → Backups](security.md#backups).
 - **Settings → Updates** works as in the gateway app. See [Updates](settings.md#updates).
 - The app never follows a redirect. If the address you entered answers with one, the app says so
@@ -144,10 +188,13 @@ gets a new certificate, Save shows the new fingerprint to compare again.
 | What you see | What to do |
 | --- | --- |
 | "Can't reach the gateway" | Check that the gateway's server is running and that this phone can reach it: on the same Wi-Fi, over a VPN, or through the [tunnel](tunnel.md). Over mobile data, only the tunnel works by default. See [I can't reach the server](troubleshooting.md#i-cant-reach-the-server) |
-| "The gateway didn't accept the API key" | The key was revoked, regenerated or switched off on the gateway. Create a new one there, and enter it under **Settings → Gateway** |
-| "The gateway's certificate isn't trusted" | The gateway has a new certificate, or one this phone was never told to trust. Tap **Save** under **Settings → Gateway**, compare the fingerprint it shows with the one in the gateway app, and tap **Trust** if they match |
+| "The gateway didn't accept the API key" | The key was revoked, regenerated or switched off on the gateway. Create a new one there, and enter it under **Settings**, the phone, **Name and connection** |
+| "The gateway's certificate isn't trusted" | The gateway has a new certificate, or one this phone was never told to trust. Tap **Save** under **Settings**, the phone, **Name and connection**, compare the fingerprint it shows with the one in the gateway app, and tap **Trust** if they match |
 | "The address answered with a redirect" | The URL doesn't point at the gateway itself, for example a login page or a different port. Enter the address the gateway shows on its **Status** tab |
-| "Cloudflare Access refused the request" | The gateway URL is behind Cloudflare Access and the service token is missing, wrong, expired, or not matched by a **Service Auth** policy. Under **Settings → Gateway**, tap **Show** next to **Cloudflare Access**, and check the **Client ID** and **Client secret** |
+| "Cloudflare Access refused the request" | The gateway URL is behind Cloudflare Access and the service token is missing, wrong, expired, or not matched by a **Service Auth** policy. Under **Settings**, tap the phone and its connection, then **Show** next to **Cloudflare Access**, and check the **Client ID** and **Client secret** |
 | "No live updates, so this refreshes every 15 seconds" | Turn on **Connect → Event stream** on the gateway, and give this phone's key the **Follow the event stream** permission |
+| "The admin page isn't at this address" | The admin page has its own port, usually 8088, and has to be on under **Connect → Admin page** on the gateway phone. The address and port of the messages don't work for it |
+| "The phone doesn't answer" while managing it | Check that **Local network** is on under **Connect → Admin page** on the gateway phone, and that this phone is on the same network. With HTTPS on, the local network can only use the HTTPS port |
+| "This key isn't accepted there" | An admin key starts with `sga-`. API keys, which start with `sgw_`, only work for messages |
 | A `403` error when sending or loading | The key lacks a permission. On the gateway, open it under **Connect → API keys** and switch on **Send messages** and **Read all messages** |
 | Numbers instead of names | Allow the contacts permission. The card at the top of the list offers it again |

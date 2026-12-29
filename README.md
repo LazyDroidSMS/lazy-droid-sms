@@ -21,7 +21,7 @@ are the same apps, and keep their settings and data.
 - 📤 **Send SMS** with one HTTP call. Long messages are split and joined automatically
 - 📥 **Receive SMS** as webhooks, signed with HMAC-SHA256 and retried for up to 3 days while your server is down
 - 📡 **Optional live event stream** (Server-Sent Events) with replay after a dropped connection, for client apps
-- 💬 **Companion app** for another phone: the gateway's texts as conversations, with contact names and replies on the right SIM. See [Companion app](docs/companion.md)
+- 💬 **Companion app** for another phone: the texts of one or more gateways as conversations, with contact names and replies on the right SIM. It can manage them too. See [Companion app](docs/companion.md)
 - 📱 **Optional default SMS app mode**: gets the one-time codes that Android 17 holds back from other apps, with a messaging app for the phone itself. See [Default SMS app](docs/default-sms-app.md)
 - 📶 **Dual-SIM and multi-SIM**: pick the SIM per message, and see which SIM received each one
 - ✅ **Delivery tracking**: `queued` → `sent` → `delivered` (or `failed`, with the reason)
@@ -133,8 +133,6 @@ buttons open it at the right page.
   reachable directly
 - [Sending pictures and group messages, and targeting Android 17](docs/roadmap/default-sms-app.md): what's
   left of the default SMS app mode
-- [Several phones in LDS Companion](docs/roadmap/admin-access.md): manage more than one gateway
-  phone from one place
 
 ## Contributing
 

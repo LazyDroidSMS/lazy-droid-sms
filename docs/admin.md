@@ -5,7 +5,8 @@ the app, has a port of its own, and is **off until you turn it on**.
 
 With it you can start and stop the server, see the statistics and what needs attention, create and revoke API
 keys, add webhooks, change most settings, make a backup, and update the app. It shows no messages. To read and
-send texts from elsewhere, use the [companion app](companion.md).
+send texts from elsewhere, use the [companion app](companion.md), which can also
+[do all of this](companion.md#manage-a-phone) from another phone.
 
 > **An admin key is worth as much as your whole inbox.** Whoever has one can create an API key that reads every
 > text, one-time codes included. Only give it to somebody who may read them all.
