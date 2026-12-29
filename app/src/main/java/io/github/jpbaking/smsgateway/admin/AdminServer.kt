@@ -8,6 +8,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.withCharset
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -20,6 +21,7 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.utils.io.readRemaining
@@ -81,8 +83,16 @@ class AdminServer(
         )
         response.header(HttpHeaders.CacheControl, "no-cache")
         val name = path.removePrefix("/").ifEmpty { "index.html" }
-        val file = if (request.httpMethod == HttpMethod.Get && FILE.matches(name)) withContext(Dispatchers.IO) { page(name) } else null
-        if (file == null) respondText("Not found", status = HttpStatusCode.NotFound) else respondBytes(file, typeOf(name))
+        val onlyHead = request.httpMethod == HttpMethod.Head
+        val asked = (onlyHead || request.httpMethod == HttpMethod.Get) && FILE.matches(name)
+        val file = if (asked) withContext(Dispatchers.IO) { page(name) } else null
+        when {
+            file == null && onlyHead -> respond(HeadOnly(HttpStatusCode.NotFound, null, null))
+            file == null -> respondText("Not found", status = HttpStatusCode.NotFound)
+            // Asked by tools that check whether the page is up.
+            onlyHead -> respond(HeadOnly(HttpStatusCode.OK, typeOf(name), file.size.toLong()))
+            else -> respondBytes(file, typeOf(name))
+        }
     }
 
     private suspend fun ApplicationCall.answerApi(path: List<String>) {
@@ -136,6 +146,13 @@ class AdminServer(
         "woff2" -> ContentType("font", "woff2")
         else -> ContentType.Application.OctetStream
     }
+
+    /** An answer to HEAD: what there is, without sending it. */
+    private class HeadOnly(
+        override val status: HttpStatusCode,
+        override val contentType: ContentType?,
+        override val contentLength: Long?,
+    ) : OutgoingContent.NoContent()
 
     private companion object {
         const val API = "/api/v1/"
