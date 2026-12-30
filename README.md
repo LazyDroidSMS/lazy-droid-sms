@@ -20,7 +20,7 @@ are the same apps, and keep their settings and data.
 
 - 📤 **Send SMS** with one HTTP call. Long messages are split and joined automatically
 - 📥 **Receive SMS** as webhooks, signed with HMAC-SHA256 and retried for up to 3 days while your server is down
-- 📡 **Optional live event stream** (Server-Sent Events) with replay after a dropped connection, for client apps
+- 📡 **Live event stream** (Server-Sent Events) with replay after a dropped connection, for client apps
 - 💬 **Companion app** for another phone: the texts of one or more gateways as conversations, with contact names and replies on the right SIM. It can manage them too. See [Companion app](docs/companion.md)
 - 📱 **Optional default SMS app mode**: gets the one-time codes that Android 17 holds back from other apps, with a messaging app for the phone itself. See [Default SMS app](docs/default-sms-app.md)
 - 📶 **Dual-SIM and multi-SIM**: pick the SIM per message, and see which SIM received each one
@@ -100,7 +100,7 @@ buttons open it at the right page.
 - [The app, screen by screen](docs/settings.md): every setting and its default
 - [API reference](docs/api.md)
 - [Webhooks](docs/webhooks.md): events, payloads, signature verification, retries
-- [Event stream (SSE)](docs/events.md): live events for client apps, off by default
+- [Event stream (SSE)](docs/events.md): live events for client apps
 - [Companion app](docs/companion.md): the gateway's texts as chats on another phone
 - [Dual-SIM and multi-SIM](docs/multi-sim.md)
 - [HTTPS](docs/https.md): self-signed, pasted PEM, or PKCS#12 certificate

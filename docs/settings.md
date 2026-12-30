@@ -168,9 +168,9 @@ See [Webhooks](webhooks.md).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Serve the event stream** | Off | Serves `GET /api/v1/events`, a live stream of the same events webhooks get. Needed for live updates in the [companion app](companion.md) |
+| **Serve the event stream** | On, but off if you updated from a version before 1.7.0 | Serves `GET /api/v1/events`, a live stream of the same events webhooks get. Needed for live updates in the [companion app](companion.md) |
 
-While it's on, the card shows how many clients are connected. See [Event stream](events.md).
+While it's on, the card shows how many clients are connected. Only keys with the permission **Follow the event stream** can use it. See [Event stream](events.md).
 
 ## Admin page
 

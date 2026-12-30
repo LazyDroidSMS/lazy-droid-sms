@@ -19,7 +19,7 @@ Base URL: `http://<phone-ip>:<port>`, shown in the app. The default port is `808
 | `POST` | [`/api/v1/messages`](#post-apiv1messages) | Send an SMS | `send` |
 | `GET` | [`/api/v1/messages`](#get-apiv1messages) | List messages | `read`, or `send` for the key's own |
 | `GET` | [`/api/v1/messages/{id}`](#get-apiv1messagesid) | Get one message | `read`, or `send` for the key's own |
-| `GET` | [`/api/v1/events`](#get-apiv1events) | Live event stream (SSE). Off by default | `events` |
+| `GET` | [`/api/v1/events`](#get-apiv1events) | Live event stream (SSE) | `events` |
 | `GET` | [`/api/v1/webhooks`](#get-apiv1webhooks) | List the key's webhooks | `webhooks` |
 | `POST` | [`/api/v1/webhooks`](#post-apiv1webhooks) | Add a webhook | `webhooks` |
 | `DELETE` | [`/api/v1/webhooks/{id}`](#delete-apiv1webhooksid) | Remove one of the key's webhooks | `webhooks` |
@@ -167,8 +167,9 @@ stay at `sent` for good.
 ## `GET /api/v1/events`
 
 A [Server-Sent Events](events.md) stream of the same events webhooks get, with replay after a
-dropped connection through `Last-Event-ID`. **Off by default**: it answers `404` until you turn it
-on under **Connect → Event stream**. The key needs the `events` scope.
+dropped connection through `Last-Event-ID`. The key needs the `events` scope.
+It answers `404` while the stream is off under **Connect → Event stream**. That is the default only for
+gateways from before version 1.7.0.
 
 | Query or header | Notes |
 | --- | --- |

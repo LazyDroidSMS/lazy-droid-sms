@@ -136,10 +136,19 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_TUNNEL_HOSTNAME, "") ?: ""
         set(value) = prefs.edit().putString(KEY_TUNNEL_HOSTNAME, value.trim()).apply()
 
-    /** Whether `GET /api/v1/events` (Server-Sent Events) is served. Off by default: 404 when off. */
+    /** Whether `GET /api/v1/events` (Server-Sent Events) is served: 404 when off. See [settleEventStream] for the default. */
     var eventStreamEnabled: Boolean
-        get() = prefs.getBoolean(KEY_EVENT_STREAM, false)
+        get() = prefs.getBoolean(KEY_EVENT_STREAM, true)
         set(value) = prefs.edit().putBoolean(KEY_EVENT_STREAM, value).apply()
+
+    /**
+     * On for a new installation. Up to version 1.6.2 it was off until somebody turned it on, and an update doesn't change that: an
+     * [existing] installation without a choice gets the old default as its own. Written at once, because this can only be told
+     * apart on the first start.
+     */
+    fun settleEventStream(existing: Boolean) {
+        if (!prefs.contains(KEY_EVENT_STREAM)) prefs.edit().putBoolean(KEY_EVENT_STREAM, !existing).commit()
+    }
 
     /** Events or messages were deleted at this event id. Clients that last heard something before it have to load everything again. */
     var eventStreamGap: Long

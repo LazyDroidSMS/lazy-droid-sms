@@ -34,6 +34,9 @@ abstract class AppDatabase : RoomDatabase() {
         internal val MIGRATIONS: Array<Migration>
             get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
+        /** Whether the app has run before, if this is asked before the database is opened. */
+        fun exists(context: Context): Boolean = context.getDatabasePath(NAME).exists()
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .addMigrations(*MIGRATIONS)
