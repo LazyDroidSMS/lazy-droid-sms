@@ -45,6 +45,10 @@ through the API.
 
 ## Manage them on the phone
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/webhooks-dark.webp"><img src="images/screens/webhooks-light.webp" alt="The Webhooks screen: one webhook with its events, a switch to pause it, and the settings for retries." width="250" height="527" loading="lazy"></picture>
+</p>
+
 **Connect → Webhooks** lists every webhook, whoever added it, with the API key that registered it.
 
 - **Switch one off** to pause it. Nothing is sent while it's off, and events that happen meanwhile

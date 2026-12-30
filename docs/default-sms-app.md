@@ -40,6 +40,11 @@ and the API doesn't offer them.
 
 ## LDS Messages
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/lds-messages-dark.webp"><img src="images/screens/lds-messages-light.webp" alt="LDS Messages: the conversations of the phone." width="250" height="527" loading="lazy"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/lds-messages-chat-dark.webp"><img src="images/screens/lds-messages-chat-light.webp" alt="A conversation in LDS Messages." width="250" height="527" loading="lazy"></picture>
+</p>
+
 It's laid out like the messaging app on Samsung Galaxy phones, and follows the phone's light or dark mode.
 
 - **Conversations** and **Contacts** at the bottom, the pencil for a new message, and search at the top.

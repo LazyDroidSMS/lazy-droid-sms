@@ -51,6 +51,10 @@ A free Cloudflare account and a domain on Cloudflare. The tunnel gets your own h
    learns the hostname from Cloudflare and shows the public address there and on the **Status** tab. If
    you change it at Cloudflare, the app follows within seconds.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/tunnel-dark.webp"><img src="images/screens/tunnel-light.webp" alt="The Cloudflare Tunnel screen: connected, with the public address https://sms.example.com." width="250" height="527" loading="lazy"></picture>
+</p>
+
 If the app says that no hostname leads to the API, the service URL at Cloudflare has another port than the
 server, or not `localhost`.
 

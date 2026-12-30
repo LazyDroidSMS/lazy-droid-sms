@@ -302,20 +302,23 @@ code, pre, kbd { font-family: var(--font-mono); }
 .hero-facts li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
 
 .hero-visual { display: flex; justify-content: center; }
-.hero-icon { position: relative; width: min(100%, 420px); }
-.hero-icon::before {
-  content: ''; position: absolute; inset: 12%; z-index: -1; border-radius: 30%;
+/* The gateway in front, and the companion on another phone behind it. */
+.hero-phones { position: relative; width: min(100%, 440px); aspect-ratio: 440 / 610; }
+.hero-phones::before {
+  content: ''; position: absolute; inset: 8%; z-index: -1; border-radius: 30%;
   background: radial-gradient(circle, rgba(92, 224, 122, .45), rgba(164, 92, 240, .35) 50%, transparent 72%);
   filter: blur(40px);
 }
-.hero-icon img { display: block; width: 100%; animation: float 7s ease-in-out infinite; }
+.hero-phone { position: absolute; width: 58%; animation: float 7s ease-in-out infinite; }
+.hero-phone img { display: block; width: 100%; filter: drop-shadow(0 24px 32px rgba(1, 12, 39, .45)); }
+.hero-phone-front { left: 0; bottom: 0; }
+.hero-phone-back { right: 0; top: 0; animation-delay: -3.5s; }
 @keyframes float { 50% { transform: translateY(-10px); } }
-@media (prefers-reduced-motion: reduce) { .hero-icon img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-phone { animation: none; } }
 
 @media (max-width: 860px) {
-  .hero-inner { grid-template-columns: 1fr; gap: 24px; }
-  .hero-visual { order: -1; }
-  .hero-icon { width: min(60vw, 260px); }
+  .hero-inner { grid-template-columns: 1fr; gap: 48px; }
+  .hero-phones { width: min(88vw, 400px); }
 }
 
 /* Terminal */
@@ -362,6 +365,29 @@ code, pre, kbd { font-family: var(--font-mono); }
 @media (prefers-reduced-motion: reduce) {
   .status-track li { animation: none; }
   .status-track .s-delivered { border-color: var(--term-green); color: var(--term-green); }
+}
+
+/* Screens */
+
+.shots {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
+  margin: 0; padding: 0; list-style: none;
+}
+.shots figure, .shot-wide { margin: 0; }
+.shots img, .shot-wide img { display: block; width: 100%; }
+.shots img { filter: drop-shadow(0 18px 24px rgba(1, 12, 39, .28)); }
+.shots figcaption, .shot-wide figcaption { margin-top: 16px; color: var(--steel-light); font-size: 15px; line-height: 1.5; }
+.shots figcaption strong, .shot-wide figcaption strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 18px; }
+.shot-wide { margin-top: 56px; }
+.shot-wide img { filter: drop-shadow(0 24px 40px rgba(1, 12, 39, .3)); }
+@media (max-width: 860px) {
+  /* Swipe through them, instead of scrolling past four tall pictures. */
+  .shots {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(66vw, 250px);
+    margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 12px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter);
+  }
+  .shots li { scroll-snap-align: start; }
 }
 
 /* Features */
@@ -453,6 +479,10 @@ code, pre, kbd { font-family: var(--font-mono); }
 .download-companion .download-name { color: var(--cyan); }
 .download-text { color: var(--steel-light); }
 .download-card code { margin-top: 10px; font-size: 13px; color: var(--ink); word-break: break-all; }
+.notice { margin: 24px 0 0; padding: 22px 26px; border-left: 3px solid var(--violet); border-radius: 0 var(--radius-small) var(--radius-small) 0; background: var(--quote-bg); }
+.notice h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.notice p { margin: 0; max-width: 860px; color: var(--steel-light); font-size: 15px; }
+.notice strong { color: var(--ink); }
 .fine-print { margin: 24px 0 0; max-width: 760px; color: var(--steel-light); font-size: 14px; }
 .fine-print code { color: var(--ink); }
 @media (max-width: 700px) { .downloads { grid-template-columns: 1fr; } }
@@ -570,6 +600,12 @@ code, pre, kbd { font-family: var(--font-mono); }
 
 .prose img { border-radius: 14px; }
 .prose p[align='center'] { text-align: center; margin: 28px 0; }
+/* The screens bring their own rounded frame. */
+.prose picture img { border-radius: 0; margin: 6px 8px; vertical-align: top; }
+@media (max-width: 620px) {
+  .prose p[align='center']:has(picture + picture) { display: flex; gap: 10px; }
+  .prose picture + picture img, .prose picture:has(+ picture) img { margin: 0; }
+}
 
 .table-wrap { margin: 0 0 22px; overflow-x: auto; border: 1px solid var(--navy-high); border-radius: var(--radius-small); }
 .prose table { width: 100%; border-collapse: collapse; font-size: 15px; }

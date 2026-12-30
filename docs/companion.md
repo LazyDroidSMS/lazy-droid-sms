@@ -6,6 +6,11 @@ conversations, like a normal SMS app, and sends and replies through the gateway.
 
 It can be connected to [several gateway phones](#several-phones), and can also [manage them](#manage-a-phone) if you want.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/companion-list-dark.webp"><img src="images/screens/companion-list-light.webp" alt="LDS Companion: the conversations of the gateway, with names from the contacts." width="250" height="527" loading="lazy"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/companion-chat-dark.webp"><img src="images/screens/companion-chat-light.webp" alt="A conversation with sent and received texts, each sent one marked as delivered." width="250" height="527" loading="lazy"></picture>
+</p>
+
 It only ever shows the gateway's messages. It doesn't read, send or mix in the SMS of the phone it
 runs on.
 
@@ -45,7 +50,7 @@ flowchart LR
 - **Several phones**, each with its own conversations. See [Several phones](#several-phones).
 - **Managing**: status, statistics, API keys, webhooks and settings of the gateway. It's off until you set it up. See
   [Manage a phone](#manage-a-phone).
-- **A header that says how things are**: cyan while it's connected to the gateway, and grey while it
+- **A header that says how things are**: green while it's connected to the gateway, and grey while it
   isn't. **Settings → Look** switches between dark, light, and like the phone.
 
 ## Set up
@@ -58,7 +63,7 @@ flowchart LR
 3. Install the companion APK on the other phone (Android 9 or newer). Download the latest
    `lds-companion-*.apk` from the
    [Releases page](https://github.com/LazyDroidSMS/lds-companion/releases) of the companion app. Its versions are
-   apart from the gateway's.
+   apart from the gateway's. If Android blocks it, see [Install the APK](getting-started.md#1-install-the-apk).
 4. Enter the gateway URL and the API key, and tap **Save**. The app checks both before saving.
    If the gateway's URL is behind [Cloudflare Access](tunnel.md#protect-with-cloudflare-access)
    with a service token, tap **Show** next to **Cloudflare Access** and enter the **Client ID** and **Client
@@ -102,6 +107,10 @@ stop the server, create and revoke API keys, add webhooks, change most settings 
 The gateway phone needs version 1.5.0 or newer.
 
 This is a second connection, with an address and a key of its own. Without it, the app only handles messages.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/companion-manage-dark.webp"><img src="images/screens/companion-manage-light.webp" alt="LDS Companion managing the gateway named Bakery: today's texts, its addresses, the SIM card, and a button to stop it." width="250" height="527" loading="lazy"></picture>
+</p>
 
 1. On the gateway phone, turn on **Connect → Admin page**, and **Local network** there to reach it from the same network. Tap **New
    admin key**, and name it after the phone that will use it.
@@ -172,6 +181,11 @@ A gateway serving HTTPS with its own self-signed certificate isn't trusted by An
 time you connect to it, the app shows that certificate's SHA-256 fingerprint and asks. Compare it with
 the one in the gateway app under **Connect → Server → Certificate**, and tap **Trust** only if they
 match. This comes before anything else: the API key is only sent to a phone that you trust.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/server-dark.webp"><img src="images/screens/server-light.webp" alt="In the gateway app: the certificate with its SHA-256 fingerprint." width="250" height="527" loading="lazy"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/companion-trust-dark.webp"><img src="images/screens/companion-trust-light.webp" alt="In LDS Companion: the question whether to trust the certificate, with the same fingerprint." width="250" height="527" loading="lazy"></picture>
+</p>
 
 The app then trusts exactly that certificate (it's pinned), whatever IP address or host name it's
 reached by, plus anything Android trusts anyway, such as the tunnel's certificate. If the gateway

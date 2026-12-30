@@ -46,8 +46,9 @@
         </ul>
       </div>
       <div class="hero-visual">
-        <div class="hero-icon">
-          <img src="assets/logo.svg" alt="The logo of LazyDroidSMS: a speech bubble with two eyes and an antenna, white on green." width="512" height="512">
+        <div class="hero-phones">
+          <div class="hero-phone hero-phone-back"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/companion-chat-dark.webp"><img src="docs/images/screens/companion-chat-light.webp" alt="LDS Companion on another phone: a conversation with a customer, sent through the gateway." width="568" height="1198"></picture></div>
+          <div class="hero-phone hero-phone-front"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/status-dark.webp"><img src="docs/images/screens/status-light.webp" alt="LazyDroidSMS on the gateway phone: running, with the texts of today and the addresses of the API." width="568" height="1198"></picture></div>
         </div>
       </div>
     </div>
@@ -80,6 +81,25 @@
     </div>
     <figure class="figure">
       <img src="docs/images/overview.svg" alt="Your app sends SMS through the phone's HTTP API. The phone sends and receives SMS on its SIMs, forwards events to your server as webhooks, and streams them live to the companion app." width="1200" height="580" loading="lazy">
+    </figure>
+  </section>
+
+  <section class="section" id="screens">
+    <div class="section-head">
+      <p class="eyebrow">Screens</p>
+      <h2>It runs itself. You can still see everything.</h2>
+      <p>Status, statistics, keys and connections, in light and dark. Look at them on the phone, in the
+        companion app, or in the browser of your computer.</p>
+    </div>
+    <ul class="shots" tabindex="0" aria-label="Screens of the apps">
+      <li><figure><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/statistics-dark.webp"><img src="docs/images/screens/statistics-light.webp" alt="The Statistics screen with a chart of the last 7 days." width="568" height="1198" loading="lazy"></picture><figcaption><strong>Statistics</strong>See what went out, what came in, and whether it arrived.</figcaption></figure></li>
+      <li><figure><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/connect-dark.webp"><img src="docs/images/screens/connect-light.webp" alt="The Connect screen: this phone, the local network and the internet can reach the API." width="568" height="1198" loading="lazy"></picture><figcaption><strong>Connect</strong>One look tells you who can reach the API, and how.</figcaption></figure></li>
+      <li><figure><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/new-key-dark.webp"><img src="docs/images/screens/new-key-light.webp" alt="Creating an API key, with a list of permissions to tick." width="568" height="1198" loading="lazy"></picture><figcaption><strong>API keys</strong>Each app gets its own key, with only what it needs.</figcaption></figure></li>
+      <li><figure><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/companion-list-dark.webp"><img src="docs/images/screens/companion-list-light.webp" alt="The conversations in LDS Companion." width="568" height="1198" loading="lazy"></picture><figcaption><strong>LDS Companion</strong>The texts as conversations, on your everyday phone.</figcaption></figure></li>
+    </ul>
+    <figure class="shot-wide">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/web-statistics-dark.webp"><img src="docs/images/screens/web-statistics-light.webp" alt="The admin page in a browser, with the statistics of the last 7 days." width="1404" height="891" loading="lazy"></picture>
+      <figcaption><strong>Admin page</strong>Manage the phone from your computer's browser. It's off until you <a href="docs/admin.html">turn it on</a>.</figcaption>
     </figure>
   </section>
 
@@ -216,6 +236,13 @@
         <code>lds-companion-&lt;version&gt;.apk</code>
       </a>
     </div>
+    <aside class="notice" aria-label="Apps from unverified developers">
+      <h3>During 2027, Android starts to ask for one more step.</h3>
+      <p>Google is making Android check who has made an app, also outside of Google Play. These apps aren't registered with
+        Google. Once the check reaches your phone, you allow apps from unverified developers, <strong>once for each phone</strong>,
+        and then tap <strong>Install anyway</strong>. Updates need it too. The one-time part takes a day, so it's best done
+        before you need it. <a href="docs/getting-started.html#apps-from-unverified-developers">Here's how</a>.</p>
+    </aside>
     <p class="fine-print">Distributed as APKs rather than on the Play Store, because Google limits SMS
       permissions on Play to default SMS apps. To check a download, compare
       <code>sha256sum lazy-droid-sms-*.apk</code> with the release's <code>SHA256SUMS.txt</code>.</p>
