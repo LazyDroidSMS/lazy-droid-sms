@@ -36,6 +36,13 @@ class TlsTest {
         assertEquals(32 * 3 - 1, material.sha256Fingerprint.length)
     }
 
+    /** Macs and iPhones refuse a longer one, even if the user trusts it. */
+    @Test
+    fun selfSignedIsShortEnoughForApple() {
+        val leaf = TlsMaterial.selfSigned(listOf("localhost")).leaf
+        assertEquals(825 * 86_400_000L, leaf.notAfter.time - leaf.notBefore.time)
+    }
+
     @Test
     fun selfSignedRejectsBadNames() {
         assertThrows(IllegalArgumentException::class.java) { TlsMaterial.selfSigned(listOf("not a host")) }
