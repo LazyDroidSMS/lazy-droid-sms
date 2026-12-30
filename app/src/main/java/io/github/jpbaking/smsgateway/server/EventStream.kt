@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -26,6 +28,9 @@ import java.util.concurrent.ConcurrentHashMap
  * A stream belongs to the API key that opened it. The key is only checked when the stream opens,
  * so [closeStreamsOf] ends a key's streams when the key is disabled, revoked or regenerated, or
  * loses the `events` scope.
+ *
+ * What is deleted here is gone for clients too: [leaveGap] marks the place, and whoever last heard something before it is told to
+ * load everything again.
  */
 class EventStream(private val dao: EventDao, private val settings: Settings) {
 
@@ -34,6 +39,11 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
 
     /** The newest stored event id; streams wait on it for new events. */
     private val latest = MutableStateFlow(0L)
+
+    private val gap = MutableStateFlow(settings.eventStreamGap)
+
+    /** So that no event is stored while they are being deleted. */
+    private val storing = Mutex()
 
     private val _clients = MutableStateFlow(0)
 
@@ -55,17 +65,29 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
         epochChanges.update { it + 1 }
     }
 
-    /** Turning it off also ends open streams within a moment. */
-    fun setEnabled(on: Boolean) {
+    /** Turning it off also ends open streams within a moment, and deletes the events that were kept for them. */
+    suspend fun setEnabled(on: Boolean) {
         settings.eventStreamEnabled = on
         _enabled.value = on
+        if (!on) clear()
+    }
+
+    /** Deletes all events. */
+    suspend fun clear(): Int = storing.withLock { dao.deleteAll().also { leaveGap() } }
+
+    private suspend fun leaveGap() {
+        val seq = dao.skipSeq()
+        settings.eventStreamGap = seq
+        gap.value = seq
     }
 
     /** Stores an event for the stream. Does nothing while the stream is off. */
     suspend fun record(event: String, payload: String) {
-        if (!_enabled.value) return
-        val seq = dao.insert(EventEntity(event = event, payload = payload, createdAt = System.currentTimeMillis()))
-        latest.update { maxOf(it, seq) }
+        storing.withLock {
+            if (!_enabled.value) return
+            val seq = dao.insert(EventEntity(event = event, payload = payload, createdAt = System.currentTimeMillis()))
+            latest.update { maxOf(it, seq) }
+        }
     }
 
     /**
@@ -90,17 +112,23 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
         fun open() = _enabled.value && epochOf(keyId) == epoch
         _clients.update { it + 1 }
         try {
-            val newest = dao.maxSeq() ?: 0L
+            // The gap up to which this client knows everything.
+            var known = lastEventId ?: gap.value
+            val behind = known < gap.value
+            val newest = maxOf(dao.maxSeq() ?: 0L, gap.value)
             latest.update { maxOf(it, newest) }
             val start = resolveStart(lastEventId, oldest = dao.minSeq(), newest = newest)
             var cursor = start.cursor
 
             out.writeStringUtf8("retry: $RETRY_MS\n\n")
-            if (start.resync) out.writeStringUtf8(resyncFrame(lastEventId))
+            // For who is behind the gap, that comes below, with an id.
+            if (start.resync && !behind) out.writeStringUtf8(resyncFrame(lastEventId))
             out.flush()
             var lastWrite = System.currentTimeMillis()
 
             while (open()) {
+                // Before the events, so that every event from before the gap is among them.
+                val deletedAt = gap.value
                 val batch = dao.after(cursor, BATCH)
                 var wrote = false
                 for (e in batch) {
@@ -115,11 +143,18 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
                     lastWrite = System.currentTimeMillis()
                 }
                 if (batch.size == BATCH) continue
+                if (deletedAt > known) {
+                    known = deletedAt
+                    cursor = maxOf(cursor, deletedAt)
+                    out.writeStringUtf8(resyncFrame(lastEventId, id = cursor))
+                    out.flush()
+                    lastWrite = System.currentTimeMillis()
+                }
 
                 val wait = HEARTBEAT_MS - (System.currentTimeMillis() - lastWrite)
                 val woke = wait > 0 && withTimeoutOrNull(wait) {
                     val after = cursor
-                    combine(latest, _enabled, epochChanges) { seq, _, _ -> seq > after || !open() }.first { it }
+                    combine(latest, gap, _enabled, epochChanges) { seq, deleted, _, _ -> seq > after || deleted > known || !open() }.first { it }
                 } != null
                 if (!woke) {
                     out.writeStringUtf8(": ping\n\n")
@@ -134,6 +169,8 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
 
     /** Deletes events past the message retention period, and keeps at most [MAX_KEPT]. */
     suspend fun cleanup(retentionDays: Int): Int {
+        // Up to version 1.6.2, they stayed when the stream was turned off.
+        if (!_enabled.value) return if (dao.maxSeq() == null) 0 else clear()
         val old = if (retentionDays > 0) {
             dao.deleteOlderThan(System.currentTimeMillis() - retentionDays * 86_400_000L)
         } else {
@@ -167,7 +204,8 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
         /** One SSE event. The payload is single-line JSON, so one `data:` line is enough. */
         fun frame(e: EventEntity): String = "id: ${e.seq}\nevent: ${e.event}\ndata: ${e.payload}\n\n"
 
-        fun resyncFrame(lastEventId: Long?): String =
-            "event: resync\ndata: {\"lastEventId\":${lastEventId ?: "null"}}\n\n"
+        /** With an [id], a client that comes back with it isn't told again. */
+        fun resyncFrame(lastEventId: Long?, id: Long? = null): String =
+            (if (id == null) "" else "id: $id\n") + "event: resync\ndata: {\"lastEventId\":${lastEventId ?: "null"}}\n\n"
     }
 }

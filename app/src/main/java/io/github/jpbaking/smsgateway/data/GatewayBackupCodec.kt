@@ -342,6 +342,8 @@ object GatewayBackupCodec {
                     clearTls()
                 }
             }
+            // Clients that come back have to load the restored messages.
+            app.events.clear()
             app.events.setEnabled(st.eventStreamEnabled)
         } finally {
             // Also after a failed restore: the gateway must not stay down. Restart rather than start,

@@ -39,5 +39,6 @@ class EventStreamTest {
         val e = EventEntity(seq = 7, event = "sms:received", payload = """{"id":"x"}""", createdAt = 0)
         assertEquals("id: 7\nevent: sms:received\ndata: {\"id\":\"x\"}\n\n", EventStream.frame(e))
         assertEquals("event: resync\ndata: {\"lastEventId\":5}\n\n", EventStream.resyncFrame(5))
+        assertEquals("id: 9\nevent: resync\ndata: {\"lastEventId\":5}\n\n", EventStream.resyncFrame(5, id = 9))
     }
 }

@@ -274,7 +274,8 @@ private fun EventStreamSettings(app: GatewayApp) {
                 return@save null
             }
             val commit = {
-                stream.setEnabled(on)
+                val wanted = on
+                app.scope.launch { stream.setEnabled(wanted) }
                 editing = false
             }
             pending = if (on) {
@@ -292,8 +293,8 @@ private fun EventStreamSettings(app: GatewayApp) {
                     title = "Turn off the event stream?",
                     text = (if (clients > 0) "$clients connected client${if (clients == 1) " is" else "s are"} " +
                         "disconnected. " else "") +
-                        "GET /api/v1/events answers 404 until you turn it on again, and new events are no " +
-                        "longer kept for it.",
+                        "GET /api/v1/events answers 404 until you turn it on again. The events kept for it are deleted. " +
+                        "Your messages stay.",
                     confirmLabel = "Turn off",
                     commit = commit,
                 )
