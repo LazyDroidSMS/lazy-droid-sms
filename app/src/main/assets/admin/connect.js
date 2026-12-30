@@ -44,7 +44,6 @@ function serverCard() {
       ask(`Change it to "${LISTEN[mode][0]}"?`, effects[mode] + restarts, 'Change', () => patch({ listenMode: mode }, 'Saved.'));
       return false; // Until somebody agrees, it stays as it is.
     }),
-    settings.listenMode === 'local' && setting('network', 'Also allow Tailscale addresses', 'allowTailscale', '100.64.0.0/10. Leave it off without Tailscale: mobile carriers use the same range. It goes for this page too.'),
     el('hr'),
     numberField('port', 'HTTP port', 'port', { min: 1024, max: 65535, hint: settings.tunnel ? 'Change it at Cloudflare too, where the tunnel leads to it.' : null }, (port) => new Promise((done) => {
       ask(`Move the server to port ${port}?`, `Apps that use port ${settings.port} lose access until you change it there.${restarts}`, 'Move', async () => done(await patch({ port }, 'Saved.')), undefined, () => done(false));

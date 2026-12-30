@@ -43,8 +43,8 @@ flowchart LR
 - **Local network** is a switch of its own, off by default. It's apart from
   [Who can connect](security.md#who-can-connect), so the admin page can be open on your Wi-Fi while the API is
   on **Tunnel only**, and the other way round. Even if the API is open to **Anywhere**, the admin page isn't.
-- **It never answers over mobile data.** [Tailscale addresses](security.md#who-can-connect) are let in if they
-  are for the API.
+- **It never answers over mobile data.** A VPN such as [Tailscale](security.md#who-can-connect) counts as the
+  local network.
 - **Without HTTPS, the key crosses your network unencrypted.** Use that only on a network you trust, or turn on
   [HTTPS](#https) for the admin page.
 

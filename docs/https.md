@@ -18,16 +18,14 @@ restarts the server to apply it.
 
 ## Plain HTTP when HTTPS is on
 
-By default, turning HTTPS on makes plain HTTP answer **only on the phone itself** (`127.0.0.1`), so
-other devices must use `https://`. The [Cloudflare Tunnel](tunnel.md) keeps working because it
-connects to the phone locally. Turn on **Also allow plain HTTP from other devices** if some
-clients can't do HTTPS yet.
+With HTTPS on, plain HTTP answers **only on the phone itself** (`127.0.0.1`), so other devices must
+use `https://`. The [Cloudflare Tunnel](tunnel.md) keeps working because it connects to the phone
+locally.
 
 | Setting | Other devices | The tunnel |
 | --- | --- | --- |
 | HTTPS off | `http://PHONE_IP:8080` | works |
-| HTTPS on (default) | `https://PHONE_IP:8443` only | works |
-| HTTPS on, plain HTTP allowed | both | works |
+| HTTPS on | `https://PHONE_IP:8443` only | works |
 
 ```mermaid
 flowchart LR
@@ -40,17 +38,15 @@ flowchart LR
     dev -- "https://PHONE_IP:8443" --> https
     https -- "on the phone itself" --> http
     cfd -- "on the phone itself" --> http
-    dev -. "http://PHONE_IP:8080, only with<br/>Also allow plain HTTP from other devices" .-> http
 ```
 
 Plain HTTP keeps running with HTTPS on, because the HTTPS port and the tunnel hand requests to it on
-the phone itself.
+the phone itself. Up to version 1.7.0, a switch could open plain HTTP to other devices as well. It's
+gone, and the update closes plain HTTP if the switch was on.
 
 With **Who can connect** set to **Tunnel only**, HTTPS isn't served at all: no other device can
-connect, and Cloudflare already encrypts the tunnel. **Also allow plain HTTP from other devices**
-is locked off there too; to let other devices in, set **Who can connect** to at least
-**Local network**. In **Local network** mode the HTTPS port
-follows the same rules as plain HTTP, and refuses other callers before the TLS handshake. See
+connect, and Cloudflare already encrypts the tunnel. In **Local network** mode the HTTPS port
+refuses everyone else before the TLS handshake. See
 [Who can connect](security.md#who-can-connect).
 
 ## Self-signed certificate

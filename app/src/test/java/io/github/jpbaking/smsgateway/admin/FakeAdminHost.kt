@@ -23,8 +23,8 @@ class FakeAdminHost : AdminHost {
     val hooks = mutableListOf<WebhookEntity>()
 
     override var settings = AdminSettings(
-        startOnBoot = false, ports = Ports(8080, admin = 8088), listenMode = ListenMode.LAN, allowTailscale = false,
-        httpsEnabled = false, httpsPort = 8443, httpOnLan = false, eventStream = false, webhooksPhoneOnly = false,
+        startOnBoot = false, ports = Ports(8080, admin = 8088), listenMode = ListenMode.LAN,
+        httpsEnabled = false, httpsPort = 8443, eventStream = false, webhooksPhoneOnly = false,
         webhookRetrySeconds = 300, webhookRetryHours = 72, retentionDays = 30,
         tunnel = false, hasTunnelToken = false, tunnelHostname = "",
         autoUpdate = false, updateFrequency = UpdateFrequency.WEEKLY, updateWifiOnly = true,

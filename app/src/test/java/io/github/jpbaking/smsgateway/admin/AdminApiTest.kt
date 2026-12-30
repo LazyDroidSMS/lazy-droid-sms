@@ -54,14 +54,13 @@ class AdminApiTest {
     }
 
     @Test fun `changes settings`() {
-        change("""{"port":9000,"startOnBoot":true,"retentionDays":0,"webhookRetrySeconds":60,"webhookRetryHours":24,"allowTailscale":true}""")
+        change("""{"port":9000,"startOnBoot":true,"retentionDays":0,"webhookRetrySeconds":60,"webhookRetryHours":24}""")
         host.settings.run {
             assertEquals(9000, ports.http)
             assertTrue(startOnBoot)
             assertEquals(0, retentionDays)
             assertEquals(60, webhookRetrySeconds)
             assertEquals(24, webhookRetryHours)
-            assertTrue(allowTailscale)
         }
         change("""{"listenMode":"anywhere","eventStream":true,"webhooksPhoneOnly":true,"updateFrequency":"daily","updateWifiOnly":false,"backup":true,"backupFrequency":"monthly","backupKeep":3,"autoUpdate":true}""")
         assertEquals(ListenMode.ANYWHERE, host.settings.listenMode)
@@ -75,10 +74,18 @@ class AdminApiTest {
             """{"listenMode":"wifi"}""", """{"retentionDays":-1}""", """{"webhookRetrySeconds":5}""", """{"webhookRetryHours":0}""", """{"webhookRetryHours":721}""",
             """{"tunnelHostname":"a b"}""", """{"tunnelToken":"short"}""", """{"nothing":1}""", """{"startOnBoot":true,"port":1}""",
             // Only on the phone.
-            """{"httpsEnabled":true}""", """{"httpOnLan":true}""", """{"adminPort":9000}""", """{"adminOnLan":true}""", """{"adminEnabled":false}""",
+            """{"httpsEnabled":true}""", """{"adminPort":9000}""", """{"adminOnLan":true}""", """{"adminEnabled":false}""",
         ).forEach { refused(400, "PATCH", "settings", it) }
         assertEquals(before, host.settings)
         assertEquals(0, host.saves)
+    }
+
+    @Test fun `older clients still get what they need, and an explanation`() {
+        val shown = ask("GET", "settings").json
+        assertTrue(shown.contains("\"allowTailscale\":true"))
+        assertTrue(shown.contains("\"httpOnLan\":false"))
+        assertTrue(refused(400, "PATCH", "settings", """{"allowTailscale":false}""").contains("counts as the local network"))
+        assertTrue(refused(400, "PATCH", "settings", """{"httpOnLan":true}""").contains("on the phone itself"))
     }
 
     @Test fun `ports can't clash, not even with the admin port`() {
@@ -114,16 +121,14 @@ class AdminApiTest {
     }
 
     @Test fun `nobody cuts the connection they are using`() {
-        host.settings = host.settings.copy(tunnel = true, hasTunnelToken = true, allowTailscale = true)
+        host.settings = host.settings.copy(tunnel = true, hasTunnelToken = true)
         connection = ConnectionJson(cloudflare = true)
         refused(409, "PATCH", "settings", """{"tunnel":false}""")
         refused(409, "PATCH", "settings", """{"tunnelToken":"$token"}""")
         refused(409, "PATCH", "settings", """{"tunnelToken":null}""")
-        change("""{"tunnelHostname":"x.example.com","allowTailscale":false}""")
+        change("""{"tunnelHostname":"x.example.com"}""")
 
-        host.settings = host.settings.copy(allowTailscale = true)
-        connection = ConnectionJson(tailscale = true)
-        refused(409, "PATCH", "settings", """{"allowTailscale":false}""")
+        connection = ConnectionJson()
         change("""{"tunnel":false}""")
     }
 

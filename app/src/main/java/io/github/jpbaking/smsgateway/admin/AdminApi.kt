@@ -197,7 +197,6 @@ class AdminApi(private val host: AdminHost) {
                 "startOnBoot" -> all.copy(startOnBoot = yesNo(name, value))
                 "port" -> all.copy(ports = all.ports.copy(http = number(name, value, Ports.RANGE)))
                 "listenMode" -> all.copy(listenMode = choice(name, value, ListenMode.entries, AdminSettings::nameOf))
-                "allowTailscale" -> all.copy(allowTailscale = yesNo(name, value))
                 "eventStream" -> all.copy(eventStream = yesNo(name, value))
                 "webhooksPhoneOnly" -> all.copy(webhooksPhoneOnly = yesNo(name, value))
                 "webhookRetrySeconds" -> all.copy(webhookRetrySeconds = number(name, value, RETRY_SECONDS))
@@ -215,7 +214,9 @@ class AdminApi(private val host: AdminHost) {
                 "backup" -> all.copy(backup = yesNo(name, value))
                 "backupFrequency" -> all.copy(backupFrequency = choice(name, value, BackupFrequency.entries) { it.name.lowercase() })
                 "backupKeep" -> all.copy(backupKeep = number(name, value, 1..MAX_BACKUPS))
-                "httpsEnabled", "httpsPort", "httpOnLan" -> throw AdminException(400, "\"$name\" can only be changed on the phone.")
+                "httpsEnabled", "httpsPort" -> throw AdminException(400, "\"$name\" can only be changed on the phone.")
+                "allowTailscale" -> throw AdminException(400, "Tailscale counts as the local network now, so this isn't a setting any more.")
+                "httpOnLan" -> throw AdminException(400, "With HTTPS on, plain HTTP only answers on the phone itself now, so this isn't a setting any more.")
                 else -> throw AdminException(400, "\"$name\" isn't a setting.")
             }
         }
@@ -229,8 +230,7 @@ class AdminApi(private val host: AdminHost) {
         }
         // Whoever comes through it would cut themselves off, with no way back but the phone.
         val cutsTunnel = tunnelWorked && (!tunnelWorks || after.newTunnelToken != null)
-        val cutsTailscale = before.allowTailscale && !after.allowTailscale
-        if ((request.connection.cloudflare && cutsTunnel) || (request.connection.tailscale && cutsTailscale)) {
+        if (request.connection.cloudflare && cutsTunnel) {
             throw AdminException(409, "This would cut the connection you're using. Do it on the phone, or from its local network.")
         }
         if ((after.backup && !before.backup) || (after.autoUpdate && !before.autoUpdate)) needsFolder()

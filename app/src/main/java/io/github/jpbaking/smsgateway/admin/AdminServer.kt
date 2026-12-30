@@ -2,7 +2,6 @@ package io.github.jpbaking.smsgateway.admin
 
 import android.util.Log
 import io.github.jpbaking.smsgateway.data.AdminKeyEntity
-import io.github.jpbaking.smsgateway.net.AddressRanges
 import io.github.jpbaking.smsgateway.server.restrictCallers
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -42,8 +41,6 @@ class AdminServer(
     private val authenticate: suspend (String) -> AdminKeyEntity?,
     /** Whether a connection is let in at all, from where it came and the phone's own address it arrived at. */
     private val accept: (remote: InetAddress?, local: InetAddress?) -> Boolean = { _, _ -> true },
-    /** Who is really behind a connection from this phone's port, if that's the HTTPS listener passing it on. */
-    private val clientBehind: (Int) -> InetAddress? = { null },
     /** The content of a file of the page, or null if there is none with that name. */
     private val page: (String) -> ByteArray?,
 ) {
@@ -128,12 +125,9 @@ class AdminServer(
     /** Only hints, for the page and against mistakes. Anyone could send these headers, so nothing is allowed because of them. */
     private fun ApplicationCall.connection(keyName: String): ConnectionJson {
         val cloudflare = request.header("Cf-Ray") != null
-        val from = AddressRanges.parse(request.local.remoteAddress)
-        val remote = if (from != null && AddressRanges.isLoopback(from)) clientBehind(request.local.remotePort) else from
         return ConnectionJson(
             cloudflare = cloudflare,
             access = cloudflare && request.header("Cf-Access-Jwt-Assertion") != null,
-            tailscale = remote != null && AddressRanges.isCgnat(remote),
             key = keyName,
         )
     }
