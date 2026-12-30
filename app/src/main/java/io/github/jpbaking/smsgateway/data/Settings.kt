@@ -141,6 +141,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_EVENT_STREAM, false)
         set(value) = prefs.edit().putBoolean(KEY_EVENT_STREAM, value).apply()
 
+    /** Events or messages were deleted at this event id. Clients that last heard something before it have to load everything again. */
+    var eventStreamGap: Long
+        get() = prefs.getLong(KEY_EVENT_STREAM_GAP, 0)
+        set(value) = prefs.edit().putLong(KEY_EVENT_STREAM_GAP, value).apply()
+
     /** Whether the server also listens for HTTPS on [httpsPort]. */
     var httpsEnabled: Boolean
         get() = prefs.getBoolean(KEY_HTTPS_ENABLED, false)
@@ -244,6 +249,7 @@ class Settings(context: Context) {
         private const val KEY_WEBHOOKS_PHONE_ONLY = "webhooks_phone_only"
         private const val KEY_QUICK_TUNNEL_NOTICE = "quick_tunnel_removed_notice"
         private const val KEY_EVENT_STREAM = "event_stream_enabled"
+        private const val KEY_EVENT_STREAM_GAP = "event_stream_gap"
         private const val KEY_HTTPS_ENABLED = "https_enabled"
         private const val KEY_HTTPS_PORT = "https_port"
         private const val KEY_HTTP_ON_LAN = "http_on_lan"

@@ -26,8 +26,8 @@ sequenceDiagram
 In the app, go to **Connect → Event stream**, tap **Edit**, switch on **Serve the event stream**
 and tap **Save**, then confirm. The card shows how many clients are connected.
 
-Turning it off disconnects connected clients, makes the endpoint answer `404` again, and stops
-storing new events for it.
+Turning it off disconnects connected clients, makes the endpoint answer `404` again, and deletes the
+events that were stored for it. Your messages stay.
 
 ## Connect
 
@@ -82,16 +82,17 @@ other clients, send the header yourself.
 Events are kept as long as messages (**Settings → Storage**), and at most the newest 10,000. Events
 that happened while the stream was off are never stored.
 
-If the stream can't fill the gap, it sends this first:
+If the stream can't tell you everything you missed, it sends this:
 
 ```text
+id: 43
 event: resync
 data: {"lastEventId":5}
 ```
 
-That happens when the events after your `Last-Event-ID` were already cleaned up, or when the id is
-newer than anything on the phone (for example after the app's data was cleared). Reload what you
-show from [`GET /api/v1/messages`](api.md#get-apiv1messages), then carry on with the stream.
+That happens when the events after your `Last-Event-ID` were already cleaned up, when the stream was off in the
+meantime, or when the id is newer than anything on the phone (for example after the app's data was cleared). There isn't
+always an `id`. If there is one, save it like that of any other event. Reload what you show from [`GET /api/v1/messages`](api.md#get-apiv1messages), then carry on with the stream.
 
 ## Building a client app
 

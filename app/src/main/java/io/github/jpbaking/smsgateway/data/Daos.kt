@@ -166,29 +166,36 @@ interface ApiKeyDao {
 }
 
 @Dao
-interface EventDao {
+abstract class EventDao {
     @Insert
-    suspend fun insert(event: EventEntity): Long
+    abstract suspend fun insert(event: EventEntity): Long
 
     /** Events after [seq], oldest first. */
     @Query("SELECT * FROM events WHERE seq > :seq ORDER BY seq LIMIT :limit")
-    suspend fun after(seq: Long, limit: Int): List<EventEntity>
+    abstract suspend fun after(seq: Long, limit: Int): List<EventEntity>
 
     @Query("SELECT MAX(seq) FROM events")
-    suspend fun maxSeq(): Long?
+    abstract suspend fun maxSeq(): Long?
 
     @Query("SELECT MIN(seq) FROM events")
-    suspend fun minSeq(): Long?
+    abstract suspend fun minSeq(): Long?
 
     @Query("DELETE FROM events WHERE createdAt < :cutoff")
-    suspend fun deleteOlderThan(cutoff: Long): Int
+    abstract suspend fun deleteOlderThan(cutoff: Long): Int
 
     /** Keeps only the newest [keep] events. */
     @Query("DELETE FROM events WHERE seq <= (SELECT MAX(seq) FROM events) - :keep")
-    suspend fun trimTo(keep: Int): Int
+    abstract suspend fun trimTo(keep: Int): Int
 
     @Query("DELETE FROM events")
-    suspend fun deleteAll()
+    abstract suspend fun deleteAll(): Int
+
+    @Query("DELETE FROM events WHERE seq = :seq")
+    abstract suspend fun delete(seq: Long)
+
+    /** Uses up the next id, so that no event ever gets it. */
+    @Transaction
+    open suspend fun skipSeq(): Long = insert(EventEntity(event = "", payload = "", createdAt = 0)).also { delete(it) }
 }
 
 @Dao
