@@ -16,37 +16,43 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
-class EventStreamDefaultTest {
+class DefaultsTest {
     private val context: Context = RuntimeEnvironment.getApplication()
 
-    /** What the app does when it starts, and whether the stream is on then. */
+    /** What the app does when it starts, and whether the event stream is on then. */
     private fun start(): Boolean {
         val settings = Settings(context)
-        settings.settleEventStream(existing = AppDatabase.exists(context))
+        settings.settleDefaults(existing = AppDatabase.exists(context))
         val db = AppDatabase.create(context)
         runBlocking { db.messages().all() }
         db.close()
         return Settings(context).eventStreamEnabled
     }
 
-    /** Leaves behind what a version up to 1.6.2 does: a database, and no choice about the stream. */
+    /** Leaves behind what a version up to 1.6.2 does: a database, and no choices. */
     private fun olderVersion() = AppDatabase.create(context).let { db ->
         runBlocking { db.messages().all() }
         db.close()
     }
 
+    private fun ports() = Settings(context).run { listOf(port, httpsPort, adminPort, adminHttpsPort) }
+
     @Test
-    fun onForANewInstallation() {
-        assertTrue(start())
-        // With a database now, and still a new installation.
-        assertTrue(start())
+    fun aNewInstallationGetsTheNewOnes() {
+        // The second time there is a database, and it's still a new installation.
+        repeat(2) {
+            assertTrue(start())
+            assertEquals(listOf(9000, 9443, 9001, 9444), ports())
+        }
     }
 
     @Test
-    fun anUpdateDoesNotTurnItOn() {
+    fun anUpdateChangesNothing() {
         olderVersion()
-        assertFalse(start())
-        assertFalse(start())
+        repeat(2) {
+            assertFalse(start())
+            assertEquals(listOf(8080, 8443, 8088, 8444), ports())
+        }
     }
 
     @Test
@@ -56,5 +62,8 @@ class EventStreamDefaultTest {
             Settings(context).eventStreamEnabled = choice
             assertEquals(choice, start())
         }
+        Settings(context).port = 8123
+        start()
+        assertEquals(listOf(8123, 8443, 8088, 8444), ports())
     }
 }

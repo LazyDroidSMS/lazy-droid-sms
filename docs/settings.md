@@ -40,7 +40,7 @@ The home screen. It doesn't change any settings.
   fixes it. For example: no API keys yet, battery optimization still on, HTTPS on without a
   certificate, or keys from an older version that should be [reviewed](security.md#keys-from-before-permissions-existed).
 - **Today**: how many texts were received, sent and failed since midnight.
-- **Reach the API at**: the addresses to use while it runs, such as `http://192.168.1.50:8080`, and
+- **Reach the API at**: the addresses to use while it runs, such as `http://192.168.1.50:9000`, and
   the tunnel's public URL once it's connected, each with a button to copy it. In **Tunnel only** mode
   no local address is shown, because nothing on the network can connect.
 - **SIM cards**: each active SIM with its `simSlot` and `subscriptionId`, the values the API uses to
@@ -99,9 +99,24 @@ to the pages below: [Server](#server), [Cloudflare Tunnel](#cloudflare-tunnel),
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Who can connect** | Local network | Which connections are let in at all, before the API key is checked: **Tunnel only**, **Local network** or **Anywhere**. See [Who can connect](security.md#who-can-connect) |
-| **HTTP port** | `8080` | The plain HTTP port, from 1024 to 65535. If you use the [Cloudflare Tunnel](tunnel.md), point it at this port |
+| **HTTP port** | `9000` | The plain HTTP port, from 1024 to 65535. If you use the [Cloudflare Tunnel](tunnel.md), point it at this port |
 | **Serve HTTPS** | Off | Encrypts the API on the network. Other devices can then [only use HTTPS](https.md#plain-http-when-https-is-on). Needs a certificate first. See [HTTPS](https.md) |
-| **HTTPS port** | `8443` | Must differ from the other ports |
+| **HTTPS port** | `9443` | Must differ from the other ports |
+
+### Ports
+
+New installations use these ports since version 1.8.0. **An update doesn't move them:** if you installed an older version, you keep
+the ones that you have, so that your apps and the routes of your tunnel go on working. The app always shows the right address.
+
+| What | Since 1.8.0 | Before |
+| --- | --- | --- |
+| API, HTTP | `9000` | `8080` |
+| API, [HTTPS](https.md) | `9443` | `8443` |
+| [Admin page](admin.md), HTTP | `9001` | `8088` |
+| Admin page, HTTPS | `9444` | `8444` |
+
+You can change them at any time, those of the admin page on [its own page](#admin-page). Then also change the service URLs of your
+[tunnel](tunnel.md) at Cloudflare, and the addresses in your apps.
 
 ### Certificate
 
@@ -181,8 +196,8 @@ Manage the gateway from the browser of another device. See [Admin page](admin.md
 | **Admin page** | Off | Opens it, on this phone and through the tunnel. **Stop** on the Status screen leaves it open |
 | **Local network** | Off | Also lets devices on the same Wi-Fi, Ethernet or VPN open it, whatever **Who can connect** says |
 | **Admin keys** | none | Who can sign in. Each key is shown once, can be switched off or revoked, and can do everything there |
-| **Port** | `8088` | Plain HTTP. Point the tunnel's hostname for the admin page at it |
-| **HTTPS port** | `8444` | For the local network, once **Serve HTTPS** is on |
+| **Port** | `9001` | Plain HTTP. Point the tunnel's hostname for the admin page at it |
+| **HTTPS port** | `9444` | For the local network, once **Serve HTTPS** is on |
 
 ## Settings
 

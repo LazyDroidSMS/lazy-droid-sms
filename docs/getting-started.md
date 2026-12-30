@@ -49,13 +49,13 @@ settings too. Look for "autostart" or "unrestricted battery" for LazyDroidSMS.
 ## 4. Start the server
 
 On the **Status** tab, tap **Start**. A notification appears and the app shows the address to
-use, for example `http://192.168.1.50:8080`. If the phone should come back up by itself after a
+use, for example `http://192.168.1.50:9000`. If the phone should come back up by itself after a
 restart, turn on **Settings → Start on boot**.
 
 Check it from your computer:
 
 ```sh
-curl -i http://192.168.1.50:8080/health
+curl -i http://192.168.1.50:9000/health
 # HTTP/1.1 200 OK
 ```
 
@@ -80,14 +80,14 @@ Make one key per app or person. Every message you send records the name of the k
 With the key, `/health` also shows the version, which is a quick way to test it:
 
 ```sh
-curl -H "X-API-Key: sgw_your_key_here" http://192.168.1.50:8080/health
+curl -H "X-API-Key: sgw_your_key_here" http://192.168.1.50:9000/health
 # {"status":"ok","version":"1.0.0"}
 ```
 
 ## 6. Send your first SMS
 
 ```sh
-GW=http://192.168.1.50:8080
+GW=http://192.168.1.50:9000
 KEY=sgw_your_key_here
 
 curl -X POST $GW/api/v1/messages \

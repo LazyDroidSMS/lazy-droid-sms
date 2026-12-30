@@ -126,18 +126,28 @@ class Settings(context: Context) {
             editor.apply()
         }
 
-    /** Whether `GET /api/v1/events` (Server-Sent Events) is served: 404 when off. See [settleEventStream] for the default. */
+    /** Whether `GET /api/v1/events` (Server-Sent Events) is served: 404 when off. See [settleDefaults] for the default. */
     var eventStreamEnabled: Boolean
         get() = prefs.getBoolean(KEY_EVENT_STREAM, true)
         set(value) = prefs.edit().putBoolean(KEY_EVENT_STREAM, value).apply()
 
     /**
-     * On for a new installation. Up to version 1.6.2 it was off until somebody turned it on, and an update doesn't change that: an
-     * [existing] installation without a choice gets the old default as its own. Written at once, because this can only be told
-     * apart on the first start.
+     * Writes down the defaults that have changed, for as long as nobody has chosen something else. An [existing] installation keeps the
+     * old ones: other devices and the routes at Cloudflare rely on them. Written at once, because the two can only be told apart on
+     * the first start.
+     *
+     * The event stream was off up to version 1.6.2, and the ports were others up to version 1.7.0.
      */
-    fun settleEventStream(existing: Boolean) {
-        if (!prefs.contains(KEY_EVENT_STREAM)) prefs.edit().putBoolean(KEY_EVENT_STREAM, !existing).commit()
+    fun settleDefaults(existing: Boolean) {
+        val editor = prefs.edit()
+        if (!prefs.contains(KEY_EVENT_STREAM)) editor.putBoolean(KEY_EVENT_STREAM, !existing)
+        for ((key, old, new) in listOf(
+            Triple(KEY_PORT, OLD_PORT, DEFAULT_PORT),
+            Triple(KEY_HTTPS_PORT, OLD_HTTPS_PORT, DEFAULT_HTTPS_PORT),
+            Triple(KEY_ADMIN_PORT, OLD_ADMIN_PORT, DEFAULT_ADMIN_PORT),
+            Triple(KEY_ADMIN_HTTPS_PORT, OLD_ADMIN_HTTPS_PORT, DEFAULT_ADMIN_HTTPS_PORT),
+        )) if (!prefs.contains(key)) editor.putInt(key, if (existing) old else new)
+        editor.commit()
     }
 
     /** Events or messages were deleted at this event id. Clients that last heard something before it have to load everything again. */
@@ -214,12 +224,17 @@ class Settings(context: Context) {
         prefs.edit().remove(prefix + KEY_TLS_CERT).remove(prefix + KEY_TLS_KEY).remove(prefix + KEY_TLS_SOURCE).apply()
 
     companion object {
-        const val DEFAULT_PORT = 8080
-        const val DEFAULT_HTTPS_PORT = 8443
+        // Not 8089, which is that of LazyDroidHost: both apps can be on one phone.
+        const val DEFAULT_PORT = 9000
+        const val DEFAULT_HTTPS_PORT = 9443
+        const val DEFAULT_ADMIN_PORT = 9001
+        const val DEFAULT_ADMIN_HTTPS_PORT = 9444
 
-        /** Not 8089, which is that of LazyDroidHost: both apps can be on one phone. */
-        const val DEFAULT_ADMIN_PORT = 8088
-        const val DEFAULT_ADMIN_HTTPS_PORT = 8444
+        /** The defaults up to version 1.7.0. */
+        const val OLD_PORT = 8080
+        const val OLD_HTTPS_PORT = 8443
+        private const val OLD_ADMIN_PORT = 8088
+        private const val OLD_ADMIN_HTTPS_PORT = 8444
         private const val KEY_SERVER_ON = "server_on"
         private const val KEY_ADMIN_ENABLED = "admin_enabled"
         private const val KEY_ADMIN_PORT = "admin_port"

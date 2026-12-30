@@ -66,13 +66,13 @@ flowchart LR
 
 | Gateway URL | When |
 | --- | --- |
-| `http://192.168.1.50:8080` | Both phones on the same Wi-Fi, plain HTTP |
-| `https://192.168.1.50:8443` | Same Wi-Fi, gateway [serving HTTPS](https.md) |
+| `http://192.168.1.50:9000` | Both phones on the same Wi-Fi, plain HTTP |
+| `https://192.168.1.50:9443` | Same Wi-Fi, gateway [serving HTTPS](https.md) |
 | `https://sms.example.com` | Through the [Cloudflare Tunnel](tunnel.md), from anywhere |
 
 To change any of this later, open **Settings**, tap the phone, and then **Name and connection**.
 
-Typing just `192.168.1.50:8080` or `sms.example.com` works too: an IP address gets `http://`,
+Typing just `192.168.1.50:9000` or `sms.example.com` works too: an IP address gets `http://`,
 a host name gets `https://`.
 
 With an `http://` address the app shows a warning: the API key and your messages cross the network
@@ -106,7 +106,7 @@ This is a second connection, with an address and a key of its own. Without it, t
 1. On the gateway phone, turn on **Connect → Admin page**, and **Local network** there to reach it from the same network. Tap **New
    admin key**, and name it after the phone that will use it.
 2. In the companion app, open **Settings**, tap the phone, and then **Set it up**.
-3. Enter the address of the admin page and the admin key, and tap **Save**. The port isn't that of the messages: it's 8088, or 8444
+3. Enter the address of the admin page and the admin key, and tap **Save**. The port isn't that of the messages: it's 9001, or 9444
    with HTTPS, unless you changed it.
 4. If the admin page has [HTTPS](https.md) with a self-signed certificate, the app shows its fingerprint. Compare it with the one in the
    gateway app under **Connect → Admin page → Certificate**, and tap **Trust** only if they match.
@@ -203,7 +203,7 @@ gets a new certificate, Save shows the new fingerprint to compare again.
 | "The address answered with a redirect" | The URL doesn't point at the gateway itself, for example a login page or a different port. Enter the address the gateway shows on its **Status** tab |
 | "Cloudflare Access refused the request" | The gateway URL is behind Cloudflare Access and the service token is missing, wrong, expired, or not matched by a **Service Auth** policy. Under **Settings**, tap the phone and its connection, then **Show** next to **Cloudflare Access**, and check the **Client ID** and **Client secret** |
 | "No live updates, so this refreshes every 15 seconds" | Turn on **Connect → Event stream** on the gateway, and give this phone's key the **Follow the event stream** permission |
-| "The admin page isn't at this address" | The admin page has its own port, usually 8088, and has to be on under **Connect → Admin page** on the gateway phone. The address and port of the messages don't work for it |
+| "The admin page isn't at this address" | The admin page has its own port, usually 9001, and has to be on under **Connect → Admin page** on the gateway phone. The address and port of the messages don't work for it |
 | "The phone doesn't answer" while managing it | Check that **Local network** is on under **Connect → Admin page** on the gateway phone, and that this phone is on the same network. With HTTPS on, the local network can only use the HTTPS port |
 | "This key isn't accepted there" | An admin key starts with `sga-`. API keys, which start with `sgw_`, only work for messages |
 | A `403` error when sending or loading | The key lacks a permission. On the gateway, open it under **Connect → API keys** and switch on **Send messages** and **Read all messages** |

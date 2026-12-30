@@ -4,7 +4,7 @@ What the [admin page](admin.md) uses, for your own programs. It answers at the a
 `/api/v1/`. To send and read messages, use the [other API](api.md), which has its own port and keys.
 
 ```sh
-curl -H "Authorization: Bearer sga-7k3m-..." http://192.168.1.50:8088/api/v1/status
+curl -H "Authorization: Bearer sga-7k3m-..." http://192.168.1.50:9001/api/v1/status
 ```
 
 - **Every request needs an admin key**, as `Authorization: Bearer <key>`. Without one, the answer is `401`.
@@ -45,9 +45,9 @@ far they are.
   "server": {
     "state": "running",
     "problem": null,
-    "port": 8080,
+    "port": 9000,
     "httpsPort": null,
-    "addresses": [{ "from": "local", "url": "http://192.168.1.50:8080" }]
+    "addresses": [{ "from": "local", "url": "http://192.168.1.50:9000" }]
   },
   "phone": { "model": "Pixel 6a", "android": "17", "batteryPercent": 100, "charging": true, "batteryCelsius": 25.0 },
   "sims": [{ "subscriptionId": 1, "slot": 0, "displayName": "SIM 1", "carrierName": "Carrier", "number": null, "isDefaultSms": true }],
@@ -82,7 +82,7 @@ far they are.
 Send only what you want to change:
 
 ```sh
-curl -X PATCH http://192.168.1.50:8088/api/v1/settings \
+curl -X PATCH http://192.168.1.50:9001/api/v1/settings \
   -H "Authorization: Bearer sga-7k3m-..." -d '{"retentionDays": 14, "startOnBoot": true}'
 ```
 

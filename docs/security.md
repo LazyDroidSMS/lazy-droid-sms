@@ -119,7 +119,7 @@ Before the gateway looks at an API key, it checks where the connection comes fro
 | **Anywhere** | Everything that can reach the phone. If the phone has a public address, that means the internet |
 
 **Apps on the phone itself** can connect in every mode, for example a browser at
-`http://localhost:8080`. The tunnel connects from the phone too, and Android offers no way to tell the
+`http://localhost:9000`. The tunnel connects from the phone too, and Android offers no way to tell the
 two apart. Like everyone else, these apps need an API key. Without one they only learn that the server
 is running.
 
