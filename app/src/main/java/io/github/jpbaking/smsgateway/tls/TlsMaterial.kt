@@ -146,7 +146,8 @@ class TlsMaterial(val chain: List<X509Certificate>, val privateKey: PrivateKey) 
 
         /**
          * Makes a new ECDSA P-256 key and a self-signed certificate for it, valid for [names]
-         * (host names and IP addresses). 825 days is the longest Apple platforms accept.
+         * (host names and IP addresses). Apple platforms accept 825 days at most. [validDays] is
+         * the whole time, with the day before [now] that it starts at.
          */
         fun selfSigned(names: List<String>, validDays: Int = 825, now: Date = Date()): TlsMaterial {
             val cleaned = names.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -172,7 +173,7 @@ class TlsMaterial(val chain: List<X509Certificate>, val privateKey: PrivateKey) 
                 time = now
                 add(Calendar.DAY_OF_YEAR, -1) // tolerate clients whose clocks are a little behind
             }.time
-            val notAfter = Date(now.time + validDays * 86_400_000L)
+            val notAfter = Date(notBefore.time + validDays * 86_400_000L)
             val signatureAlgorithm = Der.sequence(Der.oid(OID_ECDSA_SHA256))
             val extensions = Der.sequence(
                 // basicConstraints: not a CA
