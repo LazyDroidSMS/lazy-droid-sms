@@ -67,7 +67,9 @@ function tunnelCard(opened) {
         }),
         line('key', settings.hasTunnelToken ? 'Token saved' : 'No token yet', null, button(settings.hasTunnelToken ? 'Change' : 'Enter', null, editToken, { focus: 'token' })),
       ],
-    field('hostname', 'Public hostname', settings.tunnelHostname, { placeholder: 'sms.example.com', required: false, hint: 'The one you gave it at Cloudflare. Only used to show the address.' }, (tunnelHostname) => patch({ tunnelHostname }, 'Saved.')),
+    status.tunnel.apiHostname && line('website', 'https://' + status.tunnel.apiHostname, 'The API'),
+    status.tunnel.adminHostname && line('website', 'https://' + status.tunnel.adminHostname, 'This admin page'),
+    status.tunnel.state === 'connected' && !status.tunnel.apiHostname && muted(`No hostname leads to the API yet. At Cloudflare, add a published application to this tunnel, with the service URL http://localhost:${settings.port}.`),
     el('details', { 'data-name': 'log', open: opened.has('log'), ontoggle: (event) => { if (event.target.open) readLog(); } }, el('summary', {}, 'Log of the tunnel'), el('div', { id: 'log', class: 'log', tabindex: 0 }, readLog.last || '\u2026')));
 }
 

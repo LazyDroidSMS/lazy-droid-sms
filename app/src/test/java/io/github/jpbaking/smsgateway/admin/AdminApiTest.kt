@@ -72,7 +72,7 @@ class AdminApiTest {
         listOf(
             "", "[]", "{", """{"port":80}""", """{"port":"8080"}""", """{"port":99999}""", """{"startOnBoot":"yes"}""", """{"startOnBoot":1}""",
             """{"listenMode":"wifi"}""", """{"retentionDays":-1}""", """{"webhookRetrySeconds":5}""", """{"webhookRetryHours":0}""", """{"webhookRetryHours":721}""",
-            """{"tunnelHostname":"a b"}""", """{"tunnelToken":"short"}""", """{"nothing":1}""", """{"startOnBoot":true,"port":1}""",
+            """{"tunnelToken":"short"}""", """{"nothing":1}""", """{"startOnBoot":true,"port":1}""",
             // Only on the phone.
             """{"httpsEnabled":true}""", """{"adminPort":9000}""", """{"adminOnLan":true}""", """{"adminEnabled":false}""",
         ).forEach { refused(400, "PATCH", "settings", it) }
@@ -86,6 +86,7 @@ class AdminApiTest {
         assertTrue(shown.contains("\"httpOnLan\":false"))
         assertTrue(refused(400, "PATCH", "settings", """{"allowTailscale":false}""").contains("counts as the local network"))
         assertTrue(refused(400, "PATCH", "settings", """{"httpOnLan":true}""").contains("on the phone itself"))
+        assertTrue(refused(400, "PATCH", "settings", """{"tunnelHostname":"sms.example.com"}""").contains("from Cloudflare"))
     }
 
     @Test fun `ports can't clash, not even with the admin port`() {
@@ -100,9 +101,8 @@ class AdminApiTest {
 
     @Test fun `takes the tunnel token, and never gives it back`() {
         refused(400, "PATCH", "settings", """{"tunnel":true}""")
-        change("""{"tunnel":true,"tunnelToken":"cloudflared service install $token","tunnelHostname":"https://sms.example.com/"}""")
+        change("""{"tunnel":true,"tunnelToken":"cloudflared service install $token"}""")
         assertEquals(token, host.settings.newTunnelToken)
-        assertEquals("sms.example.com", host.settings.tunnelHostname)
         val shown = ask("GET", "settings").json
         assertTrue(shown.contains("\"hasTunnelToken\":true"))
         assertFalse(shown.contains(token))
@@ -126,7 +126,7 @@ class AdminApiTest {
         refused(409, "PATCH", "settings", """{"tunnel":false}""")
         refused(409, "PATCH", "settings", """{"tunnelToken":"$token"}""")
         refused(409, "PATCH", "settings", """{"tunnelToken":null}""")
-        change("""{"tunnelHostname":"x.example.com"}""")
+        change("""{"startOnBoot":true}""")
 
         connection = ConnectionJson()
         change("""{"tunnel":false}""")

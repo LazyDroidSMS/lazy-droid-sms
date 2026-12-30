@@ -13,7 +13,6 @@ import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.backup.BackupUiState
 import io.github.jpbaking.smsgateway.data.Scope
 import io.github.jpbaking.smsgateway.data.SecretBox
-import io.github.jpbaking.smsgateway.data.TunnelMode
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.design.Range
 import io.github.jpbaking.smsgateway.net.ListenMode
@@ -27,6 +26,8 @@ import io.github.jpbaking.smsgateway.stats.TextStats
 import io.github.jpbaking.smsgateway.stats.UsageReading
 import io.github.jpbaking.smsgateway.stats.usageColumns
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
+import io.github.jpbaking.smsgateway.tunnel.ofAdmin
+import io.github.jpbaking.smsgateway.tunnel.ofApi
 import io.github.jpbaking.smsgateway.updater.ApkInstaller
 import io.github.jpbaking.smsgateway.updater.InstallLaunchResult
 import io.github.jpbaking.smsgateway.updater.UpdateState
@@ -83,9 +84,7 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
 
     private fun addresses(state: ServerState, tunnel: TunnelState): List<AddressJson> {
         if (state !is ServerState.Running) return emptyList()
-        val hostname = saved.tunnelHostname.removePrefix("https://").takeIf {
-            it.isNotBlank() && tunnel is TunnelState.Connected && saved.tunnelMode == TunnelMode.TOKEN
-        }
+        val hostname = app.tunnel.routes.value.ofApi(saved).takeIf { tunnel is TunnelState.Connected }
         val local = when (saved.listenMode) {
             ListenMode.TUNNEL_ONLY -> emptyList()
             ListenMode.LAN -> lanAddresses(app.cellular)
@@ -114,6 +113,8 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
             else -> null
         },
         connections = (state as? TunnelState.Connected)?.connections ?: 0,
+        apiHostname = app.tunnel.routes.value.ofApi(saved),
+        adminHostname = app.tunnel.routes.value.ofAdmin(saved),
     )
 
     private fun phone(): PhoneJson {
@@ -198,7 +199,7 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
                 retentionDays = saved.messageRetentionDays,
                 tunnel = saved.tunnelEnabled,
                 hasTunnelToken = !saved.tunnelToken.isNullOrBlank(),
-                tunnelHostname = saved.tunnelHostname,
+                tunnelHostname = app.tunnel.routes.value.ofApi(saved).orEmpty(),
                 autoUpdate = update.autoUpdateEnabled,
                 updateFrequency = update.frequency,
                 updateWifiOnly = update.wifiOnly,
@@ -221,7 +222,6 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
 
         saved.tunnelEnabled = after.tunnel
         if (after.newTunnelToken != null) saved.tunnelToken = after.newTunnelToken else if (!after.hasTunnelToken) saved.tunnelToken = null
-        saved.tunnelHostname = after.tunnelHostname
         // Leaves the tunnel alone if none of that matters to it.
         app.tunnel.reload()
 

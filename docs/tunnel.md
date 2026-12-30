@@ -45,10 +45,13 @@ A free Cloudflare account and a domain on Cloudflare. The tunnel gets your own h
 3. Open the tunnel, and under **Routes** choose **Add route → Published application**. Enter a hostname, for
    example `sms.example.com`, and the service URL `http://localhost:8080` (use the port shown in the app).
 4. In the app, open **Connect → Cloudflare Tunnel** and tap **Edit**. Turn on **Enable tunnel**, paste
-   the token, optionally type the hostname so the app can show it, and tap **Save**. The app asks
-   you to confirm before it makes the API public.
-5. The tunnel starts whenever the server is running, and shows **Connected** once it's up. The
-   public URL is also listed on the **Status** tab.
+   the token, and tap **Save**. The app asks you to confirm before it makes the API public.
+5. The tunnel starts whenever the server is running, and shows **Connected** once it's up. The app
+   learns the hostname from Cloudflare and shows the public address there and on the **Status** tab. If
+   you change it at Cloudflare, the app follows within seconds.
+
+If the app says that no hostname leads to the API, the service URL at Cloudflare has another port than the
+server, or not `localhost`.
 
 ```sh
 curl https://sms.example.com/api/v1/sims -H "X-API-Key: sgw_your_key"
@@ -76,7 +79,7 @@ the place where a leaked key costs the most.
 ## The admin page
 
 The same tunnel can also lead to the [admin page](admin.md): first protect a second hostname with Cloudflare Access, then
-add it to the tunnel with the service URL `http://localhost:8088`. While the admin page is on, the tunnel stays connected when you stop the server, so that
+add it to the tunnel with the service URL `http://localhost:8088`. The app shows its address too. While the admin page is on, the tunnel stays connected when you stop the server, so that
 you can start it again from anywhere. See [From anywhere](admin.md#from-anywhere).
 
 ## Protect with Cloudflare Access

@@ -207,7 +207,7 @@ class AdminApi(private val host: AdminHost) {
                     val token = AdminSettings.findToken(text(name, value)) ?: throw AdminException(400, "This isn't a complete tunnel token.")
                     all.copy(hasTunnelToken = true, newTunnelToken = token)
                 }
-                "tunnelHostname" -> all.copy(tunnelHostname = hostname(name, value))
+                "tunnelHostname" -> throw AdminException(400, "The phone learns its hostname from Cloudflare now, so this isn't a setting any more.")
                 "autoUpdate" -> all.copy(autoUpdate = yesNo(name, value))
                 "updateFrequency" -> all.copy(updateFrequency = choice(name, value, UpdateFrequency.entries) { it.name.lowercase() })
                 "updateWifiOnly" -> all.copy(updateWifiOnly = yesNo(name, value))
@@ -337,15 +337,8 @@ class AdminApi(private val host: AdminHost) {
             ?: throw AdminException(400, "\"$name\" has to be ${all.joinToString(" or ", transform = nameOf)}.")
 
     /** Without `https://` and what follows the name, which people copy with it. */
-    private fun hostname(name: String, value: JsonElement): String {
-        val host = text(name, value).trim().substringAfter("://").substringBefore('/')
-        if (host.isNotEmpty() && !HOSTNAME.matches(host)) throw AdminException(400, "\"$name\" has to look like sms.example.com.")
-        return host
-    }
-
     private companion object {
         val NOTHING = AdminResponse(204, "")
-        val HOSTNAME = Regex("[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?")
         val RETRY_SECONDS = 10..99_999
         val RETENTION_DAYS = 0..99_999
         const val MAX_BACKUPS = 100
