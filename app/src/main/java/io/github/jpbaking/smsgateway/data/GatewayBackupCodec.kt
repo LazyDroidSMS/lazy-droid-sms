@@ -43,9 +43,7 @@ data class GatewaySettingsSnapshot(
     val eventStreamEnabled: Boolean = false,
     val httpsEnabled: Boolean = false,
     val httpsPort: Int = Settings.DEFAULT_HTTPS_PORT,
-    val httpOnLan: Boolean = false,
     val listenMode: String = ListenMode.LAN.name,
-    val allowTailscale: Boolean = false,
     val webhooksPhoneOnly: Boolean = false,
     val tlsSource: String? = null,
     val tlsCertPem: String? = null,
@@ -141,9 +139,7 @@ object GatewayBackupCodec {
             eventStreamEnabled = s.eventStreamEnabled,
             httpsEnabled = s.httpsEnabled,
             httpsPort = s.httpsPort,
-            httpOnLan = s.httpOnLan,
             listenMode = s.listenMode.name,
-            allowTailscale = s.allowTailscale,
             webhooksPhoneOnly = s.webhooksPhoneOnly,
             tlsSource = s.tlsSource?.name,
             tlsCertPem = tls?.certificatePem(),
@@ -331,9 +327,7 @@ object GatewayBackupCodec {
                 tunnelHostname = st.tunnelHostname
                 httpsEnabled = st.httpsEnabled
                 httpsPort = st.httpsPort
-                httpOnLan = st.httpOnLan
                 listenMode = ListenMode.entries.firstOrNull { it.name == st.listenMode } ?: ListenMode.LAN
-                allowTailscale = st.allowTailscale
                 webhooksPhoneOnly = st.webhooksPhoneOnly
                 if (restoredTls != null) {
                     val source = TlsSource.entries.firstOrNull { it.name == st.tlsSource } ?: TlsSource.PEM

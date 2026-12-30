@@ -155,7 +155,10 @@ class Settings(context: Context) {
         get() = prefs.getLong(KEY_EVENT_STREAM_GAP, 0)
         set(value) = prefs.edit().putLong(KEY_EVENT_STREAM_GAP, value).apply()
 
-    /** Whether the server also listens for HTTPS on [httpsPort]. */
+    /**
+     * Whether the server also listens for HTTPS on [httpsPort]. Plain HTTP then only answers on the phone itself, where the Cloudflare
+     * Tunnel and the HTTPS port use it.
+     */
     var httpsEnabled: Boolean
         get() = prefs.getBoolean(KEY_HTTPS_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_HTTPS_ENABLED, value).apply()
@@ -164,26 +167,10 @@ class Settings(context: Context) {
         get() = prefs.getInt(KEY_HTTPS_PORT, DEFAULT_HTTPS_PORT)
         set(value) = prefs.edit().putInt(KEY_HTTPS_PORT, value).apply()
 
-    /**
-     * With HTTPS on, whether plain HTTP is still reachable from other devices. When false, plain
-     * HTTP only listens on 127.0.0.1, which the Cloudflare Tunnel still uses.
-     */
-    var httpOnLan: Boolean
-        get() = prefs.getBoolean(KEY_HTTP_ON_LAN, false)
-        set(value) = prefs.edit().putBoolean(KEY_HTTP_ON_LAN, value).apply()
-
     /** Who may connect to the server. New installs and upgrades both start on [ListenMode.LAN]. */
     var listenMode: ListenMode
         get() = ListenMode.entries.firstOrNull { it.name == prefs.getString(KEY_LISTEN_MODE, null) } ?: ListenMode.LAN
         set(value) = prefs.edit().putString(KEY_LISTEN_MODE, value.name).apply()
-
-    /**
-     * In [ListenMode.LAN], also let in 100.64.0.0/10, which Tailscale uses. Off by default,
-     * because carriers use the same range behind their NAT.
-     */
-    var allowTailscale: Boolean
-        get() = prefs.getBoolean(KEY_ALLOW_TAILSCALE, false)
-        set(value) = prefs.edit().putBoolean(KEY_ALLOW_TAILSCALE, value).apply()
 
     /** When true, the API can't add or remove webhooks: that's done in the app only. */
     var webhooksPhoneOnly: Boolean
@@ -254,14 +241,12 @@ class Settings(context: Context) {
         /** Comes before the names of the certificate's settings, for the admin port's own one. */
         private const val ADMIN_TLS = "admin_"
         private const val KEY_LISTEN_MODE = "listen_mode"
-        private const val KEY_ALLOW_TAILSCALE = "allow_tailscale"
         private const val KEY_WEBHOOKS_PHONE_ONLY = "webhooks_phone_only"
         private const val KEY_QUICK_TUNNEL_NOTICE = "quick_tunnel_removed_notice"
         private const val KEY_EVENT_STREAM = "event_stream_enabled"
         private const val KEY_EVENT_STREAM_GAP = "event_stream_gap"
         private const val KEY_HTTPS_ENABLED = "https_enabled"
         private const val KEY_HTTPS_PORT = "https_port"
-        private const val KEY_HTTP_ON_LAN = "http_on_lan"
         private const val KEY_TLS_SOURCE = "tls_source"
         private const val KEY_TLS_CERT = "tls_cert_pem"
         private const val KEY_TLS_KEY = "tls_key"

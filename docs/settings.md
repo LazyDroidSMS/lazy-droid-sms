@@ -99,10 +99,8 @@ to the pages below: [Server](#server), [Cloudflare Tunnel](#cloudflare-tunnel),
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Who can connect** | Local network | Which connections are let in at all, before the API key is checked: **Tunnel only**, **Local network** or **Anywhere**. See [Who can connect](security.md#who-can-connect) |
-| **Also allow Tailscale addresses** | Off | In **Local network** mode, also let in `100.64.0.0/10`. Leave it off unless you use Tailscale |
 | **HTTP port** | `8080` | The plain HTTP port, from 1024 to 65535. If you use the [Cloudflare Tunnel](tunnel.md), point it at this port |
-| **Also allow plain HTTP from other devices** | Off | Only matters with HTTPS on. When off, plain HTTP answers only on the phone itself, where the tunnel and the HTTPS listener use it |
-| **Serve HTTPS** | Off | Encrypts the API on the network. Needs a certificate first. See [HTTPS](https.md) |
+| **Serve HTTPS** | Off | Encrypts the API on the network. Other devices can then [only use HTTPS](https.md#plain-http-when-https-is-on). Needs a certificate first. See [HTTPS](https.md) |
 | **HTTPS port** | `8443` | Must differ from the other ports |
 
 ### Certificate

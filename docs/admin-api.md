@@ -41,7 +41,7 @@ far they are.
   "time": 1798544543541,
   "version": "1.5.0",
   "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages"],
-  "connection": { "cloudflare": false, "access": false, "tailscale": false, "key": "my-laptop" },
+  "connection": { "cloudflare": false, "access": false, "key": "my-laptop" },
   "server": {
     "state": "running",
     "problem": null,
@@ -92,7 +92,6 @@ The answer has all settings, after the change.
 | `startOnBoot` | `true` or `false` |
 | `port` | The HTTP port of the server, 1024 to 65535. The server restarts |
 | `listenMode` | [Who can connect](security.md#who-can-connect): `tunnel`, `local` or `anywhere`. The server restarts. `tunnel` needs a tunnel that is on |
-| `allowTailscale` | `true` or `false`. It goes for the admin port too |
 | `eventStream` | `true` or `false` |
 | `webhooksPhoneOnly` | `true` if API keys can't change webhooks |
 | `webhookRetrySeconds`, `webhookRetryHours` | 10 to 99999, and 1 to 720 |
@@ -102,10 +101,10 @@ The answer has all settings, after the change.
 | `tunnelToken` | Write only: the token, or the whole command from Cloudflare. `null` removes it. `hasTunnelToken` says whether there is one |
 | `autoUpdate`, `updateFrequency`, `updateWifiOnly` | The frequency is `daily`, `weekly` or `monthly` |
 | `backup`, `backupFrequency`, `backupKeep` | Backups by themselves, how often, and how many to keep |
-| `httpsEnabled`, `httpsPort`, `httpOnLan` | Read only. Set up [HTTPS](https.md) on the phone |
+| `httpsEnabled`, `httpsPort` | Read only. Set up [HTTPS](https.md) on the phone |
+| `allowTailscale`, `httpOnLan` | Read only, and always `true` and `false`. They were settings up to version 1.7.0, and only stay for older programs |
 
-A change that would cut the connection you're using is refused with `409`: the tunnel if you come through it, and
-`allowTailscale` if you come from there. The admin port's own settings aren't here at all, see
+A change that would cut the connection you're using is refused with `409`: the tunnel, if you come through it. The admin port's own settings aren't here at all, see
 [What it can't do](admin.md#what-it-cant-do).
 
 ## API keys

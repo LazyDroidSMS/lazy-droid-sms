@@ -23,10 +23,9 @@ class AdminServerTest {
     private val host = FakeAdminHost()
     private var key: AdminKeyEntity? = AdminKeyEntity("a1", "laptop", "hash", "sga-good", 1)
     private var letIn = true
-    private var behind: InetAddress? = null
     private val page = File("src/main/assets/admin")
     private val server = AdminServer(
-        AdminApi(host), { given -> key.takeIf { given == "sga-good" } }, { _, _ -> letIn }, { behind },
+        AdminApi(host), { given -> key.takeIf { given == "sga-good" } }, { _, _ -> letIn },
     ) { File(page, it).takeIf(File::isFile)?.readBytes() }
     private var port = 0
 
@@ -166,8 +165,6 @@ class AdminServerTest {
         assertEquals(ConnectionJson(key = "laptop"), connection())
         assertEquals(ConnectionJson(cloudflare = true, key = "laptop"), connection("Cf-Ray" to "1"))
         assertEquals(ConnectionJson(cloudflare = true, access = true, key = "laptop"), connection("Cf-Ray" to "1", "Cf-Access-Jwt-Assertion" to "x"))
-        behind = InetAddress.getByName("100.70.1.2")
-        assertEquals(ConnectionJson(tailscale = true, key = "laptop"), connection())
     }
 
     @Test fun `a taken port is an error that can be shown`() {

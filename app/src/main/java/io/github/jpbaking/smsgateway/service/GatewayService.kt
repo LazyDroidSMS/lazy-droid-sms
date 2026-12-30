@@ -130,7 +130,7 @@ class GatewayService : Service() {
         val tunnelOnly = mode == ListenMode.TUNNEL_ONLY
         // Tunnel only: nothing but this phone connects, so there is nobody to serve HTTPS to.
         val httpsPort = settings.httpsPort.takeIf { settings.httpsEnabled && !tunnelOnly }
-        val httpLocalOnly = tunnelOnly || (httpsPort != null && !settings.httpOnLan)
+        val httpLocalOnly = tunnelOnly || httpsPort != null
         try {
             // Read the certificate first, so a bad one doesn't leave plain HTTP running alone.
             val material = httpsPort?.let {
@@ -138,7 +138,7 @@ class GatewayService : Service() {
                     ?: throw IllegalStateException("HTTPS is on, but no certificate is set up")
             }
             app.cellular.start()
-            val policy = AccessPolicy(mode, settings.allowTailscale, app.cellular::contains)
+            val policy = AccessPolicy(mode, app.cellular::contains)
             server.start(port, host = if (httpLocalOnly) LOOPBACK else "0.0.0.0", policy = policy)
             if (material != null && httpsPort != null) {
                 tls = TlsFrontend(
@@ -181,10 +181,9 @@ class GatewayService : Service() {
         if (plan == null) return
         try {
             app.cellular.start()
-            // Asked for every connection, so a change of that setting doesn't need a restart. The local network at most:
-            // never mobile data, and never "Anywhere".
+            // The local network at most: never mobile data, and never "Anywhere".
             fun accept(remote: InetAddress?, local: InetAddress?) =
-                AccessPolicy(ListenMode.LAN, settings.allowTailscale, app.cellular::contains).allows(remote, local)
+                AccessPolicy(ListenMode.LAN, app.cellular::contains).allows(remote, local)
 
             // With HTTPS on, the admin key never crosses the network in the clear.
             val plainOnLan = plan.onLan && !plan.https
@@ -192,7 +191,6 @@ class GatewayService : Service() {
                 api = app.adminApi,
                 authenticate = app.adminKeys::authenticate,
                 accept = ::accept,
-                clientBehind = { adminTls?.clientBehind(it) },
                 page = { name -> runCatching { app.assets.open("admin/$name").use { it.readBytes() } }.getOrNull() },
             )
             adminServer = starting

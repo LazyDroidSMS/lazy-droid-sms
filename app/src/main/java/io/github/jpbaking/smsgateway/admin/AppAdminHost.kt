@@ -189,10 +189,8 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
                 startOnBoot = saved.autoStart,
                 ports = saved.ports,
                 listenMode = saved.listenMode,
-                allowTailscale = saved.allowTailscale,
                 httpsEnabled = saved.httpsEnabled,
                 httpsPort = saved.httpsPort,
-                httpOnLan = saved.httpOnLan,
                 eventStream = saved.eventStreamEnabled,
                 webhooksPhoneOnly = saved.webhooksPhoneOnly,
                 webhookRetrySeconds = saved.webhookRetryIntervalSeconds,
@@ -215,9 +213,6 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
         saved.autoStart = after.startOnBoot
         saved.port = after.ports.http
         saved.listenMode = after.listenMode
-        // Nothing outside this phone connects then, so there are no other devices to allow. Like on the phone.
-        if (after.listenMode == ListenMode.TUNNEL_ONLY) saved.httpOnLan = false
-        saved.allowTailscale = after.allowTailscale
         if (after.eventStream != before.eventStream) app.events.setEnabled(after.eventStream)
         saved.webhooksPhoneOnly = after.webhooksPhoneOnly
         saved.webhookRetryIntervalSeconds = after.webhookRetrySeconds
@@ -237,7 +232,7 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
         if (after.backupFrequency != before.backupFrequency) app.backupManager.setFrequency(after.backupFrequency)
         if (after.backupKeep != before.backupKeep) app.backupManager.setKeepLast(after.backupKeep)
 
-        val elsewhere = after.ports != before.ports || after.listenMode != before.listenMode || after.allowTailscale != before.allowTailscale
+        val elsewhere = after.ports != before.ports || after.listenMode != before.listenMode
         if (elsewhere && GatewayService.state.value is ServerState.Running) GatewayService.restart(app)
     }
 

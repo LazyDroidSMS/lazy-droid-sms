@@ -13,7 +13,7 @@ enum class ListenMode(val label: String, val detail: String) {
     TUNNEL_ONLY("Tunnel only", "Only the Cloudflare Tunnel and apps on this phone (localhost). Nothing on Wi-Fi can connect."),
 
     /** Devices on the local network, never over mobile data. */
-    LAN("Local network", "Devices on the same Wi-Fi, Ethernet or VPN. Never over mobile data."),
+    LAN("Local network", "Devices on the same Wi-Fi, Ethernet or VPN, such as Tailscale. Never over mobile data."),
 
     /** No checks at all: whatever can route to the phone. */
     ANYWHERE("Anywhere", "No checks. If the phone has a public address, that means the internet."),
@@ -88,7 +88,6 @@ object AddressRanges {
  */
 class AccessPolicy(
     val mode: ListenMode,
-    private val allowTailscale: Boolean = false,
     private val isCellular: (InetAddress) -> Boolean = { false },
 ) {
     fun allows(remote: InetAddress?, local: InetAddress?): Boolean {
@@ -102,7 +101,9 @@ class AccessPolicy(
         // Carriers hand out private-looking addresses too, so anything arriving on mobile data is
         // refused whatever it claims to come from.
         if (local != null && isCellular(AddressRanges.unmap(local))) return false
-        return AddressRanges.isLocal(remote) || (allowTailscale && AddressRanges.isCgnat(remote))
+        // Tailscale is a VPN like any other, but its addresses are also what carriers use. So both ends have to have one:
+        // the phone only does if Tailscale runs on it, as mobile data is already out.
+        return AddressRanges.isLocal(remote) || (local != null && AddressRanges.isCgnat(remote) && AddressRanges.isCgnat(local))
     }
 
     companion object {

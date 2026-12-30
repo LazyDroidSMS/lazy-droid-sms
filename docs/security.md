@@ -125,12 +125,12 @@ is running.
 
 In **Local network** mode a connection is let in when it comes from a private address
 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fc00::/7`, `fe80::/10`) or from
-the phone itself. Two more rules apply:
+the phone itself. Two more rules apply. Neither is a setting:
 
 - **Nothing is accepted over mobile data**, whatever address it claims to come from. Mobile
   carriers hand out private-looking addresses too, and some give phones a public IPv6 address.
-- **Tailscale addresses** (`100.64.0.0/10`) are refused unless you turn on **Also allow Tailscale
-  addresses**. Carriers use the same range, so leave it off if you don't use Tailscale.
+- **Tailscale counts as a VPN.** Its addresses (`100.64.0.0/10`) are let in if the phone was reached at
+  its own Tailscale address. Carriers use the same range, so everywhere else these addresses are refused.
 
 A refused connection gets `403` with an empty body over HTTP. Over HTTPS it is closed before the
 TLS handshake.
@@ -147,7 +147,7 @@ flowchart TD
     cell -- yes --> refuse
     cell -- no --> private{From a private<br/>address?}
     private -- yes --> key
-    private -- no --> ts{Tailscale address, and<br/>Tailscale allowed?}
+    private -- no --> ts{From one Tailscale<br/>address to another?}
     ts -- yes --> key
     ts -- no --> refuse
     key[Let in: the API key<br/>and its scopes are checked next]
@@ -162,7 +162,7 @@ By default the server speaks plain **HTTP** on the port you choose. Treat the ph
 server:
 
 - **Turn on [HTTPS](https.md)** so API keys and messages are encrypted on the network. With HTTPS
-  on, plain HTTP only answers on the phone itself unless you allow it.
+  on, plain HTTP only answers on the phone itself.
 - **Use a trusted network.** Over plain HTTP on shared or public Wi-Fi, anyone nearby could see API
   traffic, including your key.
 - **For access from outside your network, use a VPN** such as Tailscale or WireGuard, or the

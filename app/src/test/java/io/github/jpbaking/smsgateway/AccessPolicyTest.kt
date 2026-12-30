@@ -18,10 +18,10 @@ class AccessPolicyTest {
     private val wifi = ip("192.168.1.20")
     private val mobile = ip("10.44.3.7")
     private val mobileV6 = ip("2001:db8:1::7")
-    private val cellular = setOf(mobile, mobileV6)
+    private val mobileCgnat = ip("100.70.2.7")
+    private val cellular = setOf(mobile, mobileV6, mobileCgnat)
 
-    private fun policy(mode: ListenMode, tailscale: Boolean = false) =
-        AccessPolicy(mode, tailscale, isCellular = { it in cellular })
+    private fun policy(mode: ListenMode) = AccessPolicy(mode, isCellular = { it in cellular })
 
     @Test
     fun localRangesAreRecognised() {
@@ -96,19 +96,25 @@ class AccessPolicyTest {
 
     @Test
     fun lanRefusesAnythingThatArrivesOnMobileData() {
-        val lan = policy(ListenMode.LAN, tailscale = true)
+        val lan = policy(ListenMode.LAN)
         // Even from addresses that look private: carriers hand those out too.
         assertFalse(lan.allows(ip("10.44.3.99"), mobile))
         assertFalse(lan.allows(ip("100.70.1.1"), mobile))
+        assertFalse(lan.allows(ip("100.70.1.1"), mobileCgnat))
         assertFalse(lan.allows(ip("fd00::5"), mobileV6))
         // The same callers are fine when they arrive on Wi-Fi.
         assertTrue(lan.allows(ip("10.44.3.99"), wifi))
     }
 
     @Test
-    fun tailscaleAddressesNeedTheirSwitch() {
-        assertFalse(policy(ListenMode.LAN).allows(ip("100.100.1.2"), ip("100.100.1.1")))
-        assertTrue(policy(ListenMode.LAN, tailscale = true).allows(ip("100.100.1.2"), ip("100.100.1.1")))
-        assertFalse(policy(ListenMode.LAN, tailscale = true).allows(ip("8.8.8.8"), ip("100.100.1.1")))
+    fun tailscaleIsAVpnLikeAnyOther() {
+        val lan = policy(ListenMode.LAN)
+        assertTrue(lan.allows(ip("100.100.1.2"), ip("100.100.1.1")))
+        assertTrue(lan.allows(ip("fd7a:115c:a1e0::2"), ip("fd7a:115c:a1e0::1")))
+        // The same addresses are a carrier's if they arrive anywhere else.
+        assertFalse(lan.allows(ip("100.100.1.2"), wifi))
+        assertFalse(lan.allows(ip("100.100.1.2"), null))
+        assertFalse(lan.allows(ip("8.8.8.8"), ip("100.100.1.1")))
+        assertFalse(policy(ListenMode.TUNNEL_ONLY).allows(ip("100.100.1.2"), ip("100.100.1.1")))
     }
 }

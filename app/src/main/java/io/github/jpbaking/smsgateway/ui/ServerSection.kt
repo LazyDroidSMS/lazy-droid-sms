@@ -64,18 +64,8 @@ fun ServerSection(app: GatewayApp, running: Boolean) {
     )
 }
 
-/** Why plain HTTP stays on with HTTPS, and who can reach it. */
-@Composable
-private fun PlainHttpExplainer(httpOnLan: Boolean) {
-    Muted(
-        "Plain HTTP is still needed with HTTPS on: HTTPS and the Cloudflare Tunnel connect to it on this " +
-            "phone. " + if (httpOnLan) {
-                "Because \"Also allow plain HTTP from other devices\" is on, other devices can reach it too."
-            } else {
-                "Other devices can't reach it unless \"Also allow plain HTTP from other devices\" is on."
-            },
-    )
-}
+/** Why there is still an HTTP port with HTTPS on. */
+private const val PLAIN_HTTP = "With HTTPS on, other devices can only use HTTPS. Plain HTTP then only answers on this phone, for the Cloudflare Tunnel."
 
 @Composable
 private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boolean) {
@@ -85,9 +75,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
     var port by rememberSaveable { mutableStateOf(settings.port.toString()) }
     var httpsEnabled by rememberSaveable { mutableStateOf(settings.httpsEnabled) }
     var httpsPort by rememberSaveable { mutableStateOf(settings.httpsPort.toString()) }
-    var httpOnLan by rememberSaveable { mutableStateOf(settings.httpOnLan) }
     var listenMode by rememberSaveable { mutableStateOf(settings.listenMode) }
-    var allowTailscale by rememberSaveable { mutableStateOf(settings.allowTailscale) }
     var pending by remember { mutableStateOf<PendingChange?>(null) }
     // Read when the form opens or closes: the tunnel is set up on another page, and reading the
     // token means decrypting it.
@@ -95,11 +83,9 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
 
     fun reset() {
         listenMode = settings.listenMode
-        allowTailscale = settings.allowTailscale
         port = settings.port.toString()
         httpsEnabled = settings.httpsEnabled
         httpsPort = settings.httpsPort.toString()
-        httpOnLan = settings.httpOnLan
     }
 
     EditableSection(
@@ -110,9 +96,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
         dirty = port != settings.port.toString() ||
             httpsEnabled != settings.httpsEnabled ||
             httpsPort != settings.httpsPort.toString() ||
-            httpOnLan != settings.httpOnLan ||
-            listenMode != settings.listenMode ||
-            allowTailscale != settings.allowTailscale,
+            listenMode != settings.listenMode,
         onDiscard = ::reset,
         onSave = save@{
             val newPort = port.toIntOrNull()?.takeIf { it in 1024..65535 }
@@ -133,8 +117,6 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 return@save "\"${ListenMode.TUNNEL_ONLY.label}\" needs the Cloudflare Tunnel. Turn it on and add its " +
                     "token under Connect → Cloudflare Tunnel, or pick \"${ListenMode.LAN.label}\"."
             }
-            // Nothing outside this phone connects directly in "Tunnel only", so there are no other devices to allow.
-            val newHttpOnLan = httpOnLan && listenMode != ListenMode.TUNNEL_ONLY
 
             // What changes for clients, for the confirmation.
             val effects = buildList {
@@ -147,15 +129,6 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                                 "Tunnel. Connections over mobile data or from public addresses are refused."
                             ListenMode.ANYWHERE -> "Anything that can reach this phone can connect, which can " +
                                 "include the internet. Only the API key protects it."
-                        },
-                    )
-                }
-                if (allowTailscale != settings.allowTailscale && listenMode == ListenMode.LAN) {
-                    add(
-                        if (allowTailscale) {
-                            "Addresses in 100.64.0.0/10 (Tailscale) are let in."
-                        } else {
-                            "Addresses in 100.64.0.0/10 (Tailscale) are refused."
                         },
                     )
                 }
@@ -178,18 +151,15 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                             if (adminAfter) "https:// on port ${settings.adminHttpsPort}." else "http:// on port ${settings.adminPort}, not encrypted.",
                     )
                 }
-                val lanBefore = !settings.httpsEnabled || settings.httpOnLan
-                val lanAfter = !httpsEnabled || newHttpOnLan
-                if (lanBefore && !lanAfter) add("Plain HTTP stops answering other devices (the tunnel still works).")
-                if (!lanBefore && lanAfter) add("Plain HTTP answers other devices again.")
+                if (httpsEnabled != settings.httpsEnabled && listenMode != ListenMode.TUNNEL_ONLY) {
+                    add(if (httpsEnabled) "Plain HTTP stops answering other devices (the tunnel still works)." else "Plain HTTP answers other devices again.")
+                }
             }
             val commit = {
                 settings.port = newPort
                 settings.httpsEnabled = httpsEnabled
                 settings.httpsPort = newHttpsPort
-                settings.httpOnLan = newHttpOnLan
                 settings.listenMode = listenMode
-                settings.allowTailscale = allowTailscale
                 // The admin page uses HTTPS too, also while the server is stopped.
                 if (running && effects.isNotEmpty()) GatewayService.restart(context) else GatewayService.syncAdmin(context)
                 editing = false
@@ -217,15 +187,9 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                         "\"${ListenMode.LAN.label}\".",
                 )
             }
-            if (settings.listenMode == ListenMode.LAN) {
-                ValueRow("Tailscale addresses", if (settings.allowTailscale) "Allowed" else "Refused")
-            }
             HorizontalDivider()
             ValueRow("HTTP port", settings.port.toString(), monospace = true)
-            if (settings.httpsEnabled && settings.listenMode != ListenMode.TUNNEL_ONLY) {
-                ValueRow("Plain HTTP from other devices", if (settings.httpOnLan) "Allowed" else "Blocked")
-                PlainHttpExplainer(settings.httpOnLan)
-            }
+            if (settings.httpsEnabled && settings.listenMode != ListenMode.TUNNEL_ONLY) Muted(PLAIN_HTTP)
             HorizontalDivider()
             ValueRow("Serve HTTPS", onOff(settings.httpsEnabled))
             if (settings.httpsEnabled && settings.listenMode == ListenMode.TUNNEL_ONLY) {
@@ -256,19 +220,8 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                                 "Connect → Cloudflare Tunnel first."
                         },
                         enabled = available,
-                    ) {
-                        listenMode = m
-                        if (m == ListenMode.TUNNEL_ONLY) httpOnLan = false
-                    }
+                    ) { listenMode = m }
                 }
-            }
-            if (listenMode == ListenMode.LAN) {
-                SwitchRow(
-                    "Also allow Tailscale addresses",
-                    allowTailscale,
-                    { allowTailscale = it },
-                    detail = "100.64.0.0/10. Leave off unless you use Tailscale: mobile carriers use the same range.",
-                )
             }
             HorizontalDivider()
             OutlinedTextField(
@@ -279,30 +232,12 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
-            if (listenMode == ListenMode.TUNNEL_ONLY) {
-                // Locked off: in "Tunnel only" no other device connects, over HTTP or anything else.
-                SwitchRow(
-                    "Also allow plain HTTP from other devices",
-                    checked = false,
-                    onCheckedChange = {},
-                    detail = "Off in \"${ListenMode.TUNNEL_ONLY.label}\", where no other device can connect. " +
-                        "To let other devices in, set \"Who can connect\" to at least \"${ListenMode.LAN.label}\".",
-                    enabled = false,
-                )
-            } else if (httpsEnabled) {
-                SwitchRow(
-                    "Also allow plain HTTP from other devices",
-                    httpOnLan,
-                    { httpOnLan = it },
-                )
-                PlainHttpExplainer(httpOnLan)
-            }
             HorizontalDivider()
             SwitchRow(
                 "Serve HTTPS",
                 httpsEnabled,
                 { httpsEnabled = it },
-                detail = "Encrypts API keys and messages on the network.",
+                detail = "Encrypts API keys and messages on the network. $PLAIN_HTTP",
             )
             if (httpsEnabled) {
                 OutlinedTextField(

@@ -10,10 +10,8 @@ data class AdminSettings(
     val startOnBoot: Boolean,
     val ports: Ports,
     val listenMode: ListenMode,
-    val allowTailscale: Boolean,
     val httpsEnabled: Boolean,
     val httpsPort: Int,
-    val httpOnLan: Boolean,
     val eventStream: Boolean,
     val webhooksPhoneOnly: Boolean,
     val webhookRetrySeconds: Int,
@@ -32,11 +30,12 @@ data class AdminSettings(
     val backupKeep: Int,
 ) {
     fun toJson() = AdminSettingsJson(
-        startOnBoot, ports.http, nameOf(listenMode), allowTailscale, httpsEnabled, httpsPort, httpOnLan,
-        eventStream, webhooksPhoneOnly, webhookRetrySeconds, webhookRetryHours, retentionDays,
-        tunnel, hasTunnelToken, tunnelHostname,
-        autoUpdate, updateFrequency.name.lowercase(), updateWifiOnly,
-        backup, backupFrequency.name.lowercase(), backupKeep,
+        startOnBoot = startOnBoot, port = ports.http, listenMode = nameOf(listenMode), httpsEnabled = httpsEnabled, httpsPort = httpsPort,
+        eventStream = eventStream, webhooksPhoneOnly = webhooksPhoneOnly,
+        webhookRetrySeconds = webhookRetrySeconds, webhookRetryHours = webhookRetryHours, retentionDays = retentionDays,
+        tunnel = tunnel, hasTunnelToken = hasTunnelToken, tunnelHostname = tunnelHostname,
+        autoUpdate = autoUpdate, updateFrequency = updateFrequency.name.lowercase(), updateWifiOnly = updateWifiOnly,
+        backup = backup, backupFrequency = backupFrequency.name.lowercase(), backupKeep = backupKeep,
     )
 
     companion object {

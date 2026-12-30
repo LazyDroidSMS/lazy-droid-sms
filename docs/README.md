@@ -54,8 +54,8 @@ ways:
 </p>
 
 1. **The same Wi-Fi or LAN.** Works with the default settings.
-2. **A VPN** such as Tailscale or WireGuard, running on both the phone and your computer. For
-   Tailscale, turn on **Also allow Tailscale addresses** under [Who can connect](security.md#who-can-connect).
+2. **A VPN** such as Tailscale or WireGuard, running on both the phone and your computer.
+   With Tailscale, use the address that it gave the phone.
 3. **The built-in [Cloudflare Tunnel](tunnel.md)**, for a public HTTPS address that also works when
    the phone is on mobile data.
 

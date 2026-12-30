@@ -27,7 +27,7 @@ Make LazyDroidSMS the [default SMS app](default-sms-app.md) to get them right aw
    problem, not an API key problem.
 5. "Could not start on port …" in the app means another app is using that port. Pick another one.
 6. With [HTTPS](https.md) on, other devices can only use `https://` and the HTTPS port (8443 by
-   default), unless you allowed plain HTTP too.
+   default).
 7. Check **Connect → Server → Who can connect**. In **Tunnel only** nothing on the network can
    connect, and the Status tab shows no local address. If **Tunnel only** is greyed out, turn on
    the [Cloudflare Tunnel](tunnel.md) and add its token first.
@@ -40,7 +40,7 @@ closed instead, before the TLS handshake.
 - In **Local network** mode (the default) the caller must be on the same Wi-Fi, Ethernet or VPN as
   the phone, with a private address. Connections over mobile data and from public addresses are
   refused.
-- Using Tailscale? Turn on **Also allow Tailscale addresses** under **Connect → Server**.
+- Using Tailscale? It has to run on both devices, and you need the address that it gave the phone (`100.x.y.z`).
 - Port-forwarding from your router, or another VPN with unusual addresses? Those arrive from
   addresses the gateway doesn't count as local. Use the [Cloudflare Tunnel](tunnel.md), or switch to
   **Anywhere** if you understand what that opens up.

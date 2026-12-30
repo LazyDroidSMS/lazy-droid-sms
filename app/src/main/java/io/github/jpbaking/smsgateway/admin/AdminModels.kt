@@ -47,8 +47,6 @@ data class ConnectionJson(
     val cloudflare: Boolean = false,
     /** Whether Cloudflare Access let it through. */
     val access: Boolean = false,
-    /** Whether it comes from a Tailscale address. */
-    val tailscale: Boolean = false,
     /** The name of the admin key. */
     val key: String = "",
 )
@@ -140,10 +138,12 @@ data class AdminSettingsJson(
     val startOnBoot: Boolean,
     val port: Int,
     val listenMode: String,
-    val allowTailscale: Boolean,
+    /** Always, since 1.8.0. Only here because older clients need it. */
+    val allowTailscale: Boolean = true,
     val httpsEnabled: Boolean,
     val httpsPort: Int,
-    val httpOnLan: Boolean,
+    /** Never with HTTPS, since 1.8.0. Only here because older clients may look for it. */
+    val httpOnLan: Boolean = false,
     val eventStream: Boolean,
     val webhooksPhoneOnly: Boolean,
     val webhookRetrySeconds: Int,

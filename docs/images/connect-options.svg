@@ -86,8 +86,8 @@
 
     <g class="li">
       <circle cx="30" cy="358" r="3" fill="#A45CF0"/><text x="42" y="363">The VPN app runs on both devices</text>
-      <circle cx="30" cy="386" r="3" fill="#A45CF0"/><text x="42" y="391">Tailscale: turn on <tspan font-weight="700">Also allow</tspan></text>
-      <text x="42" y="411"><tspan font-weight="700">Tailscale addresses</tspan> on the gateway</text>
+      <circle cx="30" cy="386" r="3" fill="#A45CF0"/><text x="42" y="391">Use the address that the VPN</text>
+      <text x="42" y="411">gave the gateway phone</text>
     </g>
   </g>
 
