@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +43,12 @@ import io.github.jpbaking.smsgateway.design.Symbol
 import io.github.jpbaking.smsgateway.design.SymbolIcon
 import io.github.jpbaking.smsgateway.design.palette
 import io.github.jpbaking.smsgateway.design.symbolSize
+import kotlinx.coroutines.launch
 
 private const val RECENT_LIMIT = 200
+
+/** What deleting from the gateway can't do. */
+internal const val ELSEWHERE = "What was already sent to webhooks, loaded by apps or saved in backups stays there."
 
 /** The latest messages, newest first, optionally only received or only sent ones. */
 @Composable
@@ -53,6 +58,7 @@ internal fun MessagesScreen(app: GatewayApp) {
     var filter by rememberSaveable { mutableStateOf<Direction?>(null) }
     val shown = remember(messages, filter) { messages.orEmpty().filter { filter == null || it.direction == filter } }
     val isDefault = isDefaultSmsApp()
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
 
     ListPage(header = { TabHeader(Tab.MESSAGES, "What the gateway received and sent") }) { padding ->
         LazyColumn(
@@ -75,16 +81,29 @@ internal fun MessagesScreen(app: GatewayApp) {
                 }
             }
             if (messages != null && shown.isEmpty()) item { Muted("Nothing yet.", width) }
-            items(shown, key = { it.id }) { Box(width) { MessageRow(it) } }
+            items(shown, key = { it.id }) { Box(width) { MessageRow(it, onDelete = { deleting = it.id }) } }
             if (messages.orEmpty().size >= RECENT_LIMIT) {
                 item { Muted("Showing the latest $RECENT_LIMIT. Use GET /messages for older ones.", width) }
             }
         }
     }
+
+    deleting?.let { id ->
+        ConfirmDialog(
+            title = "Delete this text?",
+            text = "It's deleted from the gateway for good, so the API doesn't have it any more. The phone's own messages keep theirs.\n\n$ELSEWHERE",
+            confirmLabel = "Delete",
+            onDismiss = { deleting = null },
+            onConfirm = {
+                deleting = null
+                app.scope.launch { app.eraser.delete(id) }
+            },
+        )
+    }
 }
 
 @Composable
-private fun MessageRow(m: MessageEntity) = Panel {
+private fun MessageRow(m: MessageEntity, onDelete: () -> Unit) = Panel {
     val context = LocalContext.current
     val incoming = m.direction == Direction.IN
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -126,5 +145,9 @@ private fun MessageRow(m: MessageEntity) = Panel {
             MessageStatus.RECEIVED -> Symbol.TICK to muted
         }
         StateMark(m.status.name.lowercase().replaceFirstChar(Char::uppercase), symbol, tint)
+        // Not while it's being sent.
+        if (m.status != MessageStatus.QUEUED && m.status != MessageStatus.SENDING) {
+            IconButton(onClick = onDelete) { SymbolIcon(Symbol.DELETE, Modifier.symbolSize(20.dp), "Delete this text", muted) }
+        }
     }
 }

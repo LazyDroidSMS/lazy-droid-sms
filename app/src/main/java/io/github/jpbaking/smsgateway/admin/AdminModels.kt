@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * What this version can do, for clients that are newer than the phone. Add a name with every new part of the API, and
  * never take one away.
  */
-val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup")
+val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages")
 
 @Serializable
 data class AdminErrorJson(val error: String)

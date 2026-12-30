@@ -21,6 +21,19 @@ abstract class MessageDao {
     @Query("DELETE FROM messages")
     abstract suspend fun deleteAll()
 
+    /** Not while it's being sent. Says whether it was there, as 1 or 0. */
+    @Query("DELETE FROM messages WHERE id = :id AND status NOT IN ('QUEUED', 'SENDING')")
+    abstract suspend fun delete(id: String): Int
+
+    @Query("SELECT DISTINCT phoneNumber FROM messages")
+    abstract suspend fun numbers(): List<String>
+
+    @Query("SELECT id FROM messages WHERE phoneNumber = :number")
+    abstract suspend fun idsOf(number: String): List<String>
+
+    @Query("SELECT * FROM messages WHERE body = :body AND direction = :direction")
+    abstract suspend fun withBody(body: String, direction: Direction): List<MessageEntity>
+
     @Query("SELECT * FROM messages WHERE id = :id")
     abstract suspend fun get(id: String): MessageEntity?
 
@@ -192,6 +205,10 @@ abstract class EventDao {
 
     @Query("DELETE FROM events WHERE seq = :seq")
     abstract suspend fun delete(seq: Long)
+
+    /** The events about one message. Its ID can't be in a text like that, because quotes there are escaped. */
+    @Query("DELETE FROM events WHERE instr(payload, '\"id\":\"' || :messageId || '\"') > 0")
+    abstract suspend fun deleteOf(messageId: String): Int
 
     /** Uses up the next id, so that no event ever gets it. */
     @Transaction

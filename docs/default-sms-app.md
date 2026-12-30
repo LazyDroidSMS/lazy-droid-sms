@@ -54,7 +54,9 @@ It's laid out like the messaging app on Samsung Galaxy phones, and follows the p
   [issue](https://github.com/LazyDroidSMS/lazy-droid-sms/issues).
 
 **Deleting** a text here deletes it from the phone. The gateway's own list keeps its copy until it is
-[cleaned up](settings.md#storage).
+[cleaned up](settings.md#storage), unless you tick **Also delete it from the gateway**. For a conversation, that goes
+for all texts from and to its number. A text that is still being sent stays in the gateway. See
+[Deleting texts](settings.md#deleting-texts) for what that can't undo.
 
 **Blocking** a number stops its texts before they reach any app, so the gateway, the API and your
 webhooks don't get them either.

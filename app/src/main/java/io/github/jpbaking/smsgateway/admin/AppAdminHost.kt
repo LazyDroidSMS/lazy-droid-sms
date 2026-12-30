@@ -268,6 +268,8 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
     override suspend fun switchWebhook(id: String, on: Boolean) { app.db.webhooks().setEnabled(id, on) }
     override suspend fun deleteWebhook(id: String) { app.db.webhooks().delete(id) }
 
+    override suspend fun deleteMessage(id: String) = app.eraser.delete(id)
+
     private fun nameOf(caller: AdminCaller) = "Admin key \"${caller.name}\""
 
     // The rest

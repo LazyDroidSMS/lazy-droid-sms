@@ -3,6 +3,7 @@ package io.github.jpbaking.smsgateway.admin
 import io.github.jpbaking.smsgateway.backup.BackupFrequency
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
 import io.github.jpbaking.smsgateway.data.ApiKeys
+import io.github.jpbaking.smsgateway.data.Erased
 import io.github.jpbaking.smsgateway.data.Ports
 import io.github.jpbaking.smsgateway.data.Scope
 import io.github.jpbaking.smsgateway.data.Settings
@@ -53,6 +54,8 @@ interface AdminHost {
     suspend fun addWebhook(request: CreateWebhookRequest, by: AdminCaller): Pair<WebhookEntity, String>
     suspend fun switchWebhook(id: String, on: Boolean)
     suspend fun deleteWebhook(id: String)
+
+    suspend fun deleteMessage(id: String): Erased
 
     suspend fun stats(range: Range): StatsJson
     fun tunnelLog(): List<String>
@@ -141,6 +144,17 @@ class AdminApi(private val host: AdminHost) {
                     "DELETE" to { webhook(id); host.deleteWebhook(id); NOTHING },
                 )
             }
+            // Reading them takes an API key.
+            "messages" -> request.only(
+                path.size == 2,
+                "DELETE" to {
+                    when (host.deleteMessage(id)) {
+                        Erased.DONE -> NOTHING
+                        Erased.NOT_FOUND -> throw AdminException(404, "There is no message with the ID $id.")
+                        Erased.STILL_SENDING -> throw AdminException(409, "This message is still being sent. Try again when that's done.")
+                    }
+                },
+            )
             "stats" -> request.only(path.size == 1, "GET" to { ok(host.stats(range(request))) })
             "tunnel" -> request.only(path.size == 2 && id == "log", "GET" to { ok(LogJson(host.tunnelLog())) })
             "update" -> request.only(

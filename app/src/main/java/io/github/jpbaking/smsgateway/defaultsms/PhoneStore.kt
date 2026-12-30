@@ -49,7 +49,10 @@ data class PhoneMessage(
     val attachments: List<Attachment> = emptyList(),
     /** An MMS that is announced but not downloaded yet. */
     val notDownloaded: Boolean = false,
-)
+) {
+    /** The gateway only has texts. */
+    val isMms: Boolean get() = uri.authority == Telephony.Mms.CONTENT_URI.authority
+}
 
 /**
  * The phone's own message store, which every messaging app shares. Unlike the gateway's database it
