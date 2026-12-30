@@ -39,7 +39,6 @@ data class GatewaySettingsSnapshot(
     val tunnelEnabled: Boolean = false,
     val tunnelMode: String = TunnelMode.TOKEN.name,
     val tunnelToken: String? = null,
-    val tunnelHostname: String = "",
     val eventStreamEnabled: Boolean = false,
     val httpsEnabled: Boolean = false,
     val httpsPort: Int = Settings.DEFAULT_HTTPS_PORT,
@@ -135,7 +134,6 @@ object GatewayBackupCodec {
             tunnelEnabled = s.tunnelEnabled,
             tunnelMode = s.tunnelMode.name,
             tunnelToken = s.tunnelToken,
-            tunnelHostname = s.tunnelHostname,
             eventStreamEnabled = s.eventStreamEnabled,
             httpsEnabled = s.httpsEnabled,
             httpsPort = s.httpsPort,
@@ -324,7 +322,6 @@ object GatewayBackupCodec {
                 tunnelEnabled = st.tunnelEnabled
                 tunnelMode = TunnelMode.entries.firstOrNull { it.name == st.tunnelMode } ?: TunnelMode.TOKEN
                 tunnelToken = st.tunnelToken
-                tunnelHostname = st.tunnelHostname
                 httpsEnabled = st.httpsEnabled
                 httpsPort = st.httpsPort
                 listenMode = ListenMode.entries.firstOrNull { it.name == st.listenMode } ?: ListenMode.LAN

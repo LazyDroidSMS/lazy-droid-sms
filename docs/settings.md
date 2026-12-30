@@ -120,7 +120,9 @@ opening ports.
 | --- | --- | --- |
 | **Enable tunnel** | Off | Starts the tunnel whenever the server or the [admin page](admin.md) runs. Turning it on asks you to confirm, since it makes the API reachable from the internet |
 | **Tunnel token** | none | The token from the Cloudflare dashboard. Stored encrypted. **Remove token** deletes it |
-| **Public hostname** | none | Only for display: the app shows it as the public URL, e.g. `https://sms.example.com` |
+
+Once it's connected, the card shows the public address of the API, and that of the admin page if the tunnel leads there too. The app
+learns them from Cloudflare, so there is nothing to type.
 
 The **Log** card shows what cloudflared is doing, which helps when a token is rejected or the
 tunnel won't connect.

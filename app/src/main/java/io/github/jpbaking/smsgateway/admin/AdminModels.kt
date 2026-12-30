@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * What this version can do, for clients that are newer than the phone. Add a name with every new part of the API, and
  * never take one away.
  */
-val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages")
+val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes")
 
 @Serializable
 data class AdminErrorJson(val error: String)
@@ -81,6 +81,9 @@ data class TunnelJson(
     val state: String,
     val problem: String?,
     val connections: Int,
+    /** The public hostnames of the API and of the admin page, as Cloudflare has told the tunnel. Null without one. */
+    val apiHostname: String? = null,
+    val adminHostname: String? = null,
 )
 
 /** Texts since midnight on the phone. */
@@ -151,6 +154,7 @@ data class AdminSettingsJson(
     val retentionDays: Int,
     val tunnel: Boolean,
     val hasTunnelToken: Boolean,
+    /** Read only since 1.8.0, and the same as `tunnel.apiHostname` of the status. Only here because older clients need it. */
     val tunnelHostname: String,
     val autoUpdate: Boolean,
     val updateFrequency: String,

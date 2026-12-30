@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.lanAddresses
 import io.github.jpbaking.smsgateway.tunnel.AccessCheck
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
+import io.github.jpbaking.smsgateway.tunnel.ofAdmin
 import kotlinx.coroutines.launch
 
 /** The row on Connect: whether the admin page is open, and to whom. */
@@ -73,7 +75,9 @@ internal fun AdminSection(app: GatewayApp) {
     val certificate = remember(changes) { settings.adminTlsMaterial() }
     val certificateSource = remember(changes) { settings.adminTlsSource }
     val serverCertificate = remember(changes) { settings.tlsMaterial() }
-    val hostname = remember(changes) { settings.adminHostname }
+    val tunnel by app.tunnel.state.collectAsStateWithLifecycle()
+    val routes by app.tunnel.routes.collectAsStateWithLifecycle()
+    val hostname = remember(changes, routes, tunnel) { routes.ofAdmin(settings).takeIf { tunnel is TunnelState.Connected } }
 
     /** Saves both switches, unless the ports don't work out. */
     fun apply(newEnabled: Boolean, newOnLan: Boolean) {
@@ -109,7 +113,7 @@ internal fun AdminSection(app: GatewayApp) {
                 if (running.plainOnLan) AddressRow(Symbol.NETWORK, "http://$ip:${running.port}", "On the local network, not encrypted")
             }
             AddressRow(Symbol.PHONE, "http://localhost:${running.port}", "In a browser on this phone")
-            if (hostname.isNotEmpty()) AddressRow(Symbol.CLOUD, "https://$hostname", "From anywhere, through the tunnel")
+            if (hostname != null) AddressRow(Symbol.CLOUD, "https://$hostname", "From anywhere, through the tunnel")
         }
         HorizontalDivider()
         SwitchRow(
@@ -151,7 +155,7 @@ internal fun AdminSection(app: GatewayApp) {
             changes++
         },
     )
-    if (app.tunnel.isBundled) AdminTunnelCard(app, hostname, enabled, onSaved = { changes++ })
+    if (app.tunnel.isBundled) AdminTunnelCard(settings.adminPort, hostname, enabled, connected = tunnel is TunnelState.Connected)
 
     if (confirmLan) {
         ConfirmDialog(
@@ -320,101 +324,57 @@ private fun AdminPorts(app: GatewayApp, https: Boolean, hasCertificate: Boolean,
 
 /** The way in from the internet: the tunnel of the server, with a hostname of its own and Cloudflare Access in front. */
 @Composable
-private fun AdminTunnelCard(app: GatewayApp, hostname: String, enabled: Boolean, onSaved: () -> Unit) {
+private fun AdminTunnelCard(port: Int, hostname: String?, enabled: Boolean, connected: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val settings = app.settings
-    val tunnel by app.tunnel.state.collectAsStateWithLifecycle()
-    var editing by rememberSaveable { mutableStateOf(false) }
-    var typed by rememberSaveable { mutableStateOf(hostname) }
     var checking by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<AccessCheck?>(null) }
+    var found by remember(hostname) { mutableStateOf<AccessCheck?>(null) }
 
-    fun check() {
+    suspend fun check(name: String) {
         checking = true
         found = null
-        scope.launch {
-            found = AccessCheck.of(settings.adminHostname)
+        try {
+            found = AccessCheck.of(name)
+        } finally {
             checking = false
         }
     }
+    // Nobody has to enter the hostname here, so nobody would think of checking it either.
+    LaunchedEffect(hostname, enabled) { if (hostname != null && enabled) check(hostname) }
 
-    EditableSection(
-        title = "From the internet",
-        symbol = Symbol.CLOUD,
-        editing = editing,
-        onEditingChange = { editing = it },
-        dirty = typed != hostname,
-        onDiscard = { typed = hostname },
-        onSave = save@{
-            val name = bareHostname(typed) ?: return@save "This has to look like phone-admin.example.com."
-            if (name.isNotEmpty() && name == bareHostname(settings.tunnelHostname)) {
-                return@save "This is the hostname of the API. The admin page needs another one."
+    Section("From the internet", Symbol.CLOUD) {
+        Muted("The Cloudflare Tunnel of the API can lead here too, with a second hostname.")
+        if (enabled && !connected) Muted("The tunnel isn't connected right now. It's under Connect > Cloudflare Tunnel.")
+        if (hostname != null) {
+            ValueRow("Public hostname", hostname)
+            when (found) {
+                AccessCheck.PROTECTED -> StateMark("Cloudflare lets no strangers through to the login page", Symbol.GOOD)
+                AccessCheck.OPEN -> Wrong("Anyone on the internet can open the login page. Put Cloudflare Access in front, as in step 1.")
+                AccessCheck.UNCLEAR -> Muted("Cloudflare takes this phone for a robot, so it can't tell. Open the address in a private window of a browser instead.")
+                AccessCheck.ELSEWHERE -> Wrong("This hostname doesn't lead to the admin page. Check the service URL in step 2.")
+                AccessCheck.TUNNEL_DOWN -> Wrong("Cloudflare is there, but doesn't reach the admin page. Is the tunnel connected, and the service URL right?")
+                AccessCheck.UNREACHABLE -> Wrong("Nothing answers there. A new hostname can take some minutes. Is this phone online?")
+                null -> Unit
             }
-            settings.adminHostname = name
-            typed = name
-            found = null
-            editing = false
-            onSaved()
-            if (name.isNotEmpty() && enabled && tunnel is TunnelState.Connected) check()
-            null
-        },
-        view = {
-            Muted("The Cloudflare Tunnel of the API can lead here too, with a second hostname.")
-            if (enabled && tunnel !is TunnelState.Connected) {
-                Muted("The tunnel isn't connected right now. It's under Connect > Cloudflare Tunnel.")
-            }
-            ValueRow("Public hostname", hostname.ifEmpty { "Not set" })
-            if (hostname.isNotEmpty()) {
-                when (found) {
-                    AccessCheck.PROTECTED -> StateMark("Cloudflare lets no strangers through to the login page", Symbol.GOOD)
-                    AccessCheck.OPEN -> Wrong("Anyone on the internet can open the login page. Put Cloudflare Access in front, as in step 1.")
-                    AccessCheck.UNCLEAR -> Muted("Cloudflare takes this phone for a robot, so it can't tell. Open the address in a private window of a browser instead.")
-                    AccessCheck.ELSEWHERE -> Wrong("This hostname doesn't lead to the admin page. Check the service URL in step 2.")
-                    AccessCheck.TUNNEL_DOWN -> Wrong("Cloudflare is there, but doesn't reach the admin page. Is the tunnel connected, and the service URL right?")
-                    AccessCheck.UNREACHABLE -> Wrong("Nothing answers there. A new hostname can take some minutes. Is this phone online?")
-                    null -> Unit
-                }
-                SymbolButton(if (checking) "Checking\u2026" else "Check if it's protected", Symbol.LOCK, enabled = enabled && !checking) { check() }
-            }
-            if (hostname.isEmpty() || (found != null && found != AccessCheck.PROTECTED)) {
-                HorizontalDivider()
-                Text("1. Protect it with Cloudflare Access", style = MaterialTheme.typography.titleSmall)
-                Muted(
-                    "First of all, so that strangers never get to see the login page. At Cloudflare, under Zero Trust > Access controls > " +
-                        "Applications, add a self-hosted application for a new hostname, such as phone-admin.example.com. Give it two policies: " +
-                        "\"Allow\" for your email address, to use the page in a browser, and " +
-                        "\"Service Auth\" for a service token, to use lds. It asks for the token when you log in.",
-                )
-                Text("2. Lead the tunnel here", style = MaterialTheme.typography.titleSmall)
-                Muted("Under Networking > Tunnels, open the same tunnel. Under Routes, add a published application with that name and this service URL:")
-                AddressRow(Symbol.LINK, "http://localhost:${settings.adminPort}", "Also with HTTPS on. Cloudflare encrypts the way to this phone")
-                TextButton(onClick = { openInBrowser(context, docsUrl("admin.md#from-anywhere")) }) { Text("Show me how") }
-                if (hostname.isEmpty()) {
-                    Text("3. Enter the hostname", style = MaterialTheme.typography.titleSmall)
-                    Muted("Tap Edit above. The app then shows the address, and can check if it's protected.")
-                }
-            }
-        },
-        edit = {
-            OutlinedTextField(
-                value = typed,
-                onValueChange = { typed = it.trim() },
-                label = { Text("Public hostname of the admin page") },
-                placeholder = { Text("phone-admin.example.com") },
-                supportingText = { Text("The one you gave it at Cloudflare. It's only for the address and the check here.") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            SymbolButton(if (checking) "Checking\u2026" else "Check if it's protected", Symbol.LOCK, enabled = enabled && !checking) { scope.launch { check(hostname) } }
+        }
+        if (hostname == null || (found != null && found != AccessCheck.PROTECTED)) {
+            HorizontalDivider()
+            Text("1. Protect it with Cloudflare Access", style = MaterialTheme.typography.titleSmall)
+            Muted(
+                "First of all, so that strangers never get to see the login page. At Cloudflare, under Zero Trust > Access controls > " +
+                    "Applications, add a self-hosted application for a new hostname, such as phone-admin.example.com. Give it two policies: " +
+                    "\"Allow\" for your email address, to use the page in a browser, and " +
+                    "\"Service Auth\" for a service token, to use lds. It asks for the token when you log in.",
             )
-        },
-    )
+            Text("2. Lead the tunnel here", style = MaterialTheme.typography.titleSmall)
+            Muted("Under Networking > Tunnels, open the same tunnel. Under Routes, add a published application with that name and this service URL:")
+            AddressRow(Symbol.LINK, "http://localhost:$port", "Also with HTTPS on. Cloudflare encrypts the way to this phone")
+            TextButton(onClick = { openInBrowser(context, docsUrl("admin.md#from-anywhere")) }) { Text("Show me how") }
+            if (hostname == null) Muted("The app then finds the hostname by itself, shows the address here, and checks if it's protected.")
+        }
+    }
 }
-
-/** Only the name, also from a whole address. Null if it can't be one. */
-internal fun bareHostname(text: String): String? =
-    text.trim().removePrefix("https://").substringBefore('/').lowercase().takeIf { it.isEmpty() || HOSTNAME.matches(it) }
-
-private val HOSTNAME = Regex("([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9-]{2,63}")
 
 @Composable
 private fun NumberField(label: String, value: String, hint: String, onChange: (String) -> Unit) = OutlinedTextField(

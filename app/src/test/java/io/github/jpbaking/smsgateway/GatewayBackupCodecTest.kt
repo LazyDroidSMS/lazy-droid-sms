@@ -15,7 +15,6 @@ class GatewayBackupCodecTest {
                 autoStart = true,
                 tunnelEnabled = true,
                 tunnelToken = "cf-secret-token",
-                tunnelHostname = "sms.example.com",
                 httpsEnabled = true,
                 httpsPort = 8443,
             ),

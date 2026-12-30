@@ -125,8 +125,8 @@ Cloudflare then sends you a code by email before it shows the page, which asks f
    enter the hostname from above.
 2. Set the service URL to `http://localhost:8088`. It stays plain HTTP, also with HTTPS on: Cloudflare encrypts the
    way to the phone.
-3. In the app, enter the hostname under **Connect → Admin page → From the internet**. The app then shows the address.
-   **Check if it's protected** opens it like a stranger would, and tells you whether Cloudflare stops them.
+3. In the app, open **Connect → Admin page → From the internet**. As soon as the tunnel is connected, the app finds the hostname by
+   itself, opens it like a stranger would, and tells you whether Cloudflare stops them. **Check if it's protected** does that again.
 
 **Local network** can stay off for that. If Access isn't there, the admin page in the browser reminds you too.
 

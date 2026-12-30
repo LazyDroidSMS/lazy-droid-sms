@@ -57,11 +57,6 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_ADMIN_ON_LAN, false)
         set(value) = prefs.edit().putBoolean(KEY_ADMIN_ON_LAN, value).apply()
 
-    /** The public hostname that leads to the admin port through the tunnel. Only used for display, like [tunnelHostname]. */
-    var adminHostname: String
-        get() = prefs.getString(KEY_ADMIN_HOSTNAME, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_ADMIN_HOSTNAME, value.trim()).apply()
-
     /** Whether devices on the local network get the admin port over HTTPS, and only so. */
     var adminHttps: Boolean
         get() = adminHttpsIf(httpsEnabled)
@@ -130,11 +125,6 @@ class Settings(context: Context) {
             }
             editor.apply()
         }
-
-    /** The public hostname set up for the tunnel in the dashboard. Only used for display. */
-    var tunnelHostname: String
-        get() = prefs.getString(KEY_TUNNEL_HOSTNAME, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_TUNNEL_HOSTNAME, value.trim()).apply()
 
     /** Whether `GET /api/v1/events` (Server-Sent Events) is served: 404 when off. See [settleEventStream] for the default. */
     var eventStreamEnabled: Boolean
@@ -236,7 +226,6 @@ class Settings(context: Context) {
         private const val KEY_ADMIN_ON_LAN = "admin_on_lan"
         private const val KEY_ADMIN_HTTPS_PORT = "admin_https_port"
         private const val KEY_ADMIN_HTTPS = "admin_https"
-        private const val KEY_ADMIN_HOSTNAME = "admin_hostname"
 
         /** Comes before the names of the certificate's settings, for the admin port's own one. */
         private const val ADMIN_TLS = "admin_"
@@ -253,7 +242,6 @@ class Settings(context: Context) {
         private const val KEY_TUNNEL_ENABLED = "tunnel_enabled"
         private const val KEY_TUNNEL_MODE = "tunnel_mode"
         private const val KEY_TUNNEL_TOKEN = "tunnel_token"
-        private const val KEY_TUNNEL_HOSTNAME = "tunnel_hostname"
         private const val KEY_PORT = "port"
         private const val KEY_API_KEY = "api_key"
         const val DEFAULT_RETRY_INTERVAL_SECONDS = 300

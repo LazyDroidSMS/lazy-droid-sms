@@ -62,6 +62,7 @@ import io.github.jpbaking.smsgateway.service.lanAddresses
 import io.github.jpbaking.smsgateway.service.localIpv4Addresses
 import io.github.jpbaking.smsgateway.stats.TextStats
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
+import io.github.jpbaking.smsgateway.tunnel.ofApi
 import io.github.jpbaking.smsgateway.updater.ApkInstaller
 
 internal val requiredPermissions: Array<String> = buildList {
@@ -188,6 +189,7 @@ private fun TodayCard(today: TextStats) = Section("Today", Symbol.TIME) {
 private fun AddressesCard(app: GatewayApp, state: ServerState) = Section("Reach the API at", Symbol.LINK) {
     val tunnelState by app.tunnel.state.collectAsStateWithLifecycle()
     val quickUrl by app.tunnel.quickUrl.collectAsStateWithLifecycle()
+    val routes by app.tunnel.routes.collectAsStateWithLifecycle()
     if (state !is ServerState.Running) {
         Muted("Nowhere while the server is stopped. Texts still arrive on the phone, but they aren't forwarded.")
         return@Section
@@ -195,8 +197,7 @@ private fun AddressesCard(app: GatewayApp, state: ServerState) = Section("Reach 
     if (tunnelState is TunnelState.Connected) {
         val url = when (app.settings.tunnelMode) {
             TunnelMode.QUICK -> quickUrl
-            TunnelMode.TOKEN -> app.settings.tunnelHostname.takeIf { it.isNotBlank() }
-                ?.let { "https://${it.removePrefix("https://")}" }
+            TunnelMode.TOKEN -> routes.ofApi(app.settings)?.let { "https://$it" }
         }
         url?.let { AddressRow(Symbol.CLOUD, it, "From the internet") }
     }

@@ -30,7 +30,10 @@ import io.github.jpbaking.smsgateway.design.Wrong
 import io.github.jpbaking.smsgateway.net.ListenMode
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
+import io.github.jpbaking.smsgateway.tunnel.Route
 import io.github.jpbaking.smsgateway.tunnel.TunnelState
+import io.github.jpbaking.smsgateway.tunnel.ofAdmin
+import io.github.jpbaking.smsgateway.tunnel.ofApi
 
 /** Settings and status for the built-in Cloudflare Tunnel, which makes the API reachable from the internet. */
 @Composable
@@ -59,7 +62,7 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
     var enabled by rememberSaveable { mutableStateOf(settings.tunnelEnabled) }
     var mode by rememberSaveable { mutableStateOf(settings.tunnelMode) }
     var tokenText by remember { mutableStateOf("") }
-    var hostname by rememberSaveable { mutableStateOf(settings.tunnelHostname) }
+    val routes by tunnel.routes.collectAsStateWithLifecycle()
     // Bumped when the saved token changes, to re-read it.
     var tokenVersion by remember { mutableIntStateOf(0) }
     val hasToken = remember(tokenVersion) { !settings.tunnelToken.isNullOrBlank() }
@@ -95,7 +98,6 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
         enabled = settings.tunnelEnabled
         mode = settings.tunnelMode
         tokenText = ""
-        hostname = settings.tunnelHostname
     }
 
     EditableSection(
@@ -105,8 +107,7 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
         onEditingChange = { editing = it },
         dirty = enabled != settings.tunnelEnabled ||
             mode != settings.tunnelMode ||
-            tokenText.isNotBlank() ||
-            hostname != settings.tunnelHostname,
+            tokenText.isNotBlank(),
         onDiscard = ::reset,
         onSave = save@{
             if (enabled && mode == TunnelMode.TOKEN && !hasToken && tokenText.isBlank()) {
@@ -118,7 +119,6 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
                     settings.tunnelToken = tokenText
                     tokenVersion++
                 }
-                settings.tunnelHostname = hostname
                 settings.tunnelMode = mode
                 settings.tunnelEnabled = enabled
                 tunnel.reload()
@@ -162,21 +162,12 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
             }
             if (settings.tunnelMode == TunnelMode.TOKEN) {
                 ValueRow("Token", if (hasToken) "Saved" else "Not set")
-                ValueRow("Public hostname", settings.tunnelHostname.ifBlank { "Not set" })
-                if (settings.adminEnabled) {
-                    ValueRow("Hostname of the admin page", settings.adminHostname.ifBlank { "Not set" })
-                    Muted("The same tunnel can lead to the admin page. How to set that up is under Connect > Admin page.")
-                }
             }
             if (settings.tunnelEnabled) {
                 Text(tunnelStatusText(state), style = MaterialTheme.typography.bodyLarge)
-                val url = when (settings.tunnelMode) {
-                    TunnelMode.QUICK -> quickUrl
-                    TunnelMode.TOKEN -> settings.tunnelHostname.takeIf { it.isNotBlank() }
-                        ?.let { "https://${it.removePrefix("https://")}" }
-                }
-                if (url != null && state is TunnelState.Connected) {
-                    SelectionContainer { Text(url, fontFamily = FontFamily.Monospace) }
+                if (state is TunnelState.Connected) when (settings.tunnelMode) {
+                    TunnelMode.QUICK -> quickUrl?.let { AddressRow(Symbol.CLOUD, it, "The API") }
+                    TunnelMode.TOKEN -> Hostnames(settings, routes)
                 }
             }
             if (settings.tunnelMode == TunnelMode.TOKEN && hasToken) {
@@ -220,13 +211,7 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                 )
-                OutlinedTextField(
-                    value = hostname,
-                    onValueChange = { hostname = it.trim() },
-                    label = { Text("Public hostname (optional, for display)") },
-                    placeholder = { Text("sms.example.com") },
-                    singleLine = true,
-                )
+                Muted("The app then shows the hostname by itself.")
             }
         },
     )
@@ -252,6 +237,27 @@ private fun TunnelSettings(app: GatewayApp, port: Int) {
                 if (leaving) leaveTunnelOnly()
             },
         )
+    }
+}
+
+/** Where the tunnel leads, as set up at Cloudflare. */
+@Composable
+private fun Hostnames(settings: Settings, routes: List<Route>) {
+    val api = routes.ofApi(settings)
+    val admin = routes.ofAdmin(settings).takeIf { settings.adminEnabled }
+    api?.let { AddressRow(Symbol.CLOUD, "https://$it", "The API") }
+    admin?.let { AddressRow(Symbol.CLOUD, "https://$it", "The admin page") }
+    if (api == null) {
+        Muted(
+            "No hostname leads to the API yet. At Cloudflare, add a published application to this tunnel, with the service URL " +
+                "http://localhost:${settings.port}. It shows up here by itself.",
+        )
+    }
+    if (admin == null && settings.adminEnabled) Muted("The same tunnel can lead to the admin page. How to set that up is under Connect > Admin page.")
+    // After a change of the port, for example. Another app on this phone may be meant, so it's only a hint.
+    val ports = listOf(settings.port, settings.httpsPort, settings.adminPort, settings.adminHttpsPort)
+    routes.filter { it.port != null && it.port !in ports }.forEach {
+        Muted("${it.hostname} leads to port ${it.port} on this phone, which isn't one of this app.")
     }
 }
 

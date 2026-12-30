@@ -21,6 +21,7 @@ data class AdminSettings(
     val hasTunnelToken: Boolean,
     /** Only when somebody changes it. Reading the settings never gives it away. */
     val newTunnelToken: String? = null,
+    /** Can't be changed: it comes from Cloudflare. */
     val tunnelHostname: String,
     val autoUpdate: Boolean,
     val updateFrequency: UpdateFrequency,

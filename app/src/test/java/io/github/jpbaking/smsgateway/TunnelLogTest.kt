@@ -1,7 +1,9 @@
 package io.github.jpbaking.smsgateway
 
 import io.github.jpbaking.smsgateway.tunnel.LogEvent
+import io.github.jpbaking.smsgateway.tunnel.Route
 import io.github.jpbaking.smsgateway.tunnel.TunnelLog
+import io.github.jpbaking.smsgateway.tunnel.hostnameOf
 import io.github.jpbaking.smsgateway.tunnel.restartDelayMillis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,6 +42,44 @@ class TunnelLogTest {
     @Test
     fun apiHostIsNotTheQuickTunnelUrl() {
         assertNull(TunnelLog.parse("2026-11-10T03:00:00Z INF Requesting new quick Tunnel on https://api.trycloudflare.com..."))
+    }
+
+    private val configured = """2026-11-10T03:00:00Z INF Updated to new configuration config="{\"ingress\":[""" +
+        """{\"hostname\":\"sms.example.com\",\"originRequest\":{},\"service\":\"http://localhost:8080\"},""" +
+        """{\"hostname\":\"phone-admin.example.com\",\"path\":\"^/x\\\\.y\",\"service\":\"http://localhost:8088\"},""" +
+        """{\"service\":\"http_status:404\"}],\"warp-routing\":{\"enabled\":false}}" version=3"""
+
+    @Test
+    fun hostnamesComeFromCloudflare() {
+        assertEquals(
+            LogEvent.Routes(
+                listOf(
+                    Route("sms.example.com", "", "http://localhost:8080"),
+                    Route("phone-admin.example.com", "^/x\\.y", "http://localhost:8088"),
+                ),
+            ),
+            TunnelLog.parse(configured),
+        )
+        assertNull(TunnelLog.parse("2026-11-10T03:00:00Z INF Updated to new configuration config=\"{broken\" version=3"))
+    }
+
+    @Test
+    fun aHostnameBelongsToThePortItLeadsTo() {
+        assertEquals(8080, Route("a", "", "http://localhost:8080").port)
+        assertEquals(8443, Route("a", "", "https://127.0.0.1:8443").port)
+        assertEquals(80, Route("a", "", "http://localhost").port)
+        listOf("http://192.168.1.50:8080", "http_status:404", "ssh://localhost:22", "tcp://localhost:8080", "", "http://a b")
+            .forEach { assertNull(it, Route("a", "", it).port) }
+
+        val routes = listOf(
+            Route("*.example.com", "", "http://localhost:8080"),
+            Route("part.example.com", "/api", "http://localhost:8080"),
+            Route("sms.example.com", "", "http://localhost:8080"),
+            Route("only-part.example.com", "/x", "http://localhost:8088"),
+        )
+        assertEquals("sms.example.com", routes.hostnameOf(8080, null))
+        assertEquals("only-part.example.com", routes.hostnameOf(8088, 8444))
+        assertNull(routes.hostnameOf(9000, null))
     }
 
     @Test

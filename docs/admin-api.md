@@ -40,7 +40,7 @@ far they are.
 {
   "time": 1798544543541,
   "version": "1.5.0",
-  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages"],
+  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes"],
   "connection": { "cloudflare": false, "access": false, "key": "my-laptop" },
   "server": {
     "state": "running",
@@ -51,7 +51,7 @@ far they are.
   },
   "phone": { "model": "Pixel 6a", "android": "17", "batteryPercent": 100, "charging": true, "batteryCelsius": 25.0 },
   "sims": [{ "subscriptionId": 1, "slot": 0, "displayName": "SIM 1", "carrierName": "Carrier", "number": null, "isDefaultSms": true }],
-  "tunnel": { "state": "off", "problem": null, "connections": 0 },
+  "tunnel": { "state": "off", "problem": null, "connections": 0, "apiHostname": null, "adminHostname": null },
   "today": { "received": 5, "sent": 2, "failed": 0, "onTheWay": 0, "bySim": [{ "slot": 0, "received": 5, "sent": 2 }] },
   "usage": {
     "cpuPercent": 0.5, "memoryBytes": 95200000, "phoneMemoryBytes": 5900000000, "phoneFreeMemoryBytes": 2500000000,
@@ -69,7 +69,8 @@ far they are.
 - **`features`** says what this version can do. If a name that you need is missing, the app on the phone is too old for it.
 - `server.state` is `running`, `stopped` or `failed`, with the reason in `problem`. An address is `from` the
   `internet` or the `local` network.
-- `tunnel.state` is `off`, `connecting`, `connected` or `problem`.
+- `tunnel.state` is `off`, `connecting`, `connected` or `problem`. `apiHostname` and `adminHostname` are the public hostnames that lead
+  to the API and to the admin page, as Cloudflare has told the tunnel.
 - `usage` is what the app itself needs. `cpuPercent` compares with an earlier request, so it's `null` in the first one.
 - `listeners` is how many apps follow the [event stream](events.md).
 - `update.activity` is `idle`, `checking`, `downloading` or `installing`. `alone` says whether an update needs nobody at the phone.
@@ -97,11 +98,11 @@ The answer has all settings, after the change.
 | `webhookRetrySeconds`, `webhookRetryHours` | 10 to 99999, and 1 to 720 |
 | `retentionDays` | How long messages are kept. 0 keeps them forever |
 | `tunnel` | `true` or `false` |
-| `tunnelHostname` | Only for display |
 | `tunnelToken` | Write only: the token, or the whole command from Cloudflare. `null` removes it. `hasTunnelToken` says whether there is one |
 | `autoUpdate`, `updateFrequency`, `updateWifiOnly` | The frequency is `daily`, `weekly` or `monthly` |
 | `backup`, `backupFrequency`, `backupKeep` | Backups by themselves, how often, and how many to keep |
 | `httpsEnabled`, `httpsPort` | Read only. Set up [HTTPS](https.md) on the phone |
+| `tunnelHostname` | Read only: the public hostname of the API, which the phone learns from Cloudflare. The same as `tunnel.apiHostname` of the status |
 | `allowTailscale`, `httpOnLan` | Read only, and always `true` and `false`. They were settings up to version 1.7.0, and only stay for older programs |
 
 A change that would cut the connection you're using is refused with `409`: the tunnel, if you come through it. The admin port's own settings aren't here at all, see

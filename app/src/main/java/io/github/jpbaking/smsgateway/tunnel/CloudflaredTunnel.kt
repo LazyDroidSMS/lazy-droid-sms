@@ -72,6 +72,10 @@ class CloudflaredTunnel(private val context: Context, private val settings: Sett
     private val _quickUrl = MutableStateFlow<String?>(null)
     val quickUrl: StateFlow<String?> = _quickUrl.asStateFlow()
 
+    /** What the tunnel leads to, as Cloudflare has told cloudflared. Empty until then. */
+    private val _routes = MutableStateFlow<List<Route>>(emptyList())
+    val routes: StateFlow<List<Route>> = _routes.asStateFlow()
+
     private val _log = MutableStateFlow<List<String>>(emptyList())
     val log: StateFlow<List<String>> = _log.asStateFlow()
 
@@ -168,6 +172,7 @@ class CloudflaredTunnel(private val context: Context, private val settings: Sett
         } finally {
             watcher.stop()
             _quickUrl.value = null
+            _routes.value = emptyList()
         }
     }
 
@@ -223,6 +228,7 @@ class CloudflaredTunnel(private val context: Context, private val settings: Sett
                                     }
                                 }
                                 is LogEvent.QuickTunnelUrl -> _quickUrl.value = event.url
+                                is LogEvent.Routes -> _routes.value = event.routes
                                 is LogEvent.Error -> lastError = event.message
                                 null -> Unit
                             }
