@@ -107,8 +107,9 @@ class GatewayApp : Application(), BackupHost {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        db = AppDatabase.create(this)
         settings = Settings(this)
+        settings.settleEventStream(existing = AppDatabase.exists(this))
+        db = AppDatabase.create(this)
         retireQuickTunnel()
         events = EventStream(db.events(), settings)
         eraser = MessageEraser(db, events)

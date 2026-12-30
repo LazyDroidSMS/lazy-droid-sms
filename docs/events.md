@@ -5,8 +5,11 @@ connection open to the phone, using [Server-Sent Events](https://html.spec.whatw
 It suits apps that can't receive webhooks, because nothing has to call **them**: a client app on
 another phone, a desktop dashboard, or a script behind NAT.
 
-It is **off by default**. While it's off, `GET /api/v1/events` isn't served at all and answers
-`404`, like any unknown path.
+It is **on by default** since version 1.7.0, but only an API key with the permission **Follow the event stream** can open it, and new
+keys don't have that until you tick it. If you installed an older version and updated it, the stream stays as it was: off, unless
+you turned it on. A [backup](settings.md#backup-and-restore) brings its own setting along.
+
+While it's off, `GET /api/v1/events` isn't served at all and answers `404`, like any unknown path.
 
 ```mermaid
 sequenceDiagram
@@ -21,10 +24,12 @@ sequenceDiagram
     G-->>C: live events, and ": ping" every 30 s
 ```
 
-## Turn it on
+## Turn it on or off
 
-In the app, go to **Connect → Event stream**, tap **Edit**, switch on **Serve the event stream**
+In the app, go to **Connect → Event stream**, tap **Edit**, switch **Serve the event stream** on or off
 and tap **Save**, then confirm. The card shows how many clients are connected.
+
+While it's on, recent events are kept in the database so that clients can catch up: as long as messages, and at most 10,000.
 
 Turning it off disconnects connected clients, makes the endpoint answer `404` again, and deletes the
 events that were stored for it. Your messages stay.

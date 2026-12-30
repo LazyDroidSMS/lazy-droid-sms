@@ -54,7 +54,7 @@ flowchart LR
    (**Connect → API keys → New key**). Tick **Send messages**, **Read all messages** and, for
    live updates, **Follow the event stream**. Leave the other permissions off: the app doesn't use
    them.
-2. For live updates, turn on **Connect → Event stream** on the gateway.
+2. For live updates, **Connect → Event stream** has to be on too. It is, unless the gateway was first installed before version 1.7.0.
 3. Install the companion APK on the other phone (Android 9 or newer). Download the latest
    `lds-companion-*.apk` from the
    [Releases page](https://github.com/LazyDroidSMS/lds-companion/releases) of the companion app. Its versions are

@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The optional Server-Sent Events stream at `GET /api/v1/events`.
+ * The Server-Sent Events stream at `GET /api/v1/events`, which can be turned off.
  *
  * While it's on, every event that webhooks get is also stored in the `events` table, with an
  * increasing id. A client that drops (Wi-Fi change, tunnel restart) reconnects with
