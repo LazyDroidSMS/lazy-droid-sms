@@ -73,7 +73,7 @@ flowchart LR
 To change any of this later, open **Settings**, tap the phone, and then **Name and connection**.
 
 Typing just `192.168.1.50:9000` or `sms.example.com` works too: an IP address gets `http://`,
-a host name gets `https://`.
+a host name gets `https://`, and so do the usual ports for HTTPS, such as `9443`.
 
 With an `http://` address the app shows a warning: the API key and your messages cross the network
 unencrypted, so anyone on the same Wi-Fi could read them. Use it on a network you trust, or turn on
@@ -107,9 +107,9 @@ This is a second connection, with an address and a key of its own. Without it, t
    admin key**, and name it after the phone that will use it.
 2. In the companion app, open **Settings**, tap the phone, and then **Set it up**.
 3. Enter the address of the admin page and the admin key, and tap **Save**. The port isn't that of the messages: it's 9001, or 9444
-   with HTTPS, unless you changed it.
-4. If the admin page has [HTTPS](https.md) with a self-signed certificate, the app shows its fingerprint. Compare it with the one in the
-   gateway app under **Connect → Admin page → Certificate**, and tap **Trust** only if they match.
+   with HTTPS, unless you changed it or [installed the gateway before version 1.8.0](settings.md#ports).
+4. If the admin page has [HTTPS](https.md) with a self-signed certificate, the app shows its fingerprint, unless it's the
+   one that you already trust for the messages. Compare it with the one in the gateway app under **Connect → Admin page → Certificate**, and tap **Trust** only if they match.
 
 To manage the phone from anywhere, give the admin page a hostname of its own on the [tunnel](admin.md#from-anywhere), and
 protect it with Cloudflare Access. The app signs in there with a service token: tap **Show** next to **Cloudflare Access** to enter it.
@@ -168,14 +168,15 @@ flowchart TD
 
 ## Self-signed certificates
 
-A gateway serving HTTPS with its own self-signed certificate isn't trusted by Android. When you tap
-**Save**, the app shows that certificate's SHA-256 fingerprint. Compare it with the one in the
-gateway app under **Connect → Server → Certificate**, and tap **Trust** only if they match. You can
-also paste the fingerprint into **Trusted fingerprint** yourself.
+A gateway serving HTTPS with its own self-signed certificate isn't trusted by Android. So the first
+time you connect to it, the app shows that certificate's SHA-256 fingerprint and asks. Compare it with
+the one in the gateway app under **Connect → Server → Certificate**, and tap **Trust** only if they
+match. This comes before anything else: the API key is only sent to a phone that you trust.
 
 The app then trusts exactly that certificate (it's pinned), whatever IP address or host name it's
 reached by, plus anything Android trusts anyway, such as the tunnel's certificate. If the gateway
-gets a new certificate, Save shows the new fingerprint to compare again.
+gets a new certificate, the app stops connecting. Tap **Save** under **Settings**, the phone, **Name and
+connection**, to compare the new fingerprint.
 
 ## Good to know
 
