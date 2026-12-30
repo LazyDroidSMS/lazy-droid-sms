@@ -12,12 +12,12 @@ sequenceDiagram
     participant C as Your app
     participant CF as Cloudflare
     participant T as cloudflared<br/>(on the phone)
-    participant G as Gateway API<br/>(localhost:8080)
+    participant G as Gateway API<br/>(localhost:9000)
     T->>CF: Connects out when the server starts
     Note over CF,T: No open ports or public IP needed
     C->>CF: HTTPS request to sms.example.com
     CF->>T: Passed down the tunnel
-    T->>G: http://localhost:8080
+    T->>G: http://localhost:9000
     G-->>C: The response goes back the same way
 ```
 
@@ -43,7 +43,8 @@ A free Cloudflare account and a domain on Cloudflare. The tunnel gets your own h
 2. On the install step, copy the token. It's the long string that starts with `eyJ` in the install
    command. You don't need to install anything.
 3. Open the tunnel, and under **Routes** choose **Add route → Published application**. Enter a hostname, for
-   example `sms.example.com`, and the service URL `http://localhost:8080` (use the port shown in the app).
+   example `sms.example.com`, and the service URL `http://localhost:9000` (use the port shown in the app:
+   it can be [another one](settings.md#ports)).
 4. In the app, open **Connect → Cloudflare Tunnel** and tap **Edit**. Turn on **Enable tunnel**, paste
    the token, and tap **Save**. The app asks you to confirm before it makes the API public.
 5. The tunnel starts whenever the server is running, and shows **Connected** once it's up. The app
@@ -79,7 +80,7 @@ the place where a leaked key costs the most.
 ## The admin page
 
 The same tunnel can also lead to the [admin page](admin.md): first protect a second hostname with Cloudflare Access, then
-add it to the tunnel with the service URL `http://localhost:8088`. The app shows its address too. While the admin page is on, the tunnel stays connected when you stop the server, so that
+add it to the tunnel with the service URL `http://localhost:9001`. The app shows its address too. While the admin page is on, the tunnel stays connected when you stop the server, so that
 you can start it again from anywhere. See [From anywhere](admin.md#from-anywhere).
 
 ## Protect with Cloudflare Access

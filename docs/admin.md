@@ -22,8 +22,8 @@ In the app, under **Connect → Admin page**:
 
 | From | How |
 | --- | --- |
-| The phone itself | Open `http://localhost:8088` in its browser |
-| Your own network | Turn on **Local network** on the same page. The app shows the address, for example `http://192.168.1.50:8088` |
+| The phone itself | Open `http://localhost:9001` in its browser |
+| Your own network | Turn on **Local network** on the same page. The app shows the address, for example `http://192.168.1.50:9001`. [Older installations](settings.md#ports) have other ports |
 | Anywhere | Through your Cloudflare Tunnel, see [below](#from-anywhere) |
 
 Open the address and enter the key.
@@ -35,8 +35,8 @@ flowchart LR
     browser([Browser with an admin key]) --> lan{From where?}
     lan -- the phone itself --> admin
     lan -- your network, if you allow it --> admin
-    lan -- Cloudflare Tunnel --> admin[Admin page<br/>port 8088]
-    app([Your app with an API key]) --> api[API for messages<br/>port 8080]
+    lan -- Cloudflare Tunnel --> admin[Admin page<br/>port 9001]
+    app([Your app with an API key]) --> api[API for messages<br/>port 9000]
     admin -. starts, stops, sets up .-> api
 ```
 
@@ -58,7 +58,7 @@ The admin page has its own switch for HTTPS and its own choice of a certificate,
      [as for the server](https.md).
 2. Under **Ports and HTTPS**, tap **Edit** and turn on **Serve HTTPS**.
 
-The local network then gets the admin page over HTTPS only, at port `8444`. Plain HTTP stays on the phone, for its own
+The local network then gets the admin page over HTTPS only, at port `9444`. Plain HTTP stays on the phone, for its own
 browser and the tunnel.
 
 - **Until you change it, the switch goes along with the server:** if you turn on HTTPS there, the admin page has it too,
@@ -100,8 +100,8 @@ flowchart LR
     app([Your app]) -- sms.example.com --> tunnel
     access -- knows you --> tunnel[The same tunnel]
     access -- a stranger --> stop[Stops here]
-    tunnel -- localhost:8088 --> admin[Admin page]
-    tunnel -- localhost:8080 --> api[API for messages]
+    tunnel -- localhost:9001 --> admin[Admin page]
+    tunnel -- localhost:9000 --> api[API for messages]
 ```
 
 ### Protect it with Cloudflare Access
@@ -123,7 +123,7 @@ Cloudflare then sends you a code by email before it shows the page, which asks f
 
 1. Under **Networking → Tunnels**, open the same tunnel. Under **Routes**, choose **Add route → Published application**, and
    enter the hostname from above.
-2. Set the service URL to `http://localhost:8088`. It stays plain HTTP, also with HTTPS on: Cloudflare encrypts the
+2. Set the service URL to `http://localhost:9001`. It stays plain HTTP, also with HTTPS on: Cloudflare encrypts the
    way to the phone.
 3. In the app, open **Connect → Admin page → From the internet**. As soon as the tunnel is connected, the app finds the hostname by
    itself, opens it like a stranger would, and tells you whether Cloudflare stops them. **Check if it's protected** does that again.

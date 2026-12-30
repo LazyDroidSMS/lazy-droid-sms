@@ -54,7 +54,7 @@
 
     <div class="terminal" role="figure" aria-label="Sending an SMS with curl, and the reply">
       <div class="terminal-bar"><span></span><span></span><span></span><p>send-sms.sh</p></div>
-      <pre><code><span class="t-prompt">$</span> curl -X POST http://192.168.1.50:8080/api/v1/messages \
+      <pre><code><span class="t-prompt">$</span> curl -X POST http://192.168.1.50:9000/api/v1/messages \
     -H <span class="t-str">"X-API-Key: sgw_your_key"</span> -H <span class="t-str">"Content-Type: application/json"</span> \
     -d <span class="t-str">'{"to": "+15551234567", "body": "Hello!", "simSlot": 0}'</span>
 

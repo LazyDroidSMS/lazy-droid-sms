@@ -31,7 +31,7 @@ data class GatewayBackupSnapshot(
 
 @Serializable
 data class GatewaySettingsSnapshot(
-    val port: Int = Settings.DEFAULT_PORT,
+    val port: Int = Settings.OLD_PORT,
     val autoStart: Boolean = false,
     val webhookRetryIntervalSeconds: Int = Settings.DEFAULT_RETRY_INTERVAL_SECONDS,
     val webhookRetryMaxHours: Int = Settings.DEFAULT_RETRY_MAX_HOURS,
@@ -41,7 +41,7 @@ data class GatewaySettingsSnapshot(
     val tunnelToken: String? = null,
     val eventStreamEnabled: Boolean = false,
     val httpsEnabled: Boolean = false,
-    val httpsPort: Int = Settings.DEFAULT_HTTPS_PORT,
+    val httpsPort: Int = Settings.OLD_HTTPS_PORT,
     val listenMode: String = ListenMode.LAN.name,
     val webhooksPhoneOnly: Boolean = false,
     val tlsSource: String? = null,

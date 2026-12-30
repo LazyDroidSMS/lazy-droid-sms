@@ -83,7 +83,7 @@ them under these names.
 4. Send a message:
 
 ```sh
-curl -X POST http://PHONE_IP:8080/api/v1/messages \
+curl -X POST http://PHONE_IP:9000/api/v1/messages \
   -H "X-API-Key: sgw_your_key" -H "Content-Type: application/json" \
   -d '{"to": "+15551234567", "body": "Hello!", "simSlot": 0}'
 ```

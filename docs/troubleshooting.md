@@ -23,10 +23,10 @@ Make LazyDroidSMS the [default SMS app](default-sms-app.md) to get them right aw
 2. Use the exact address shown in the app. The phone's IP changes when it joins another network.
 3. Are both devices on the same network? Guest Wi-Fi and "AP isolation" often block devices from
    reaching each other.
-4. Try `curl http://<phone-ip>:8080/health` from the computer. If that times out, it's a network
+4. Try `curl http://<phone-ip>:9000/health` from the computer. If that times out, it's a network
    problem, not an API key problem.
 5. "Could not start on port …" in the app means another app is using that port. Pick another one.
-6. With [HTTPS](https.md) on, other devices can only use `https://` and the HTTPS port (8443 by
+6. With [HTTPS](https.md) on, other devices can only use `https://` and the HTTPS port (9443 by
    default).
 7. Check **Connect → Server → Who can connect**. In **Tunnel only** nothing on the network can
    connect, and the Status tab shows no local address. If **Tunnel only** is greyed out, turn on

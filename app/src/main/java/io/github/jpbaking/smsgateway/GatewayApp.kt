@@ -108,7 +108,7 @@ class GatewayApp : Application(), BackupHost {
         super.onCreate()
         instance = this
         settings = Settings(this)
-        settings.settleEventStream(existing = AppDatabase.exists(this))
+        settings.settleDefaults(existing = AppDatabase.exists(this))
         db = AppDatabase.create(this)
         retireQuickTunnel()
         events = EventStream(db.events(), settings)

@@ -3,7 +3,7 @@
 The gateway can serve its API over HTTPS, so API keys and message text are encrypted on the network.
 In the app, open **Connect → Server**. Under **Certificate**, tap **Set up** and pick one of three ways
 to get a certificate. Then tap **Edit** on the **Server** card, turn on **Serve HTTPS**, pick a port
-(default `8443`), and tap **Save**:
+(default `9443`), and tap **Save**:
 
 | Option | Use it when |
 | --- | --- |
@@ -24,18 +24,18 @@ locally.
 
 | Setting | Other devices | The tunnel |
 | --- | --- | --- |
-| HTTPS off | `http://PHONE_IP:8080` | works |
-| HTTPS on | `https://PHONE_IP:8443` only | works |
+| HTTPS off | `http://PHONE_IP:9000` | works |
+| HTTPS on | `https://PHONE_IP:9443` only | works |
 
 ```mermaid
 flowchart LR
     dev[Other devices]
     subgraph phone[Gateway phone]
-        https[HTTPS<br/>port 8443]
-        http[Plain HTTP<br/>port 8080]
+        https[HTTPS<br/>port 9443]
+        http[Plain HTTP<br/>port 9000]
         cfd[cloudflared]
     end
-    dev -- "https://PHONE_IP:8443" --> https
+    dev -- "https://PHONE_IP:9443" --> https
     https -- "on the phone itself" --> http
     cfd -- "on the phone itself" --> http
 ```
@@ -62,11 +62,11 @@ the **SHA-256 fingerprint** so you can check you have the right one.
 
 ```bash
 # Fetch the certificate once, then compare its fingerprint with the one in the app.
-openssl s_client -connect 192.168.1.50:8443 </dev/null 2>/dev/null | openssl x509 > gateway.pem
+openssl s_client -connect 192.168.1.50:9443 </dev/null 2>/dev/null | openssl x509 > gateway.pem
 openssl x509 -in gateway.pem -noout -fingerprint -sha256
 
 # Then trust only that certificate.
-curl --cacert gateway.pem https://192.168.1.50:8443/health
+curl --cacert gateway.pem https://192.168.1.50:9443/health
 ```
 
 Avoid `curl -k` / "skip verification" outside quick tests: it accepts anyone's certificate, which

@@ -1,6 +1,7 @@
 # API reference
 
-Base URL: `http://<phone-ip>:<port>`, shown in the app. The default port is `8080`.
+Base URL: `http://<phone-ip>:<port>`, shown in the app. The default port is `9000`,
+or `8080` if you [installed the app before version 1.8.0](settings.md#ports).
 
 - Requests and responses are JSON (`Content-Type: application/json`).
 - Every `/api/v1` endpoint needs an API key, sent as `X-API-Key: <key>` **or**
