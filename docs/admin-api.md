@@ -24,6 +24,7 @@ curl -H "Authorization: Bearer sga-7k3m-..." http://192.168.1.50:8088/api/v1/sta
 | `POST keys/{id}/regenerate` | Gives it a new value. The old one stops working at once |
 | [`GET webhooks`, `POST webhooks`](#webhooks) | Lists all webhooks, or adds one |
 | `PATCH webhooks/{id}`, `DELETE webhooks/{id}` | Switches a webhook on or off, or deletes it |
+| `DELETE messages/{id}` | Deletes a text from the gateway for good, see [Messages](#messages). `409` while it's still being sent |
 | [`GET stats`](#statistics) | The [statistics](settings.md#statistics) |
 | `GET tunnel/log` | The last lines of the tunnel's log, as `{"lines": […]}` |
 | `POST backup` | Saves a backup to the folder that was chosen on the phone. `409` if there is none |
@@ -39,7 +40,7 @@ far they are.
 {
   "time": 1798544543541,
   "version": "1.5.0",
-  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup"],
+  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages"],
   "connection": { "cloudflare": false, "access": false, "tailscale": false, "key": "my-laptop" },
   "server": {
     "state": "running",
@@ -136,6 +137,12 @@ A change that would cut the connection you're using is refused with `409`: the t
 
 This API sees and changes all webhooks, not only its own. `createdVia` says where one came from: `phone`, `api`, `admin`, or
 `unknown` if it's older than that. `createdBy` is the name of the key. `PATCH webhooks/{id}` takes `enabled`.
+
+## Messages
+
+This API can delete a text, but not show any. The `id` is the one from [the other API](api.md#the-message-object). It's gone from the
+gateway's list, from the API and from the events that are kept for the [event stream](events.md), whose clients get a `resync`.
+[Some copies stay](settings.md#deleting-texts).
 
 ## Statistics
 

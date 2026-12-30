@@ -30,7 +30,8 @@ flowchart LR
   the phone's contacts when the number is saved there (it asks for the contacts permission; without
   it, numbers are shown).
 - **Threads** with sent and received bubbles, day separators, and each sent message's status
-  (`Sending…`, `Sent`, `Delivered`, or `Not sent`, tap to retry). Long-press a message to copy it.
+  (`Sending…`, `Sent`, `Delivered`, or `Not sent`, tap to retry). Touch and hold a message to copy it, or to
+  [delete it](#delete-texts) if you manage the phone.
 - **Reply and start new chats**: pick a contact, a recent conversation, or type a number.
 - **SIM picked for you**: a reply goes out on the SIM the newest *received* message in that
   conversation came in on, so the other side sees the reply from the number they texted. Without a
@@ -121,6 +122,15 @@ protect it with Cloudflare Access. The app signs in there with a service token: 
   stop until you enter another.
 - What the [admin page can't do](admin.md#what-it-cant-do), the app can't do either, for example set up HTTPS or create admin keys.
 - **Stop managing it here** makes the app forget the admin key, and keeps the conversations.
+
+### Delete texts
+
+Touch and hold a text, and tap **Delete**. The app asks first, and names the phone. This needs the admin key, because an API key
+can't delete, and version 1.7.0 or newer on the gateway phone.
+
+- The text is deleted from the gateway for good, and it disappears from every other companion app that is connected.
+- The gateway phone's own messages keep their copy, and so do [backups, webhooks and other apps](settings.md#deleting-texts).
+- A text that is still being sent can't be deleted yet.
 
 ## How it stays up to date
 

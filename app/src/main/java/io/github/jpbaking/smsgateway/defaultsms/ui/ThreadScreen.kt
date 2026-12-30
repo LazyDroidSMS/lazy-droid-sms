@@ -87,6 +87,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.R
+import io.github.jpbaking.smsgateway.data.Erased
 import io.github.jpbaking.smsgateway.defaultsms.Attachment
 import io.github.jpbaking.smsgateway.defaultsms.OneTimeCode
 import io.github.jpbaking.smsgateway.defaultsms.PhoneContact
@@ -168,10 +169,13 @@ internal fun ThreadScreen(app: GatewayApp, threadId: Long, focus: String?, back:
     }
 
     Column(Modifier.fillMaxSize()) {
-        ThreadBar(app, address, loaded?.people?.get(address), addresses.joinToString { app.phoneContacts.nameOrNumber(it) }, group, back) {
+        ThreadBar(app, address, loaded?.people?.get(address), addresses.joinToString { app.phoneContacts.nameOrNumber(it) }, group, back) { alsoGateway ->
             app.messagingPrefs.forget(setOf(threadId))
             draft = ""
-            scope.launch(Dispatchers.IO) { app.phoneStore.deleteThread(threadId) }
+            app.scope.launch(Dispatchers.IO) {
+                app.phoneStore.deleteThread(threadId)
+                if (alsoGateway) app.eraser.deleteConversation(address)
+            }
             back()
         }
         LazyColumn(
@@ -193,7 +197,17 @@ internal fun ThreadScreen(app: GatewayApp, threadId: Long, focus: String?, back:
                         showState = i == messages.indexOfFirst { !it.incoming },
                         sender = if (group && m.incoming) loaded?.people?.get(m.address)?.name ?: app.phoneContacts.format(m.address) else null,
                         simLabel = if (sims.size > 1) sims.firstOrNull { it.subscriptionId == m.subscriptionId }?.let { "SIM ${it.slot + 1}" } else null,
-                        onDelete = { scope.launch(Dispatchers.IO) { app.phoneStore.delete(m.uri) } },
+                        onDelete = { alsoGateway ->
+                            app.scope.launch(Dispatchers.IO) {
+                                app.phoneStore.delete(m.uri)
+                                val problem = if (!alsoGateway) null else when (app.eraser.deleteCopyOf(m.address, m.body, m.incoming, m.date)) {
+                                    Erased.DONE -> null
+                                    Erased.NOT_FOUND -> "The gateway has no copy of it"
+                                    Erased.STILL_SENDING -> "The gateway keeps its copy, because it's still being sent"
+                                }
+                                problem?.let { withContext(Dispatchers.Main) { toast(context.applicationContext, it) } }
+                            }
+                        },
                         onResend = {
                             app.scope.launch(Dispatchers.IO) {
                                 app.phoneStore.delete(m.uri)
@@ -228,7 +242,7 @@ private fun PhoneMessage.follows(older: PhoneMessage?): Boolean =
     older != null && incoming == older.incoming && address == older.address && date - older.date < 60_000
 
 @Composable
-private fun ThreadBar(app: GatewayApp, address: String, contact: PhoneContact?, title: String, group: Boolean, back: () -> Unit, onDelete: () -> Unit) {
+private fun ThreadBar(app: GatewayApp, address: String, contact: PhoneContact?, title: String, group: Boolean, back: () -> Unit, onDelete: (alsoGateway: Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
@@ -273,12 +287,12 @@ private fun ThreadBar(app: GatewayApp, address: String, contact: PhoneContact?, 
         }
     }
     if (confirmDelete) {
-        ConfirmDialog(
+        DeleteDialog(
             title = "Delete conversation?",
-            text = "The messages are deleted from this phone for good. The gateway's own list and database keep theirs.",
-            confirmLabel = "Delete",
+            text = "The messages are deleted from this phone for good.",
+            inGateway = !group,
             onDismiss = { confirmDelete = false },
-            onConfirm = { confirmDelete = false; onDelete() },
+            onConfirm = { confirmDelete = false; onDelete(it) },
         )
     }
     if (confirmBlock) {
@@ -321,7 +335,7 @@ private fun Bubble(
     showState: Boolean,
     sender: String?,
     simLabel: String?,
-    onDelete: () -> Unit,
+    onDelete: (alsoGateway: Boolean) -> Unit,
     onResend: () -> Unit,
     onDownload: () -> Unit,
 ) {
@@ -408,12 +422,12 @@ private fun Bubble(
         }
     }
     if (confirmDelete) {
-        ConfirmDialog(
+        DeleteDialog(
             title = "Delete message?",
-            text = "It is deleted from this phone for good. The gateway's own list and database keep theirs.",
-            confirmLabel = "Delete",
+            text = "It's deleted from this phone for good.",
+            inGateway = !m.isMms,
             onDismiss = { confirmDelete = false },
-            onConfirm = { confirmDelete = false; onDelete() },
+            onConfirm = { confirmDelete = false; onDelete(it) },
         )
     }
 }

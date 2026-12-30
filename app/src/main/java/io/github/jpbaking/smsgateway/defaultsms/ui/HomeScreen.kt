@@ -68,7 +68,6 @@ import io.github.jpbaking.smsgateway.R
 import io.github.jpbaking.smsgateway.defaultsms.PhoneContact
 import io.github.jpbaking.smsgateway.defaultsms.PhoneMessage
 import io.github.jpbaking.smsgateway.defaultsms.PhoneThread
-import io.github.jpbaking.smsgateway.ui.ConfirmDialog
 import io.github.jpbaking.smsgateway.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -221,17 +220,20 @@ internal fun HomeScreen(
     }
 
     if (confirmDelete && selected != null) {
-        ConfirmDialog(
+        // Groups only have MMS.
+        val numbers = rows.orEmpty().map { it.thread }.filter { it.id in selected && !it.isGroup }.mapNotNull { it.addresses.firstOrNull() }
+        DeleteDialog(
             title = if (selected.size == 1) "Delete conversation?" else "Delete ${selected.size} conversations?",
-            text = "The messages are deleted from this phone for good. The gateway's own list and database keep theirs.",
-            confirmLabel = "Delete",
+            text = "The messages are deleted from this phone for good.",
+            inGateway = numbers.isNotEmpty(),
             onDismiss = { confirmDelete = false },
-            onConfirm = {
+            onConfirm = { alsoGateway ->
                 confirmDelete = false
                 selection = null
                 app.messagingPrefs.forget(selected)
-                scope.launch(Dispatchers.IO) {
+                app.scope.launch(Dispatchers.IO) {
                     selected.forEach { app.phoneStore.deleteThread(it); app.messageNotifier.cancel(it) }
+                    if (alsoGateway) numbers.forEach { app.eraser.deleteConversation(it) }
                 }
             },
         )

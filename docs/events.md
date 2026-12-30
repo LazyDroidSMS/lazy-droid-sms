@@ -91,8 +91,8 @@ data: {"lastEventId":5}
 ```
 
 That happens when the events after your `Last-Event-ID` were already cleaned up, when the stream was off in the
-meantime, or when the id is newer than anything on the phone (for example after the app's data was cleared). There isn't
-always an `id`. If there is one, save it like that of any other event. Reload what you show from [`GET /api/v1/messages`](api.md#get-apiv1messages), then carry on with the stream.
+meantime, when a [text was deleted](settings.md#deleting-texts), or when the id is newer than anything on the phone (for example after the app's data was cleared). There isn't
+always an `id`. If there is one, save it like that of any other event. Reload what you show from [`GET /api/v1/messages`](api.md#get-apiv1messages), and drop what is no longer there. Then carry on with the stream.
 
 ## Building a client app
 

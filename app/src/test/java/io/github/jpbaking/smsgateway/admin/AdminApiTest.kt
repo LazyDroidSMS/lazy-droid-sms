@@ -194,4 +194,14 @@ class AdminApiTest {
         assertEquals(400, ask("GET", "stats", "", "range" to "year").status)
         assertEquals("""{"lines":["line"]}""", ask("GET", "tunnel/log").json)
     }
+
+    @Test
+    fun deletesMessagesButDoesNotShowThem() {
+        assertEquals(204, ask("DELETE", "messages/m1").status)
+        assertEquals(listOf("delete m1"), host.done)
+        refused(404, "DELETE", "messages/other")
+        refused(409, "DELETE", "messages/sending")
+        refused(405, "GET", "messages/m1")
+        listOf("GET", "DELETE").forEach { refused(404, it, "messages") }
+    }
 }

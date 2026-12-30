@@ -75,6 +75,12 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
     /** Deletes all events. */
     suspend fun clear(): Int = storing.withLock { dao.deleteAll().also { leaveGap() } }
 
+    /** Deletes the events about these messages, which are gone. Clients load the messages again, and find that out. */
+    suspend fun forget(messageIds: List<String>) = storing.withLock {
+        messageIds.forEach { dao.deleteOf(it) }
+        leaveGap()
+    }
+
     private suspend fun leaveGap() {
         val seq = dao.skipSeq()
         settings.eventStreamGap = seq

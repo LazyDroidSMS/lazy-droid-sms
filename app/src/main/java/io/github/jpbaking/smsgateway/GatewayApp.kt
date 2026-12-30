@@ -15,6 +15,7 @@ import io.github.jpbaking.smsgateway.data.AdminKeys
 import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.GatewayBackupCodec
+import io.github.jpbaking.smsgateway.data.MessageEraser
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.TunnelMode
 import io.github.jpbaking.smsgateway.defaultsms.DefaultSms
@@ -73,6 +74,8 @@ class GatewayApp : Application(), BackupHost {
         private set
     lateinit var events: EventStream
         private set
+    lateinit var eraser: MessageEraser
+        private set
     lateinit var sender: SmsSender
         private set
     lateinit var tunnel: CloudflaredTunnel
@@ -108,6 +111,7 @@ class GatewayApp : Application(), BackupHost {
         settings = Settings(this)
         retireQuickTunnel()
         events = EventStream(db.events(), settings)
+        eraser = MessageEraser(db, events)
         // A key that is disabled, revoked or regenerated loses its open event streams at once.
         apiKeys = ApiKeys(db.apiKeys(), settings, db.webhooks(), onAccessReduced = events::closeStreamsOf)
         scope.launch { apiKeys.migrateLegacyKey() }

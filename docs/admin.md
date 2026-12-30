@@ -138,6 +138,8 @@ Cloudflare then sends you a code by email before it shows the page, which asks f
 - **Read secrets.** You can enter a new tunnel token, but not see the one that is there.
 - **Download or restore a backup**, because a backup has secrets in it. **Back up now** saves one to the folder you
   chose on the phone.
+- **Show messages.** With an admin key, [LDS Companion](companion.md#manage-a-phone) can delete a text from the gateway, but it needs an
+  API key to show it.
 - **Update the app without help on Android 11 or older**, or before the app may install apps. Somebody then has
   to do it on the phone.
 

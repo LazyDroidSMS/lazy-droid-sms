@@ -3,6 +3,7 @@ package io.github.jpbaking.smsgateway.admin
 import io.github.jpbaking.smsgateway.backup.BackupFrequency
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
 import io.github.jpbaking.smsgateway.data.ApiKeys
+import io.github.jpbaking.smsgateway.data.Erased
 import io.github.jpbaking.smsgateway.data.Ports
 import io.github.jpbaking.smsgateway.data.Scope
 import io.github.jpbaking.smsgateway.data.WebhookEntity
@@ -73,6 +74,12 @@ class FakeAdminHost : AdminHost {
     }
     override suspend fun switchWebhook(id: String, on: Boolean) = hooks.replaceAll { if (it.id == id) it.copy(enabled = on) else it }
     override suspend fun deleteWebhook(id: String) { hooks.removeAll { it.id == id } }
+
+    override suspend fun deleteMessage(id: String) = when (id) {
+        "m1" -> Erased.DONE.also { done += "delete $id" }
+        "sending" -> Erased.STILL_SENDING
+        else -> Erased.NOT_FOUND
+    }
 
     override suspend fun stats(range: Range) = StatsJson(range.name.lowercase(), emptyList(), 0, 0, 0, 0, 0, 0, emptyList(), emptyList(), emptyList(), 30)
     override fun tunnelLog() = listOf("line")

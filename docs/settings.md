@@ -56,6 +56,19 @@ the API key that sent it. Use [`GET /api/v1/messages`](api.md#get-apiv1messages)
 This is the gateway's own log. If LazyDroidSMS is the [default SMS app](default-sms-app.md), a button at
 the top opens **LDS Messages**, where you read and write texts as conversations.
 
+### Deleting texts
+
+Tap the bin on a text to delete it from the gateway for good. It then isn't in the API any more, and neither in the events
+that are kept for the [event stream](events.md). Apps that follow the stream are told to load their messages again.
+
+- **Only here:** the phone's own messages keep their copy. If LazyDroidSMS is the default SMS app, you can delete both
+  [in LDS Messages](default-sms-app.md#lds-messages).
+- **From another phone:** [LDS Companion](companion.md#manage-a-phone) can delete texts too, if it manages this one. API keys can't.
+- **Not while it's being sent.** Wait until its status is `sent` or `failed`.
+- **What has left the phone stays there:** at your webhooks, in apps that keep their own copy, and in
+  [backups](#backup-and-restore). A webhook delivery that waits for another try is still sent.
+- The text no longer counts in the [statistics](#statistics).
+
 ## Statistics
 
 What the gateway did in the last 24 hours, 7 days or 30 days:
