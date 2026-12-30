@@ -33,6 +33,10 @@ Back with unsaved changes, asks before throwing them away.
 
 The home screen. It doesn't change any settings.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/status-dark.webp"><img src="images/screens/status-light.webp" alt="The Status screen: 13 texts received, 14 sent and 1 failed today, the two addresses of the API, and the SIM card." width="250" height="527" loading="lazy"></picture>
+</p>
+
 - **The header** says if the server runs and from where it can be reached, with **Start** and **Stop**.
   If the server couldn't start, for example because another app uses the port, the reason is shown
   below.
@@ -53,6 +57,10 @@ The latest 200 messages, newest first, filtered by **All**, **Received** or **Se
 shows the number, the SIM, its [status](api.md#message-status), and for sent messages the name of
 the API key that sent it. Use [`GET /api/v1/messages`](api.md#get-apiv1messages) for older ones.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/messages-dark.webp"><img src="images/screens/messages-light.webp" alt="The Messages screen: received and sent texts, each with its status and a bin." width="250" height="527" loading="lazy"></picture>
+</p>
+
 This is the gateway's own log. If LazyDroidSMS is the [default SMS app](default-sms-app.md), a button at
 the top opens **LDS Messages**, where you read and write texts as conversations.
 
@@ -70,6 +78,10 @@ that are kept for the [event stream](events.md). Apps that follow the stream are
 - The text no longer counts in the [statistics](#statistics).
 
 ## Statistics
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/statistics-dark.webp"><img src="images/screens/statistics-light.webp" alt="The Statistics screen: sent texts of the last 7 days as a chart, and how many of them were delivered." width="250" height="527" loading="lazy"></picture>
+</p>
 
 What the gateway did in the last 24 hours, 7 days or 30 days:
 
@@ -93,6 +105,10 @@ Shows whether this phone, the local network and the internet can reach the API r
 to the pages below: [Server](#server), [Cloudflare Tunnel](#cloudflare-tunnel),
 [API keys](#api-keys), [Webhooks](#webhooks), [Event stream](#event-stream) and
 [Admin page](#admin-page).
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/connect-dark.webp"><img src="images/screens/connect-light.webp" alt="The Connect screen: this phone, the local network and the internet can reach the API. Below are the ways in and the apps that use it." width="250" height="527" loading="lazy"></picture>
+</p>
 
 ## Server
 
@@ -143,6 +159,10 @@ The **Log** card shows what cloudflared is doing, which helps when a token is re
 tunnel won't connect.
 
 ## API keys
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/api-keys-dark.webp"><img src="images/screens/api-keys-light.webp" alt="The API keys screen: five keys with their names, and when each was last used." width="250" height="527" loading="lazy"></picture>
+</p>
 
 Every app or person that uses the API gets its own key. **New key** asks for a name and the
 permissions, then shows the key **once**. Tap a key to:
@@ -208,6 +228,10 @@ Manage the gateway from the browser of another device. See [Admin page](admin.md
 
 The rows below lead to the pages that follow.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/settings-dark.webp"><img src="images/screens/settings-light.webp" alt="The Settings screen: look, start on boot, default SMS app, storage, backup and updates." width="250" height="527" loading="lazy"></picture>
+</p>
+
 ## Default SMS app
 
 Off by default. Makes LazyDroidSMS the phone's messaging app, so that one-time codes arrive right away on
@@ -259,6 +283,9 @@ it. Android asks you to allow installs from this app first.
 - **Only on Wi-Fi** (on by default) makes it wait for Wi-Fi, or another network that Android doesn't
   treat as metered. Turn it off to also use mobile data: a download is up to about 60 MB.
   **Check for updates** works on any network.
+
+During 2027, Android starts to block updates of apps from unverified developers, also those made in the app, until you allow them. See
+[Apps from unverified developers](getting-started.md#apps-from-unverified-developers).
 
 The server comes back after an update made in the app if it was running before, even with **Start on
 boot** off. The app only contacts GitHub when you check, or when auto-update is on.

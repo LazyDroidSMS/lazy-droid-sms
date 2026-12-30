@@ -11,6 +11,12 @@ sends each message. Everything runs on the phone: no cloud service, no subscript
 Until version 1.4.0 it was called **SMS Gateway for Android**, and its companion app **Gateway SMS**. Update as usual: they
 are the same apps, and keep their settings and data.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/status-dark.webp"><img src="docs/images/screens/status-light.webp" alt="The Status screen of LazyDroidSMS." width="230" height="485" loading="lazy"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/statistics-dark.webp"><img src="docs/images/screens/statistics-light.webp" alt="The Statistics screen, with a chart of the last 7 days." width="230" height="485" loading="lazy"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/screens/companion-chat-dark.webp"><img src="docs/images/screens/companion-chat-light.webp" alt="A conversation in LDS Companion." width="230" height="485" loading="lazy"></picture>
+</p>
+
 [![CI](https://github.com/LazyDroidSMS/lazy-droid-sms/actions/workflows/ci.yml/badge.svg)](https://github.com/LazyDroidSMS/lazy-droid-sms/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/LazyDroidSMS/lazy-droid-sms?include_prereleases)](https://github.com/LazyDroidSMS/lazy-droid-sms/releases)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)

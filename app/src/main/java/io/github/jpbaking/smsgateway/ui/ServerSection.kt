@@ -31,12 +31,12 @@ import io.github.jpbaking.smsgateway.service.GatewayService
  */
 @Composable
 fun ServerSection(app: GatewayApp, running: Boolean) {
-    // Bumped after the certificate changes, to re-read it.
-    var certVersion by remember { mutableIntStateOf(0) }
-    val material = remember(certVersion) { app.settings.tlsMaterial() }
-    val source = remember(certVersion) { app.settings.tlsSource }
+    // Bumped after a change on this page, to read the settings again. HTTPS decides whether the certificate can go.
+    var changes by remember { mutableIntStateOf(0) }
+    val material = remember(changes) { app.settings.tlsMaterial() }
+    val source = remember(changes) { app.settings.tlsSource }
 
-    ServerOptions(app, running, hasCertificate = material != null)
+    ServerOptions(app, running, hasCertificate = material != null, onSaved = { changes++ })
     val settings = app.settings
     val context = LocalContext.current
     // The admin page may use it too, even while the server doesn't.
@@ -54,12 +54,12 @@ fun ServerSection(app: GatewayApp, running: Boolean) {
         onSave = { built, from ->
             settings.saveTls(built, from)
             if (running && settings.httpsEnabled) GatewayService.restart(context) else GatewayService.syncAdmin(context)
-            certVersion++
+            changes++
         },
         onRemove = {
             settings.clearTls()
             GatewayService.syncAdmin(context)
-            certVersion++
+            changes++
         },
     )
 }
@@ -68,7 +68,7 @@ fun ServerSection(app: GatewayApp, running: Boolean) {
 private const val PLAIN_HTTP = "With HTTPS on, other devices can only use HTTPS. Plain HTTP then only answers on this phone, for the Cloudflare Tunnel."
 
 @Composable
-private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boolean) {
+private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boolean, onSaved: () -> Unit) {
     val context = LocalContext.current
     val settings = app.settings
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -164,6 +164,7 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                 if (running && effects.isNotEmpty()) GatewayService.restart(context) else GatewayService.syncAdmin(context)
                 editing = false
                 reset()
+                onSaved()
             }
             if (running && effects.isNotEmpty()) {
                 pending = PendingChange(

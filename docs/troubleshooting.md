@@ -9,6 +9,7 @@ Android and Google Play Protect are cautious about sideloaded apps that use SMS.
 | "Blocked by Play Protect" | Tap **More details** → **Install anyway** |
 | Blocked, with no install option | Play Store → profile → **Play Protect** → ⚙️ → turn off **Scan apps**, install, turn it back on. Or use `adb install` over USB |
 | "Blocked to protect you from fraud" | Install with `adb install lazy-droid-sms-….apk` over USB |
+| The developer is unverified, or can't be verified | New during 2027: allow apps from unverified developers once, which takes a day. See [Apps from unverified developers](getting-started.md#apps-from-unverified-developers) |
 | A permission is greyed out: "Restricted setting" | App info → ⋮ → **Allow restricted settings**, then grant it |
 | "App not installed" when updating | The new APK is signed with a different key. Debug builds and release builds can't update each other. Uninstall first, which deletes the app's data |
 

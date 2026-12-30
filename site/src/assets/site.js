@@ -1,4 +1,13 @@
 // Theme toggle (Auto via prefers-color-scheme, manual override stored in localStorage).
+// The screens come in light and dark. They follow the system, unless somebody has picked a theme here.
+const darkScreens = document.querySelectorAll('picture source[media*="prefers-color-scheme"]');
+function matchScreens() {
+  const theme = document.documentElement.getAttribute('data-theme');
+  const media = !theme ? '(prefers-color-scheme: dark)' : theme === 'dark' ? 'all' : 'not all';
+  for (const source of darkScreens) source.media = media;
+}
+matchScreens();
+
 const themeBtn = document.getElementById('theme-toggle');
 if (themeBtn) {
   themeBtn.addEventListener('click', () => {
@@ -7,6 +16,7 @@ if (themeBtn) {
     const sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
     const next = (cur ? cur === 'light' : sysLight) ? 'dark' : 'light';
     root.setAttribute('data-theme', next);
+    matchScreens();
     try { localStorage.setItem('sgw-theme', next); } catch {}
   });
 }

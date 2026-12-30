@@ -11,6 +11,10 @@ send texts from elsewhere, use the [companion app](companion.md), which can also
 > **An admin key is worth as much as your whole inbox.** Whoever has one can create an API key that reads every
 > text, one-time codes included. Only give it to somebody who may read them all.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/web-statistics-dark.webp"><img src="images/screens/web-statistics-light.webp" alt="The admin page in a browser: the statistics of the last 7 days, with a chart, the delivery reports and which API key sent how much." width="760" loading="lazy"></picture>
+</p>
+
 ## Turn it on
 
 In the app, under **Connect → Admin page**:
@@ -27,6 +31,10 @@ In the app, under **Connect → Admin page**:
 | Anywhere | Through your Cloudflare Tunnel, see [below](#from-anywhere) |
 
 Open the address and enter the key.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/admin-dark.webp"><img src="images/screens/admin-light.webp" alt="The Admin page in the app: the switch to turn it on, the addresses to open, and the switch for the local network." width="250" height="527" loading="lazy"></picture>
+</p>
 
 ## Who can open it
 
