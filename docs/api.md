@@ -48,9 +48,10 @@ A new key gets `send` and `read` unless you choose otherwise.
 | Status | Meaning |
 | --- | --- |
 | `401` | No key, a key the gateway doesn't know, or a key that is switched off |
-| `403` with a JSON body | The key is valid but lacks a scope. The body names it: `{"error": "…", "scope": "events"}` |
+| `403` with a JSON body | The key is valid but lacks a scope. The body names it: `{"error": "…", "scope": "events"}`. With `limit` instead of `scope`, a [sending limit](security.md#sending-limits) stopped the text |
 | `403` with an empty body | The gateway refuses your address before it looks at the key. See [Who can connect](security.md#who-can-connect) |
 | `404` on `/api/v1/events` | The event stream is turned off |
+| `429` | The key has sent too many texts, or made too many requests. `Retry-After` says how many seconds to wait |
 
 ---
 

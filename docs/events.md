@@ -50,7 +50,8 @@ curl -N $GW/api/v1/events -H "X-API-Key: $KEY"
 The response is `200` with `Content-Type: text/event-stream` and stays open. Errors are answered
 before the stream starts: `401` for a missing or wrong key, `403` for a key without the `events`
 scope, or for one without `read` that asks for past events, `400` for an unknown event name
-or a `Last-Event-ID` that isn't a number, and `404` while the stream is off.
+or a `Last-Event-ID` that isn't a number, and `404` while the stream is off. Up to version 1.8.2, clients that send `Accept: text/event-stream` got an empty `406` instead of
+these errors.
 
 A stream belongs to the key that opened it. The gateway closes it when that key is switched off,
 regenerated or revoked, or loses the `events` scope. A client that reconnects then gets `401` or

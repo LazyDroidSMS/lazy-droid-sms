@@ -57,6 +57,20 @@ it on there. See [Scopes](api.md#scopes).
 `403` from `POST` or `DELETE /api/v1/webhooks` without `"scope"` means **API keys can't change
 webhooks** is on. Add the webhook under **Connect → Webhooks** instead.
 
+## A text is refused with `"limit"` in the body
+
+One of the key's [sending limits](security.md#sending-limits) stopped it, and nothing was sent. Keys made since version 1.9.0 start with
+limits. The `error` says what is wrong:
+
+| `limit` | What to do |
+| --- | --- |
+| `countries` | Allow the country for this key. If it isn't clear which country the number belongs to, write it with `+` and the country code |
+| `maxParts` | Shorten the text, or allow more SMS parts per text. Emoji and other special characters make a text need more parts |
+| `ratePerMinute`, `ratePerDay` | Wait as many seconds as the `Retry-After` header says, or raise the limit |
+| `requests` | The program makes more than 1,200 requests a minute, perhaps in an endless loop |
+
+To change the limits, open the key under **Connect → API keys** and tap **Change limits**.
+
 ## HTTPS: "certificate verify failed" or "unable to get local issuer certificate"
 
 The client doesn't trust the certificate. For a self-signed one, give the client the certificate

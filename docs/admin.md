@@ -162,7 +162,7 @@ Besides creating API keys and webhooks, an admin key can:
   protects it. See [Who can connect](security.md#who-can-connect).
 
 The phone shows a notification when somebody does either of these with an admin key, adds an API key or a webhook
-with it, or gives an API key permissions that key didn't have. It names the admin key. On Android 13 and newer, this
+with it, gives an API key permissions that key didn't have, or raises its [sending limits](security.md#sending-limits). It names the admin key. On Android 13 and newer, this
 needs the permission for notifications.
 
 ## If it doesn't work
