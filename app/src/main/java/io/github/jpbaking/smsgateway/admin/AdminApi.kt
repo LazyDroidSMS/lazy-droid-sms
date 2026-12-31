@@ -3,9 +3,11 @@ package io.github.jpbaking.smsgateway.admin
 import io.github.jpbaking.smsgateway.backup.BackupFrequency
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
 import io.github.jpbaking.smsgateway.data.ApiKeys
+import io.github.jpbaking.smsgateway.data.Countries
 import io.github.jpbaking.smsgateway.data.Erased
 import io.github.jpbaking.smsgateway.data.Ports
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.design.Range
@@ -42,9 +44,9 @@ interface AdminHost {
 
     suspend fun apiKeys(): List<ApiKeyEntity>
 
-    /** Throws [IllegalArgumentException] if the name can't be used. */
-    suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller): ApiKeys.Issued
-    suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller)
+    /** Throws [IllegalArgumentException] if the name can't be used. [limits] changes those that a new key has otherwise. */
+    suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller, limits: (SendLimits) -> SendLimits): ApiKeys.Issued
+    suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller, limits: ((SendLimits) -> SendLimits)? = null)
     suspend fun regenerateApiKey(id: String): ApiKeys.Issued?
     suspend fun revokeApiKey(id: String)
 
@@ -255,11 +257,11 @@ class AdminApi(private val host: AdminHost) {
 
     private suspend fun createKey(request: AdminRequest): ApiKeyJson {
         val fields = fields(request)
-        fields.keys.firstOrNull { it !in setOf("name", "scopes") }?.let { throw AdminException(400, "\"$it\" isn't part of a new API key.") }
+        fields.keys.firstOrNull { it !in setOf("name", "scopes") + LIMITS }?.let { throw AdminException(400, "\"$it\" isn't part of a new API key.") }
         val name = text("name", fields["name"] ?: throw AdminException(400, "\"name\" is missing."))
         val scopes = fields["scopes"]?.let { scopes("scopes", it) } ?: Scope.NEW_KEY
         return try {
-            host.createApiKey(name, scopes, request.caller).let { ApiKeyJson.from(it.record, it.plaintext) }
+            host.createApiKey(name, scopes, request.caller, limits(fields)).let { ApiKeyJson.from(it.record, it.plaintext) }
         } catch (e: IllegalArgumentException) {
             throw AdminException(400, e.message.orEmpty() + ".")
         }
@@ -269,12 +271,37 @@ class AdminApi(private val host: AdminHost) {
         key(id)
         var enabled: Boolean? = null
         var scopes: Set<Scope>? = null
-        for ((name, value) in fields(request)) when (name) {
+        val fields = fields(request)
+        for ((name, value) in fields) when (name) {
             "enabled" -> enabled = yesNo(name, value)
             "scopes" -> scopes = scopes(name, value)
+            in LIMITS -> Unit
             else -> throw AdminException(400, "\"$name\" isn't something you can change about an API key.")
         }
-        host.changeApiKey(id, enabled, scopes, request.caller)
+        host.changeApiKey(id, enabled, scopes, request.caller, if (fields.keys.any { it in LIMITS }) limits(fields) else null)
+    }
+
+    /** What the request wants to be different about the limits. Fields that aren't there stay as they are. */
+    private fun limits(fields: JsonObject): (SendLimits) -> SendLimits {
+        val countries = fields["countries"]?.let { countries("countries", it) }
+        val parts = fields["maxParts"]?.let { number("maxParts", it, SendLimits.PARTS) }
+        val perMinute = fields["ratePerMinute"]?.let { number("ratePerMinute", it, SendLimits.PER_MINUTE) }
+        val perDay = fields["ratePerDay"]?.let { number("ratePerDay", it, SendLimits.PER_DAY) }
+        return { old ->
+            SendLimits(
+                if ("countries" in fields) countries else old.countries,
+                parts ?: old.maxParts, perMinute ?: old.ratePerMinute, perDay ?: old.ratePerDay,
+            )
+        }
+    }
+
+    /** Null means every country. An empty list could be meant as all or as none, so it's neither. */
+    private fun countries(name: String, value: JsonElement): Set<String>? {
+        if (value is JsonNull) return null
+        val codes = (value as? JsonArray)?.map { text(name, it).uppercase() }?.takeIf { it.isNotEmpty() }
+            ?: throw AdminException(400, "\"$name\" has to be a list of country codes, or null for every country.")
+        codes.firstOrNull { !Countries.exists(it) }?.let { throw AdminException(400, "\"$it\" isn't a country code. Use two letters, such as PH or US.") }
+        return codes.toSet()
     }
 
     private fun scopes(name: String, value: JsonElement): Set<Scope> {
@@ -343,6 +370,9 @@ class AdminApi(private val host: AdminHost) {
     /** Without `https://` and what follows the name, which people copy with it. */
     private companion object {
         val NOTHING = AdminResponse(204, "")
+
+        /** The fields of an API key that are its [SendLimits]. */
+        val LIMITS = setOf("countries", "maxParts", "ratePerMinute", "ratePerDay")
         val RETRY_SECONDS = 10..99_999
         val RETENTION_DAYS = 0..99_999
         const val MAX_BACKUPS = 100

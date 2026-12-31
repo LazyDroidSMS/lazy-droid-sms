@@ -130,12 +130,35 @@ function scopeBoxes(chosen) {
 }
 const ticked = () => [...$('dialog').querySelectorAll('input[name=scope]:checked')].map((box) => box.value);
 
+const LIMITS = { maxParts: ['SMS for one text', 255], ratePerMinute: ['Texts a minute', 1000], ratePerDay: ['Texts in 24 hours', 100000] };
+
+/** What the key may send. An empty field is no limit. */
+function limitFields(key) {
+  return [
+    el('h3', {}, 'Sending limits'),
+    muted("If somebody else gets hold of the key, they can't run up a big bill. Leave a field empty for no limit."),
+    el('label', { for: 'countries' }, 'Countries'),
+    el('input', { id: 'countries', autocomplete: 'off', placeholder: 'All, or for example PH, US', value: (key.countries || []).join(', ') }),
+    Object.entries(LIMITS).map(([name, [text, max]]) => [
+      el('label', { for: name }, text),
+      el('input', { id: name, type: 'number', min: 1, max, placeholder: 'No limit', value: key[name] || '' }),
+    ]),
+  ];
+}
+
+/** The phone checks the countries, and says what is wrong with them. */
+function limits() {
+  const countries = $('countries').value.split(/[\s,;]+/).filter(Boolean);
+  return { countries: countries.length ? countries : null, ...Object.fromEntries(Object.keys(LIMITS).map((name) => [name, Number($(name).value) || 0])) };
+}
+
 function createKey() {
   form('New API key', [
     el('label', { for: 'name' }, 'Name'),
     el('input', { id: 'name', maxlength: 64, autocomplete: 'off', placeholder: 'billing-app', required: true }),
     el('h3', {}, 'This key may'),
     scopeBoxes(NEW_KEY),
+    muted('If it can send, it gets sending limits. Open the key afterwards to change them.'),
   ], 'Create', async () => {
     const made = await send('POST', 'keys', { name: $('name').value, scopes: ticked() });
     if (made) showOnce(`Key for "${made.name}"`, made.key, "Copy it now. It won't be shown again. If you lose it, regenerate it.");
@@ -160,6 +183,7 @@ function openKey(id) {
     el('label', { class: 'line switch' }, el('span', { class: 'grow' }, 'Let it in', muted('Off refuses its requests and pauses its webhooks, without deleting it.')), el('input', { id: 'enabled', type: 'checkbox', role: 'switch', checked: key.enabled })),
     el('h3', {}, 'What it may do'),
     scopeBoxes(key.scopes),
+    limitFields(key),
     el('div', { class: 'row' },
       button('Regenerate', 'refresh', () => ask(`Regenerate "${key.name}"?`, 'The current key stops working at once. Whatever uses it needs the new one. Its permissions and webhooks stay.', 'Regenerate', async () => {
         const made = await send('POST', `keys/${id}/regenerate`);
@@ -171,7 +195,7 @@ function openKey(id) {
   ], 'Save', () => {
     const scopes = ticked();
     if (!scopes.length) { toast('A key needs at least one permission. To stop it, switch it off.'); return false; }
-    return send('PATCH', 'keys/' + id, { enabled: $('enabled').checked, scopes }, 'Saved.');
+    return send('PATCH', 'keys/' + id, { enabled: $('enabled').checked, scopes, ...limits() }, 'Saved.');
   });
 }
 

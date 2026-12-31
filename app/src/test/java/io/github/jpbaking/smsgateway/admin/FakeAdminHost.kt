@@ -6,6 +6,7 @@ import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.Erased
 import io.github.jpbaking.smsgateway.data.Ports
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.design.Range
@@ -54,9 +55,9 @@ class FakeAdminHost : AdminHost {
     override suspend fun switch(on: Boolean) { running = on }
 
     override suspend fun apiKeys() = keys.toList()
-    override suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller): ApiKeys.Issued {
+    override suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller, limits: (SendLimits) -> SendLimits): ApiKeys.Issued {
         require(keys.none { it.name == name }) { "A key named '$name' already exists" }
-        val record = ApiKeyEntity("k${keys.size + 1}", name, "hash-$name", "sgw_1234", 1, scopes = Scope.format(scopes))
+        val record = ApiKeyEntity("k${keys.size + 1}", name, "hash-$name", "sgw_1234", 1, scopes = Scope.format(scopes)).with(limits(SendLimits.forNewKey(setOf("PH"))))
         keys += record
         done += "key $name by ${by.name}"
         return ApiKeys.Issued(record, "sgw_plain")
@@ -64,12 +65,15 @@ class FakeAdminHost : AdminHost {
 
     /** Who changed an API key last. */
     var keyChangedBy: AdminCaller? = null
-    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller) {
+    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller, limits: ((SendLimits) -> SendLimits)?) {
         keyChangedBy = by
         keys.replaceAll {
-            if (it.id != id) it else it.copy(enabled = enabled ?: it.enabled, scopes = scopes?.let(Scope::format) ?: it.scopes)
+            if (it.id != id) it else it.copy(enabled = enabled ?: it.enabled, scopes = scopes?.let(Scope::format) ?: it.scopes).with((limits ?: { old -> old })(SendLimits.of(it)))
         }
     }
+    private fun ApiKeyEntity.with(limits: SendLimits) = copy(
+        countries = limits.countries?.joinToString(","), maxParts = limits.maxParts, ratePerMinute = limits.ratePerMinute, ratePerDay = limits.ratePerDay,
+    )
     override suspend fun regenerateApiKey(id: String) = keys.firstOrNull { it.id == id }?.let { ApiKeys.Issued(it, "sgw_again") }
     override suspend fun revokeApiKey(id: String) { keys.removeAll { it.id == id } }
 

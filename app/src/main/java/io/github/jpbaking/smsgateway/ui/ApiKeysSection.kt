@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -36,12 +37,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
 import io.github.jpbaking.smsgateway.data.ApiKeys
+import io.github.jpbaking.smsgateway.data.Countries
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.design.Header
 import io.github.jpbaking.smsgateway.design.HeaderSymbol
 import io.github.jpbaking.smsgateway.design.Muted
@@ -57,6 +61,7 @@ import io.github.jpbaking.smsgateway.design.Wrong
 import io.github.jpbaking.smsgateway.design.palette
 import io.github.jpbaking.smsgateway.design.symbolSize
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /** Every named API key, each with a page of its own. A key's value is shown once, right after it's issued. */
 @Composable
@@ -121,6 +126,7 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
     val key = keys?.firstOrNull { it.id == id }
     var confirmRegenerate by remember { mutableStateOf(false) }
     var confirmRevoke by remember { mutableStateOf(false) }
+    var editLimits by rememberSaveable { mutableStateOf(false) }
 
     // Revoked, or gone after a backup was restored.
     LaunchedEffect(keys) { if (keys != null && key == null) back() }
@@ -186,6 +192,18 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
             Muted("Changes apply at once. Without \"${Scope.EVENTS.label.lowercase()}\", an event stream the key has open is closed.")
         }
 
+        if (key.has(Scope.SEND)) {
+            Section("Sending limits", Symbol.SEND) {
+                val limits = SendLimits.of(key)
+                Muted("If somebody else gets hold of the key, they can't run up a big bill. Texts that you write on this phone aren't limited.")
+                ValueRow("Countries", limits.countries?.let(::countryNames) ?: "All")
+                ValueRow("SMS for one text", limitText(limits.maxParts))
+                ValueRow("Texts a minute", limitText(limits.ratePerMinute))
+                ValueRow("Texts in 24 hours", limitText(limits.ratePerDay))
+                TextButton(onClick = { editLimits = true }) { Text("Change limits") }
+            }
+        }
+
         Panel {
             SymbolRow(Symbol.REFRESH, "Regenerate", "A new value under the same name", onClick = { confirmRegenerate = true })
             HorizontalDivider()
@@ -193,6 +211,13 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
                 Symbol.DELETE, "Revoke", "Deletes the key and the webhooks it registered",
                 tint = MaterialTheme.colorScheme.error, onClick = { confirmRevoke = true },
             )
+        }
+    }
+
+    if (key != null && editLimits) {
+        LimitsDialog(SendLimits.of(key), onDismiss = { editLimits = false }) { limits ->
+            editLimits = false
+            app.scope.launch { app.apiKeys.setLimits(key.id, limits) }
         }
     }
 
@@ -348,10 +373,67 @@ private fun CreateKeyDialog(onDismiss: () -> Unit, onCreate: (String, Set<Scope>
                 )
                 Text("This key may:", style = MaterialTheme.typography.titleSmall)
                 ScopePicker(scopes) { scopes = it; error = null }
+                if (Scope.SEND in scopes) Muted("It gets sending limits, which you can change afterwards.")
             }
         },
         confirmButton = {
             TextButton(onClick = { onCreate(name, scopes) { error = it } }) { Text("Create") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+private fun limitText(limit: Int) = if (limit == 0) "No limit" else "Up to $limit"
+
+/** In the phone's language, with the code for those who type it. */
+private fun countryNames(codes: Set<String>): String =
+    codes.sorted().joinToString("\n") { "${Locale("", it).displayCountry} ($it)" }.ifEmpty { "None" }
+
+/** All limits of a key at once. An empty field is no limit. */
+@Composable
+private fun LimitsDialog(limits: SendLimits, onDismiss: () -> Unit, onSave: (SendLimits) -> Unit) {
+    fun shown(limit: Int) = if (limit == 0) "" else limit.toString()
+    var countries by rememberSaveable { mutableStateOf(limits.countries.orEmpty().sorted().joinToString()) }
+    var parts by rememberSaveable { mutableStateOf(shown(limits.maxParts)) }
+    var perMinute by rememberSaveable { mutableStateOf(shown(limits.ratePerMinute)) }
+    var perDay by rememberSaveable { mutableStateOf(shown(limits.ratePerDay)) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    @Composable
+    fun number(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
+        value, { onChange(digits(it)) }, label = { Text(label) }, singleLine = true,
+        placeholder = { Text("No limit") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sending limits") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Muted("Leave a field empty for no limit.")
+                OutlinedTextField(
+                    countries, { countries = it; error = null }, label = { Text("Countries, e.g. PH, US") }, singleLine = true,
+                    placeholder = { Text("All") }, isError = error != null, supportingText = error?.let { msg -> @Composable { Text(msg) } },
+                )
+                number("SMS for one text", parts) { parts = it }
+                number("Texts a minute", perMinute) { perMinute = it }
+                number("Texts in 24 hours", perDay) { perDay = it }
+                Muted("A text of up to 160 characters is one SMS. With emoji or other special characters, it's 70.")
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                fun read(text: String, range: IntRange) = (text.toIntOrNull() ?: 0).coerceIn(range)
+                try {
+                    onSave(
+                        SendLimits(
+                            Countries.read(countries), read(parts, SendLimits.PARTS),
+                            read(perMinute, SendLimits.PER_MINUTE), read(perDay, SendLimits.PER_DAY),
+                        ),
+                    )
+                } catch (e: IllegalArgumentException) {
+                    error = e.message
+                }
+            }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

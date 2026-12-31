@@ -49,6 +49,25 @@ Only the phone and its [admin page](admin.md) can then add or remove them.
 **Send to short codes** covers numbers of 6 digits or fewer. Some of those are premium-rate and
 cost money per message, so a key can't send to them unless you allow it.
 
+### Sending limits
+
+A key that can send can also cost money. So each key has limits, and a leaked one can't run up a big bill:
+
+| Limit | For a new key |
+| --- | --- |
+| **Countries** | The countries of the phone's SIMs |
+| **SMS for one text** | 6, which is about 900 characters, or 400 with emoji |
+| **Texts a minute** | 10 |
+| **Texts in 24 hours** | 200 |
+
+- Open a key under **Connect → API keys** to change them, or use the [admin page](admin.md). An empty field is no limit.
+- **Keys from version 1.8 and older have no limits**, so that nothing stops working. Open each one that can send, and set them.
+- The country comes from the whole number, not only from the code in front: `+1` is the USA, but also Jamaica. If it isn't clear,
+  the text isn't sent. Numbers with `+` and the country code always work best.
+- Short codes belong to no country. They have a permission of their own.
+- Texts that you write on the phone itself aren't limited.
+- The daily limit counts the texts in the gateway's list. If you delete some of the last 24 hours, they no longer count.
+
 ### Keys from before permissions existed
 
 Keys made with an earlier version keep working exactly as before, with every permission. The app
@@ -67,7 +86,7 @@ text.
 - The page answers on the phone itself and through your tunnel. The local network needs a switch of its own, and
   mobile data is always refused.
 - The phone shows a notification when an API key or a webhook is added through it, and when it gives an API key
-  permissions that key didn't have.
+  permissions that key didn't have, or raises its sending limits.
 - If the tunnel leads to it, [put Cloudflare Access in front](admin.md#protect-it-with-cloudflare-access).
 
 ## How secrets are stored on the phone

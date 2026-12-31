@@ -50,6 +50,13 @@ abstract class MessageDao {
     @Query("SELECT * FROM messages WHERE apiKeyId = :apiKeyId ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
     abstract suspend fun listSentBy(apiKeyId: String, limit: Int, offset: Int): List<MessageEntity>
 
+    /** When the key sent its newest text after [from], or an older one if [skip] isn't 0. Null if there aren't that many. */
+    @Query(
+        "SELECT createdAt FROM messages WHERE direction = 'OUT' AND createdAt > :from AND apiKeyId = :apiKeyId " +
+            "ORDER BY createdAt DESC LIMIT 1 OFFSET :skip",
+    )
+    abstract suspend fun sentAt(apiKeyId: String, from: Long, skip: Int): Long?
+
     @Query("SELECT * FROM messages ORDER BY createdAt DESC LIMIT :limit")
     abstract fun observeRecent(limit: Int): Flow<List<MessageEntity>>
 
@@ -173,6 +180,11 @@ interface ApiKeyDao {
     /** Saving a key's scopes also counts as having reviewed it. */
     @Query("UPDATE api_keys SET scopes = :scopes, needsReview = 0 WHERE id = :id")
     suspend fun setScopes(id: String, scopes: String): Int
+
+    @Query(
+        "UPDATE api_keys SET countries = :countries, maxParts = :maxParts, ratePerMinute = :ratePerMinute, ratePerDay = :ratePerDay WHERE id = :id",
+    )
+    suspend fun setLimits(id: String, countries: String?, maxParts: Int, ratePerMinute: Int, ratePerDay: Int): Int
 
     @Query("DELETE FROM api_keys WHERE id = :id")
     suspend fun delete(id: String): Int

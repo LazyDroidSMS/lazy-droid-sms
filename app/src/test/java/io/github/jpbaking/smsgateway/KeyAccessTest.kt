@@ -14,6 +14,7 @@ import io.github.jpbaking.smsgateway.admin.AppAdminHost
 import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
@@ -267,12 +268,71 @@ class KeyAccessTest {
         }
     }
 
-    private fun open(port: Int, path: String, key: String) =
-        (URI("http://127.0.0.1:$port/api/v1/$path").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection).apply {
+    private fun open(port: Int, path: String, key: String, base: String = "api/v1/") =
+        (URI("http://127.0.0.1:$port/$base$path").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection).apply {
             connectTimeout = 5_000
             readTimeout = 5_000
             setRequestProperty("Authorization", "Bearer $key")
         }
+
+    @Test
+    fun aKeyThatAsksTooOftenHasToWait(): Unit = runBlocking {
+        val busy = keys.create("busy").plaintext
+        val calm = keys.create("calm").plaintext
+        withServer(appWith("apiKeys", keys)) { port ->
+            repeat(1_200) { assertEquals(200, open(port, "health", busy, base = "").run { responseCode.also { inputStream.close() } }) }
+            open(port, "health", busy, base = "").run {
+                assertEquals(429, responseCode)
+                assertTrue(getHeaderField("Retry-After").toInt() in 1..60)
+                val answer = errorStream.bufferedReader().readText()
+                assertTrue(answer, "\"limit\":\"requests\"" in answer)
+            }
+            assertEquals(200, open(port, "health", calm, base = "").responseCode)
+        }
+    }
+
+    @Test
+    fun refusedEventStreamsSayWhy(): Unit = runBlocking {
+        val reader = keys.create("reader", setOf(Scope.READ)).plaintext
+        val stream = EventStream(db.events(), settings)
+        settings.eventStreamEnabled = true
+        withServer(appWith("apiKeys", keys).with("events", stream)) { port ->
+            listOf(reader to 403, "sgw_wrong" to 401).forEach { (key, status) ->
+                open(port, "events", key).apply { setRequestProperty("Accept", "text/event-stream") }.run {
+                    assertEquals(status, responseCode)
+                    assertTrue("\"error\":" in errorStream.bufferedReader().readText())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aNewKeyStartsWithLimitsAndCanGetOthers(): Unit = runBlocking {
+        val limited = ApiKeys(db.apiKeys(), settings, db.webhooks()) { SendLimits.forNewKey(setOf("PH")) }
+        val id = limited.create("billing").record.id
+        assertEquals(SendLimits(setOf("PH"), 6, 10, 200), SendLimits.of(db.apiKeys().get(id)!!))
+        assertEquals(SendLimits(setOf("PH"), 6, 10, 0), SendLimits.of(limited.create("busy") { it.copy(ratePerDay = 0) }.record))
+        limited.setLimits(id, SendLimits(setOf("US", "PH"), 1, 2, 3))
+        assertEquals("PH,US", db.apiKeys().get(id)!!.countries)
+        limited.setLimits(id, SendLimits())
+        assertEquals(SendLimits(), SendLimits.of(db.apiKeys().get(id)!!))
+    }
+
+    @Test
+    fun thePhoneTellsWhenAnAdminKeyRaisesTheLimits(): Unit = runBlocking {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val host = AppAdminHost(appWith("apiKeys", keys).with("db", db).with("notifier", Notifier(context)))
+        val by = AdminCaller("a1", "laptop")
+        val id = keys.create("billing") { SendLimits(setOf("PH"), 6, 10, 200) }.record.id
+        val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
+
+        host.changeApiKey(id, null, null, by) { it.copy(ratePerDay = 100) }
+        assertEquals(0, notifications.size())
+        host.changeApiKey(id, null, null, by) { it.copy(countries = null) }
+        val text = notifications.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        listOf("laptop", "billing", "sending limits").forEach { assertTrue(text, it in text) }
+        assertEquals(SendLimits(null, 6, 10, 100), SendLimits.of(db.apiKeys().get(id)!!))
+    }
 
     @Test
     fun aBodyOverTheLimitIsRefused(): Unit = runBlocking {

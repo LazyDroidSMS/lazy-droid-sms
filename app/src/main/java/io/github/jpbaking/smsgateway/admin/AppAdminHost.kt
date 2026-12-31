@@ -13,6 +13,7 @@ import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.backup.BackupUiState
 import io.github.jpbaking.smsgateway.data.Scope
 import io.github.jpbaking.smsgateway.data.SecretBox
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.design.Range
 import io.github.jpbaking.smsgateway.net.ListenMode
@@ -245,10 +246,10 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
 
     override suspend fun apiKeys() = app.db.apiKeys().all()
 
-    override suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller) = app.apiKeys.create(name, scopes)
+    override suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller, limits: (SendLimits) -> SendLimits) = app.apiKeys.create(name, scopes, limits)
         .also { runCatching { app.notifier.apiKeyAdded(nameOf(by), it.record.name) } }
 
-    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller) {
+    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller, limits: ((SendLimits) -> SendLimits)?) {
         if (scopes != null) {
             val existing = app.db.apiKeys().get(id)
             app.apiKeys.setScopes(id, scopes)
@@ -256,6 +257,12 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
             if (existing != null && added.isNotEmpty()) {
                 runCatching { app.notifier.apiKeyScopesExpanded(nameOf(by), existing.name, added) }
             }
+        }
+        if (limits != null) app.db.apiKeys().get(id)?.let { existing ->
+            val before = SendLimits.of(existing)
+            val after = limits(before)
+            app.apiKeys.setLimits(id, after)
+            if (after.allowsMoreThan(before)) runCatching { app.notifier.apiKeyLimitsRaised(nameOf(by), existing.name) }
         }
         enabled?.let { app.apiKeys.setEnabled(id, it) }
     }

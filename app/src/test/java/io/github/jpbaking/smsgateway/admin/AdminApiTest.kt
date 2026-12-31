@@ -166,6 +166,23 @@ class AdminApiTest {
         change("""{"backupKeep":7}""")
     }
 
+    @Test fun `reads and changes the sending limits of API keys`() {
+        fun limits(json: String) = Json.decodeFromString<ApiKeyJson>(json).let { listOf(it.countries, it.maxParts, it.ratePerMinute, it.ratePerDay) }
+        // What isn't in the request is as for every new key.
+        assertEquals(listOf(listOf("PH"), 6, 10, 0), limits(ask("POST", "keys", """{"name":"billing","ratePerDay":0}""").json))
+        assertEquals(listOf(listOf("US", "PH"), 6, 10, 50), limits(ask("PATCH", "keys/k1", """{"countries":["us","PH"],"ratePerDay":50}""").json))
+        assertEquals(listOf(null, 6, 10, 50), limits(ask("PATCH", "keys/k1", """{"countries":null}""").json))
+        assertEquals(listOf(null, 6, 10, 50), limits(ask("PATCH", "keys/k1", """{"enabled":false}""").json))
+        listOf(
+            """{"countries":[]}""", """{"countries":["XX"]}""", """{"countries":"PH"}""", """{"countries":[63]}""",
+            """{"maxParts":-1}""", """{"maxParts":256}""", """{"ratePerMinute":"5"}""", """{"ratePerDay":null}""", """{"maxParts":1,"ratePerDay":1.5}""",
+        ).forEach {
+            refused(400, "PATCH", "keys/k1", it)
+            refused(400, "POST", "keys", it.replaceFirst("{", """{"name":"new","""))
+        }
+        assertEquals(6, host.keys.single().maxParts)
+    }
+
     @Test fun `creates, changes and revokes API keys`() {
         val made = ask("POST", "keys", """{"name":"billing","scopes":["send","webhooks"]}""")
         assertEquals(201, made.status)

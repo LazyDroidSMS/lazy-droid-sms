@@ -99,6 +99,21 @@ active, or the phone permission hasn't been granted. `401` if the key is missing
 off. `403` if the key lacks `send`, or if `to` is a short code (6 digits or fewer, with or without a
 leading `+`) and the key lacks `send:shortcode`.
 
+A key can also have [sending limits](security.md#sending-limits). Then `limit` in the answer says which one stopped the text, and
+nothing is sent:
+
+| Status | `limit` | Why |
+| --- | --- | --- |
+| `403` | `countries` | The number belongs to a country that the key may not send to, or it isn't clear which one it is |
+| `403` | `maxParts` | The text needs too many SMS |
+| `429` | `ratePerMinute`, `ratePerDay` | Too many texts within a minute, or within 24 hours. `Retry-After` says how many seconds to wait |
+
+```json
+{"error": "This API key may send 10 texts a minute. Try again in 23 seconds.", "limit": "ratePerMinute"}
+```
+
+Any request, not only this one, answers `429` with the `limit` `requests` if a key makes more than 1,200 a minute.
+
 ## `GET /api/v1/messages`
 
 Newest first.

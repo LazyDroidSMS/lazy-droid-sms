@@ -151,6 +151,8 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    // Which country a number belongs to. Android has this library too, but doesn't let apps ask it.
+    implementation(libs.libphonenumber)
 
     testImplementation(libs.junit)
     // Runs the database migration test on the JVM, with a real SQLite.

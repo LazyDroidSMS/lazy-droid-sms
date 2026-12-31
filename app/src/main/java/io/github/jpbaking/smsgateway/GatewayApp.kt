@@ -17,6 +17,7 @@ import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.GatewayBackupCodec
 import io.github.jpbaking.smsgateway.data.MessageEraser
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.TunnelMode
 import io.github.jpbaking.smsgateway.defaultsms.DefaultSms
@@ -120,11 +121,11 @@ class GatewayApp : Application(), BackupHost {
         events = EventStream(db.events(), settings)
         eraser = MessageEraser(db, events)
         // A key that is disabled, revoked or regenerated loses its open event streams at once.
-        apiKeys = ApiKeys(db.apiKeys(), settings, db.webhooks(), onAccessReduced = events::closeStreamsOf)
+        sims = SimRepository(this)
+        apiKeys = ApiKeys(db.apiKeys(), settings, db.webhooks(), onAccessReduced = events::closeStreamsOf) { SendLimits.forNewKey(sims.countries()) }
         scope.launch { apiKeys.migrateLegacyKey() }
         adminKeys = AdminKeys(db.adminKeys())
         CleanupWorker.schedule(this)
-        sims = SimRepository(this)
         webhooks = WebhookDispatcher(this, db.webhooks(), events, apiKeys)
         phoneStore = PhoneStore(this)
         phoneContacts = PhoneContacts(this)
