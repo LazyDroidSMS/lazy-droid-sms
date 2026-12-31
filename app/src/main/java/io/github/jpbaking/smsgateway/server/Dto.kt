@@ -62,6 +62,10 @@ data class MessageDto(
     }
 }
 
+/** A limit of the API key stopped the request. [limit] is the name of the field, or `requests`. */
+@Serializable
+data class LimitErrorDto(val error: String, val limit: String)
+
 @Serializable
 data class MessageList(val items: List<MessageDto>, val limit: Int, val offset: Int)
 

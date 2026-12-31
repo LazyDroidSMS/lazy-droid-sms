@@ -169,6 +169,7 @@ permissions, then shows the key **once**. Tap a key to:
 
 - switch it off and on again with **Let it in**,
 - change **What it may do**, which applies at once,
+- change its **Sending limits**: countries, length, and how many texts, see [Sending limits](security.md#sending-limits),
 - **Regenerate** it: a new value under the same name, and the old one stops working,
 - **Revoke** it: deletes the key and the webhooks it added.
 

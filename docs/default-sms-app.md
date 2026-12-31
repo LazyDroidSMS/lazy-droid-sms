@@ -53,6 +53,8 @@ It's laid out like the messaging app on Samsung Galaxy phones, and follows the p
 - **Not sent?** The message gets a red mark. Tap it to try again.
 - **Two SIMs?** Replies go out on the SIM the conversation last used. Tap the SIM in the message box to
   change it.
+- **Links and other apps** can fill in the message box, but never send. If you already have a draft for that number, the app
+  asks before replacing it.
 - **Notifications** have **Reply**, **Mark as read** and, for a one-time code, **Copy code**.
 - **MMS** download by themselves, but abroad they wait for a tap, because that can cost extra. This is
   new and hasn't been tested on a real mobile network yet. If one doesn't arrive, please open an

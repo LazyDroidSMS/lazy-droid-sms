@@ -8,6 +8,7 @@ import io.github.jpbaking.smsgateway.data.Direction
 import io.github.jpbaking.smsgateway.data.MessageEntity
 import io.github.jpbaking.smsgateway.data.MessageStatus
 import io.github.jpbaking.smsgateway.data.Scope
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.ShortCodes
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.net.AccessPolicy
@@ -23,6 +24,7 @@ import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.contentnegotiation.ContentTypeWithQuality
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
@@ -45,6 +47,8 @@ import java.util.UUID
 class GatewayServer(private val app: GatewayApp) {
 
     private var server: EmbeddedServer<*, *>? = null
+    private val gate by lazy { SendGate(app.db.messages()) }
+    private val requests = RateWindow(60_000)
 
     val isRunning: Boolean get() = server != null
 
@@ -66,7 +70,11 @@ class GatewayServer(private val app: GatewayApp) {
     private fun Application.module(policy: AccessPolicy) {
         // Before anything else, including the API key: is this caller's address let in at all?
         restrictCallers(policy::allows)
-        install(ContentNegotiation) { json(apiJson) }
+        install(ContentNegotiation) {
+            json(apiJson)
+            // Whoever asks for an event stream and is refused still has to learn why. Otherwise, it's an empty 406.
+            accept { _, accepted -> accepted + ContentTypeWithQuality(ContentType.Application.Json) }
+        }
         install(StatusPages) {
             exception<BadRequestException> { call, cause ->
                 call.respond(HttpStatusCode.BadRequest, ErrorDto(cause.message ?: "Bad request"))
@@ -110,6 +118,9 @@ class GatewayServer(private val app: GatewayApp) {
                         return@post badRequest("Phone permission not granted on the device.")
                     }
 
+                    SendGate.problem(SendLimits.of(caller), req.to, app.sims.countryOf(sim)) { app.sender.partsOf(req.body, sim) }
+                        ?.let { return@post refused(it) }
+
                     val now = System.currentTimeMillis()
                     val message = MessageEntity(
                         id = UUID.randomUUID().toString(),
@@ -124,7 +135,7 @@ class GatewayServer(private val app: GatewayApp) {
                         apiKeyId = caller.id,
                         apiKeyName = caller.name,
                     )
-                    app.db.messages().insert(message)
+                    gate.admit(caller, message)?.let { return@post refused(it) }
                     app.scope.launch { app.sender.send(message, sim) }
                     call.respond(HttpStatusCode.Accepted, MessageDto.from(message))
                 }
@@ -245,12 +256,20 @@ class GatewayServer(private val app: GatewayApp) {
     /**
      * Returns the caller's key if it is valid, enabled and has [scope] (when one is given).
      * Otherwise responds and returns null: 401 for a missing, unknown or disabled key, 403 for a
-     * key without the scope.
+     * key without the scope, 429 for one that asks too often.
+     *
+     * Requests without a good key aren't counted. Refusing them takes no more work than counting them, and behind the
+     * tunnel all callers have the same address, so one of them could lock out the others.
      */
     private suspend fun RoutingContext.authorized(scope: Scope? = null): ApiKeyEntity? {
         val key = presentedKey()?.let { app.apiKeys.authenticate(it) }
         if (key == null) {
             call.respond(HttpStatusCode.Unauthorized, ErrorDto("Missing, invalid or disabled API key"))
+            return null
+        }
+        val wait = requests.take(key.id, MAX_REQUESTS)
+        if (wait > 0) {
+            refused(Refusal("requests", "This API key may make $MAX_REQUESTS requests a minute.", wait))
             return null
         }
         if (scope != null && !key.has(scope)) {
@@ -277,6 +296,11 @@ class GatewayServer(private val app: GatewayApp) {
         }
     }
 
+    private suspend fun RoutingContext.refused(why: Refusal) {
+        why.waitMillis?.let { call.response.header(HttpHeaders.RetryAfter, SendGate.seconds(it).toString()) }
+        call.respond(if (why.waitMillis != null) HttpStatusCode.TooManyRequests else HttpStatusCode.Forbidden, LimitErrorDto(why.message, why.limit))
+    }
+
     private suspend fun RoutingContext.missingScope(scope: Scope, what: String) {
         call.respond(
             HttpStatusCode.Forbidden,
@@ -298,5 +322,8 @@ class GatewayServer(private val app: GatewayApp) {
     private companion object {
         const val TAG = "GatewayServer"
         const val MAX_BODY = 256 * 1024
+
+        /** For each key. Far more than an app needs, but it stops a script that has run wild. */
+        const val MAX_REQUESTS = 1_200
     }
 }

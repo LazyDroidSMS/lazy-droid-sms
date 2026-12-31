@@ -176,13 +176,13 @@ data class ApiKeyEntity(
      * asks the user to look at them. Cleared when the key's permissions are saved.
      */
     val needsReview: Boolean = false,
-    /** Reserved: country codes this key may send to, or null for all the gateway allows. Not used yet. */
+    /** Comma separated ISO codes of the countries this key may send to, or null for all. This and the next three are its [SendLimits]. */
     val countries: String? = null,
-    /** Reserved: the most SMS parts per message, 0 for no limit. Not used yet. */
+    /** The most SMS parts per message, 0 for no limit. */
     val maxParts: Int = 0,
-    /** Reserved: messages per minute, 0 for no limit. Not used yet. */
+    /** Messages per minute, 0 for no limit. */
     val ratePerMinute: Int = 0,
-    /** Reserved: messages per day, 0 for no limit. Not used yet. */
+    /** Messages within 24 hours, 0 for no limit. */
     val ratePerDay: Int = 0,
 ) {
     fun scopeSet(): Set<Scope> = Scope.parse(scopes)

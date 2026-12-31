@@ -23,6 +23,9 @@ class SmsSender(
     private val phoneStore: PhoneStore,
 ) {
 
+    /** How many SMS a text needs. */
+    fun partsOf(body: String, sim: SimInfo?): Int = smsManagerFor(sim?.subscriptionId).divideMessage(body).size
+
     suspend fun send(message: MessageEntity, sim: SimInfo?) {
         val now = System.currentTimeMillis()
         // Null unless this is the phone's default SMS app: otherwise Android saves it by itself.

@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.jpbaking.smsgateway.GatewayApp
 import io.github.jpbaking.smsgateway.defaultsms.DefaultSms
 import io.github.jpbaking.smsgateway.defaultsms.OpenRequest
+import io.github.jpbaking.smsgateway.ui.ConfirmDialog
 import io.github.jpbaking.smsgateway.ui.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,10 +64,15 @@ private fun Messages(app: GatewayApp, request: OpenRequest?, onRequestHandled: (
     var focus by rememberSaveable { mutableStateOf<String?>(null) }
     /** Text another app wants to send, kept until a recipient is picked. */
     var carried by rememberSaveable { mutableStateOf<String?>(null) }
+    /** The same, for a conversation that already has a draft. Kept until the user has decided. */
+    var offered by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Grows when the draft changes from outside, so that an open conversation shows the new one. */
+    var draftVersion by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val saved = rememberSaveableStateHolder()
 
     fun openThread(id: Long, at: String? = null) {
+        offered = null
         threadId = id
         focus = at
         screen = Screen.THREAD
@@ -75,9 +81,12 @@ private fun Messages(app: GatewayApp, request: OpenRequest?, onRequestHandled: (
     fun openNumber(number: String) {
         scope.launch {
             val id = withContext(Dispatchers.IO) { runCatching { app.phoneStore.threadIdFor(number) }.getOrNull() } ?: return@launch
-            carried?.let { app.messagingPrefs.setDraft(id, it) }
+            val text = carried
             carried = null
             openThread(id)
+            if (text != null) {
+                if (app.messagingPrefs.offerDraft(id, text)) draftVersion++ else offered = text
+            }
         }
     }
 
@@ -112,10 +121,24 @@ private fun Messages(app: GatewayApp, request: OpenRequest?, onRequestHandled: (
             }
             Screen.SEARCH -> SearchScreen(app, back = { screen = Screen.LIST }, open = ::openThread)
             Screen.NEW -> NewMessageScreen(app, back = { carried = null; screen = Screen.LIST }, open = ::openNumber)
-            Screen.THREAD -> androidx.compose.runtime.key(threadId) {
+            Screen.THREAD -> androidx.compose.runtime.key(threadId, draftVersion) {
                 ThreadScreen(app, threadId, focus, back = { screen = Screen.LIST })
             }
         }
+    }
+
+    offered?.let { text ->
+        ConfirmDialog(
+            title = "Replace your draft?",
+            text = "You have an unsent text in this conversation. Another app wants to replace it with:\n\n${text.take(300)}",
+            confirmLabel = "Replace",
+            onDismiss = { offered = null },
+            onConfirm = {
+                offered = null
+                app.messagingPrefs.setDraft(threadId, text)
+                draftVersion++
+            },
+        )
     }
 }
 

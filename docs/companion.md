@@ -59,6 +59,8 @@ flowchart LR
    (**Connect → API keys → New key**). Tick **Send messages**, **Read all messages** and, for
    live updates, **Follow the event stream**. Leave the other permissions off: the app doesn't use
    them.
+   The key starts with [sending limits](security.md#sending-limits), which also count for what you write in the app. If you text
+   people abroad or a lot, open the key and raise them.
 2. For live updates, **Connect → Event stream** has to be on too. It is, unless the gateway was first installed before version 1.7.0.
 3. Install the companion APK on the other phone (Android 9 or newer). Download the latest
    `lds-companion-*.apk` from the

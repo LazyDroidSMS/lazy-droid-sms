@@ -4,8 +4,11 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import io.github.jpbaking.smsgateway.data.Countries
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 @Serializable
 data class SimInfo(
@@ -45,6 +48,16 @@ class SimRepository(private val context: Context) {
             )
         }.sortedBy { it.slot }
     }
+
+    /** The country of [sim] as an ISO code such as `PH`, or null if Android doesn't know. Without a SIM, the one for texts. */
+    fun countryOf(sim: SimInfo?): String? {
+        val all = context.getSystemService(TelephonyManager::class.java) ?: return null
+        val phone = if (sim == null) all else all.createForSubscriptionId(sim.subscriptionId)
+        return (phone.simCountryIso?.ifBlank { null } ?: phone.networkCountryIso?.ifBlank { null })?.uppercase(Locale.ROOT)
+    }
+
+    /** The countries of all SIMs. */
+    fun countries(): Set<String> = activeSims().ifEmpty { listOf(null) }.mapNotNull(::countryOf).filter(Countries::exists).toSet()
 
     fun bySubscriptionId(subscriptionId: Int): SimInfo? =
         activeSims().firstOrNull { it.subscriptionId == subscriptionId }

@@ -9,6 +9,9 @@ on:
 
 permissions:
   contents: write
+  # For the proof of where the APK was built.
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -23,7 +26,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      # Nothing in a release comes from a cache, because builds of main can write to those.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-disabled: true
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: stable
@@ -33,15 +39,6 @@ jobs:
       - name: Build cloudflared for Android
         run: scripts/build-cloudflared.sh
 
-      # Robolectric downloads an Android system jar from Maven Central the first time the unit
-      # tests run, into ~/.m2, which the Gradle cache doesn't cover. Caching it keeps a Maven
-      # Central outage from failing the tests.
-      - name: Cache Robolectric's Android jars
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-
       - name: Check signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
@@ -94,6 +91,15 @@ jobs:
 
       - name: Write the checksums
         run: cd dist && sha256sum -- *.apk > SHA256SUMS.txt
+
+      # Says which commit and which run built the APK. "gh attestation verify" checks it. The companion
+      # isn't in it, because it was built in its own repository.
+      - name: Attest where the APK was built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            dist/lazy-droid-sms-*.apk
+            dist/sms-gateway-*.apk
 
       - name: Publish GitHub release
         env:

@@ -39,6 +39,8 @@ class MessagingActivity : ComponentActivity() {
 
     private fun read(intent: Intent): OpenRequest? {
         val uri = intent.data ?: return null
+        // This activity is open to other apps, for sms: links and the launcher icon. OpenThread isn't.
+        if (uri.scheme == THREAD_SCHEME && intent.component?.className != OPEN_THREAD) return null
         if (uri.scheme == THREAD_SCHEME) return uri.lastPathSegment?.toLongOrNull()?.takeIf { it >= 0 }?.let(OpenRequest::Thread)
         val request = SmsLink.parse(uri.toString()) ?: return null
         if (request.recipients.size > 1) {
@@ -51,8 +53,11 @@ class MessagingActivity : ComponentActivity() {
     companion object {
         private const val THREAD_SCHEME = "smsgateway"
 
+        /** The alias in the manifest that isn't exported. */
+        private const val OPEN_THREAD = "io.github.jpbaking.smsgateway.defaultsms.OpenThread"
+
         fun threadIntent(context: Context, threadId: Long): Intent =
-            Intent(context, MessagingActivity::class.java).setData(Uri.parse("$THREAD_SCHEME://thread/$threadId"))
+            Intent().setClassName(context, OPEN_THREAD).setData(Uri.parse("$THREAD_SCHEME://thread/$threadId"))
     }
 }
 

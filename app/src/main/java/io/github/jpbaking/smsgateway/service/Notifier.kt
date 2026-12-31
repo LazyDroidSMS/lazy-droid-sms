@@ -39,6 +39,12 @@ class Notifier(private val context: Context) {
             "Not expected? Change them under Connect > API keys.",
     )
 
+    /** From then on, a leaked key can cost more. */
+    fun apiKeyLimitsRaised(who: String, name: String) = show(
+        "API key can send more",
+        "$who has raised the sending limits of the API key \"$name\". Not expected? Change them under Connect > API keys.",
+    )
+
     /** Whoever owns the tunnel decides what it leads to, which can be more than this app: the phone's local network too. */
     fun tunnelTokenChanged(who: String) =
         show("Tunnel token changed", "$who has replaced the token of the Cloudflare Tunnel. Not expected? Check it under Connect > Cloudflare Tunnel.")

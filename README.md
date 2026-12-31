@@ -80,6 +80,9 @@ previous version and keep your settings and data. Both apps can also
 [update themselves](docs/settings.md#updates). The other APKs of a release are for that: versions up to 1.4.0 look for
 them under these names.
 
+From version 1.9.0 on, you can also check that a download was built from this repository, with
+[GitHub's own program](https://cli.github.com): `gh attestation verify lazy-droid-sms-*.apk -R LazyDroidSMS/lazy-droid-sms`.
+
 ## Quick start
 
 1. Install `lazy-droid-sms-<version>.apk` on the phone. If Play Protect complains, see
@@ -137,8 +140,6 @@ buttons open it at the right page.
 
 - Cloud relay: the phone connects out to a server over WebSocket/SSE, so it doesn't need to be
   reachable directly
-- [Sending limits per API key](docs/roadmap/sending-limits.md): per-key rate, daily, length, and
-  country limits on outgoing SMS
 - [Sending pictures and group messages, and targeting Android 17](docs/roadmap/default-sms-app.md): what's
   left of the default SMS app mode
 

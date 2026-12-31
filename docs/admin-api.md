@@ -40,7 +40,7 @@ far they are.
 {
   "time": 1798544543541,
   "version": "1.5.0",
-  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes"],
+  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits"],
   "connection": { "cloudflare": false, "access": false, "key": "my-laptop" },
   "server": {
     "state": "running",
@@ -120,13 +120,21 @@ A change that would cut the connection you're using is refused with `409`: the t
   "needsReview": false,
   "createdAt": 1798544543642,
   "lastUsedAt": null,
+  "countries": ["PH"],
+  "maxParts": 6,
+  "ratePerMinute": 10,
+  "ratePerDay": 200,
   "key": null
 }
 ```
 
 - `POST keys` needs a `name`, and takes `scopes`, see [Scopes](api.md#scopes). Without them, the key can send and read.
 - **`key` is only there in the answer to `POST keys` and `regenerate`.** Nobody can read it again after that.
-- `PATCH keys/{id}` takes `enabled` and `scopes`. The new scopes replace the old ones.
+- `PATCH keys/{id}` takes `enabled`, `scopes` and the limits. The new scopes replace the old ones.
+- **`countries`, `maxParts`, `ratePerMinute` and `ratePerDay` are the [sending limits](security.md#sending-limits)**, if `features`
+  has `send-limits`. `countries` is a list of two-letter codes, or `null` for all. For the others, `0` is no limit.
+- `POST keys` takes the limits too. **Without them, a new key gets the usual ones.** For a key without limits, send
+  `"countries": null, "maxParts": 0, "ratePerMinute": 0, "ratePerDay": 0`.
 - `needsReview` marks a key [from before permissions existed](security.md#keys-from-before-permissions-existed). Sending its
   `scopes` clears it.
 

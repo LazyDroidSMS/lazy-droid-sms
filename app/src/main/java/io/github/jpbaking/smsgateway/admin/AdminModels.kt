@@ -2,6 +2,7 @@ package io.github.jpbaking.smsgateway.admin
 
 import io.github.jpbaking.smsgateway.data.AdminKeyEntity
 import io.github.jpbaking.smsgateway.data.ApiKeyEntity
+import io.github.jpbaking.smsgateway.data.SendLimits
 import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.server.HeaderDto
 import io.github.jpbaking.smsgateway.server.WebhookDto
@@ -14,7 +15,7 @@ import kotlinx.serialization.Serializable
  * What this version can do, for clients that are newer than the phone. Add a name with every new part of the API, and
  * never take one away.
  */
-val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes")
+val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits")
 
 @Serializable
 data class AdminErrorJson(val error: String)
@@ -175,12 +176,18 @@ data class ApiKeyJson(
     val needsReview: Boolean,
     val createdAt: Long,
     val lastUsedAt: Long?,
+    /** ISO codes, or null for every country. This and the next three are its sending limits, with 0 for none. */
+    val countries: List<String>?,
+    val maxParts: Int,
+    val ratePerMinute: Int,
+    val ratePerDay: Int,
     /** The key itself. Only in the answer that creates it. */
     val key: String? = null,
 ) {
     companion object {
         fun from(k: ApiKeyEntity, plaintext: String? = null) = ApiKeyJson(
-            k.id, k.name, k.keyPrefix, k.scopeSet().map { it.wire }, k.enabled, k.needsReview, k.createdAt, k.lastUsedAt, plaintext,
+            k.id, k.name, k.keyPrefix, k.scopeSet().map { it.wire }, k.enabled, k.needsReview, k.createdAt, k.lastUsedAt,
+            SendLimits.of(k).countries?.toList(), k.maxParts, k.ratePerMinute, k.ratePerDay, plaintext,
         )
     }
 }

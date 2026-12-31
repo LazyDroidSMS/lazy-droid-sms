@@ -17,6 +17,8 @@ class ApiKeys(
     private val settings: Settings,
     private val webhooks: WebhookDao,
     private val onAccessReduced: (keyId: String) -> Unit = {},
+    /** What a new key starts with. */
+    private val newLimits: () -> SendLimits = { SendLimits() },
 ) {
 
     /** A key as it's shown once to the user, together with its stored record. */
@@ -28,14 +30,18 @@ class ApiKeys(
 
     fun observe(): Flow<List<ApiKeyEntity>> = dao.observeAll()
 
-    /** Throws [IllegalArgumentException] if the name is blank, too long or already used. */
-    suspend fun create(name: String, scopes: Set<Scope> = Scope.NEW_KEY): Issued {
+    /**
+     * Throws [IllegalArgumentException] if the name is blank, too long or already used. [adjust] changes the
+     * limits that a new key has otherwise.
+     */
+    suspend fun create(name: String, scopes: Set<Scope> = Scope.NEW_KEY, adjust: (SendLimits) -> SendLimits = { it }): Issued {
         val clean = name.trim()
         require(clean.isNotEmpty()) { "Name is required" }
         require(clean.length <= 64) { "Name must be 64 characters or fewer" }
         require(dao.countByName(clean) == 0) { "A key named '$clean' already exists" }
         require(scopes.isNotEmpty()) { "Pick at least one permission" }
         val plaintext = newKey()
+        val limits = adjust(newLimits())
         val record = ApiKeyEntity(
             id = UUID.randomUUID().toString(),
             name = clean,
@@ -43,6 +49,10 @@ class ApiKeys(
             keyPrefix = prefixOf(plaintext),
             createdAt = System.currentTimeMillis(),
             scopes = Scope.format(scopes),
+            countries = limits.countries?.sorted()?.joinToString(","),
+            maxParts = limits.maxParts,
+            ratePerMinute = limits.ratePerMinute,
+            ratePerDay = limits.ratePerDay,
         )
         dao.insert(record)
         return Issued(record, plaintext)
@@ -85,6 +95,10 @@ class ApiKeys(
         val before = dao.get(id)?.scopeSet() ?: return
         dao.setScopes(id, Scope.format(scopes))
         if (!scopes.containsAll(before)) onAccessReduced(id)
+    }
+
+    suspend fun setLimits(id: String, limits: SendLimits) {
+        dao.setLimits(id, limits.countries?.sorted()?.joinToString(","), limits.maxParts, limits.ratePerMinute, limits.ratePerDay)
     }
 
     /** Returns the key's record if [provided] is a valid, enabled key, otherwise null. */
