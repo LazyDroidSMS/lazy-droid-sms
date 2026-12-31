@@ -106,7 +106,7 @@ To add one, open **Settings → Connect to another phone**. It needs its own add
 
 The app can also do what the [admin page](admin.md) in the browser does: show how the gateway is doing and its statistics, start and
 stop the server, create and revoke API keys, add webhooks, change most settings and the tunnel, make a backup, and install an update.
-The gateway phone needs version 1.5.0 or newer.
+The gateway phone needs version 1.5.0 or newer, and 1.9.0 for the [sending limits](security.md#sending-limits) of API keys.
 
 This is a second connection, with an address and a key of its own. Without it, the app only handles messages.
 
@@ -224,4 +224,5 @@ connection**, to compare the new fingerprint.
 | "The phone doesn't answer" while managing it | Check that **Local network** is on under **Connect → Admin page** on the gateway phone, and that this phone is on the same network. With HTTPS on, the local network can only use the HTTPS port |
 | "This key isn't accepted there" | An admin key starts with `sga-`. API keys, which start with `sgw_`, only work for messages |
 | A `403` error when sending or loading | The key lacks a permission. On the gateway, open it under **Connect → API keys** and switch on **Send messages** and **Read all messages** |
+| "This API key may only send to …", "may send … texts a minute" or something similar | One of the key's [sending limits](security.md#sending-limits) stopped the text. On the gateway, open the key under **Connect → API keys** and tap **Change limits** |
 | Numbers instead of names | Allow the contacts permission. The card at the top of the list offers it again |

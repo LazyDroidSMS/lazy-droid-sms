@@ -39,7 +39,7 @@ far they are.
 ```json
 {
   "time": 1798544543541,
-  "version": "1.5.0",
+  "version": "1.9.0",
   "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits"],
   "connection": { "cloudflare": false, "access": false, "key": "my-laptop" },
   "server": {

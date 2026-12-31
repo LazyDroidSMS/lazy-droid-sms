@@ -107,6 +107,9 @@ A new key can **send messages** and **read all messages**. The other permissions
 event stream, managing webhooks, sending to short codes) are off until you tick them, here or later
 on the page of the key. Give each key only what it needs. See [Scopes](api.md#scopes).
 
+It also starts with **[sending limits](security.md#sending-limits)**: only to the countries of your SIMs, 10 texts a minute and 200 in
+24 hours. If you need more, open the key and tap **Change limits**.
+
 Make one key per app or person. Every message you send records the name of the key that sent it.
 
 With the key, `/health` also shows the version, which is a quick way to test it:

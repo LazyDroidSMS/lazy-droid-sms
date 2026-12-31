@@ -32,6 +32,7 @@ are the same apps, and keep their settings and data.
 - 📶 **Dual-SIM and multi-SIM**: pick the SIM per message, and see which SIM received each one
 - ✅ **Delivery tracking**: `queued` → `sent` → `delivered` (or `failed`, with the reason)
 - 🔑 **Named API keys**: one per app, each with only the permissions it needs, shown once, stored hashed, and recorded on every message
+- 🚦 **Sending limits** for each key, on countries, length, and texts per minute and day, so that a leaked key can't run up a big bill. See [Sending limits](docs/security.md#sending-limits)
 - 🛡️ **Local network only by default**: connections over mobile data or from public addresses are refused before the key is even checked
 - 🔒 **Secrets encrypted** with the Android Keystore. Extra webhook headers (e.g. `Authorization`) are supported
 - 💾 **Local database** with a retention policy and automatic compaction
