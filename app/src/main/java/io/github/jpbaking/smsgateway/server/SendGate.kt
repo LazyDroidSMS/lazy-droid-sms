@@ -59,7 +59,7 @@ class SendGate(
             }
             if (limits.maxParts > 0) {
                 val needed = parts()
-                if (needed > limits.maxParts) return Refusal("maxParts", "This text needs $needed SMS. This API key may use ${limits.maxParts} for one text.")
+                if (needed > limits.maxParts) return Refusal("maxParts", "This text needs $needed SMS parts. This API key may send up to ${limits.maxParts} per text.")
             }
             return null
         }

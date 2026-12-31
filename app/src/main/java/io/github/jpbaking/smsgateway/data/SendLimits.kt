@@ -10,7 +10,7 @@ import com.google.i18n.phonenumbers.PhoneNumberUtil
 data class SendLimits(
     /** ISO codes such as `PH`, or null for every country. Empty allows none, which only a damaged record has. */
     val countries: Set<String>? = null,
-    /** SMS per text, which is what carriers charge for. 0 for no limit, here and below. */
+    /** SMS parts per text. Carriers charge for each part. 0 for no limit, here and below. */
     val maxParts: Int = 0,
     val ratePerMinute: Int = 0,
     /** Within 24 hours, not since midnight. */

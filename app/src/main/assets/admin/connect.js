@@ -130,7 +130,7 @@ function scopeBoxes(chosen) {
 }
 const ticked = () => [...$('dialog').querySelectorAll('input[name=scope]:checked')].map((box) => box.value);
 
-const LIMITS = { maxParts: ['SMS for one text', 255], ratePerMinute: ['Texts a minute', 1000], ratePerDay: ['Texts in 24 hours', 100000] };
+const LIMITS = { maxParts: ['SMS parts per text', 255], ratePerMinute: ['Texts a minute', 1000], ratePerDay: ['Texts in 24 hours', 100000] };
 
 /** What the key may send. An empty field is no limit. */
 function limitFields(key) {
@@ -143,6 +143,7 @@ function limitFields(key) {
       el('label', { for: name }, text),
       el('input', { id: name, type: 'number', min: 1, max, placeholder: 'No limit', value: key[name] || '' }),
     ]),
+    muted('A long text is sent in parts, and carriers charge for each. A part has up to 160 characters, or 70 with emoji or other special characters.'),
   ];
 }
 
