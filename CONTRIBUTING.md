@@ -17,7 +17,10 @@ git clone https://github.com/LazyDroidSMS/lazy-droid-sms
 cd lazy-droid-sms
 ./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
 ./gradlew testDebugUnitTest    # unit tests
+./gradlew :app:lintDebug       # Android Lint
 ```
+
+Local builds may leave generated Room schema JSON files under `app/schemas/`; don't commit them.
 
 The APK bundles cloudflared for the [Cloudflare Tunnel](docs/tunnel.md) feature. CI builds it from
 source; locally it's optional. Without it the app still builds and runs, and the tunnel section says
@@ -27,7 +30,8 @@ it isn't available. To include it, install **Go** and the **Android NDK**, then:
 ANDROID_NDK_HOME=/path/to/ndk scripts/build-cloudflared.sh   # writes app/src/main/jniLibs/
 ```
 
-The cloudflared version is pinned in `scripts/cloudflared-version.txt`.
+The cloudflared version and commit are pinned in `scripts/cloudflared-version.txt` and
+`scripts/cloudflared-commit.txt`; update both together.
 
 Debug builds install as a separate app (`io.github.jpbaking.smsgateway.debug`), so they can sit next
 to a release build on the same phone. SMS needs a real phone with a SIM. The emulator can fake
@@ -139,7 +143,7 @@ cloud relay, can sit next to `GatewayServer` without changing it.
 ## Pull requests
 
 1. Branch from `main`.
-2. Make sure `./gradlew assembleDebug testDebugUnitTest` passes. CI runs the same on every pull request.
+2. Make sure `./gradlew assembleDebug testDebugUnitTest :app:lintDebug` passes. CI runs the same on every pull request.
 3. Describe what changed and how you tested it, including on which phone if it touches SMS.
 4. CI attaches a debug APK to every pull request, so reviewers can install and try it.
 
