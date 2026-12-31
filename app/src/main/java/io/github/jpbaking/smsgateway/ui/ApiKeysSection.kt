@@ -197,15 +197,12 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
     }
 
     if (key != null && confirmRegenerate) {
-        ConfirmDialog(
-            title = "Regenerate \"${key.name}\"?",
-            text = "The current key stops working immediately, and any event stream it has open is closed. " +
-                "Anything using it needs the new key. Its permissions and webhooks stay as they are.",
-            confirmLabel = "Regenerate",
+        RegenerateKeyDialog(
+            app, key,
             onDismiss = { confirmRegenerate = false },
-            onConfirm = {
+            onConfirm = { deleteWebhooks ->
                 confirmRegenerate = false
-                app.scope.launch { app.once = app.apiKeys.regenerate(key.id)?.let(::once) }
+                app.scope.launch { app.once = app.apiKeys.regenerate(key.id, deleteWebhooks)?.let(::once) }
             },
         )
     }
@@ -234,6 +231,70 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
             },
         )
     }
+}
+
+/**
+ * Shows the webhooks that would outlive the old value, and offers to delete them: whoever had a leaked
+ * key may have added one.
+ */
+@Composable
+private fun RegenerateKeyDialog(
+    app: GatewayApp,
+    key: ApiKeyEntity,
+    onDismiss: () -> Unit,
+    onConfirm: (deleteWebhooks: Boolean) -> Unit,
+) {
+    val hooks by produceState<List<String>?>(initialValue = null, key.id) {
+        value = app.db.webhooks().byKey(key.id).map { it.url }
+    }
+    var deleteWebhooks by remember { mutableStateOf(false) }
+    val urls = hooks.orEmpty()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Regenerate \"${key.name}\"?") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "The current key stops working immediately, and any event stream it has open is closed. " +
+                        "Anything using it needs the new key. Its permissions stay as they are.",
+                )
+                if (urls.isNotEmpty()) {
+                    val one = urls.size == 1
+                    Text(
+                        (if (one) "The webhook it registered keeps" else "The ${urls.size} webhooks it registered keep") +
+                            " working, unless you delete ${if (one) "it" else "them"}:\n${firstFew(urls)}",
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(deleteWebhooks, role = Role.Checkbox) { deleteWebhooks = it }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Checkbox(checked = deleteWebhooks, onCheckedChange = null)
+                        Text(if (one) "Also delete this webhook" else "Also delete these ${urls.size} webhooks")
+                    }
+                    Muted("Did the key leak? Then revoke it instead, or delete its webhooks here.")
+                }
+            }
+        },
+        confirmButton = {
+            // Not before its webhooks are known, so none is kept unseen.
+            TextButton(enabled = hooks != null, onClick = { onConfirm(deleteWebhooks) }) {
+                Text("Regenerate", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** The first [max] of [items], one per line, and how many more there are. */
+internal fun firstFew(items: List<String>, max: Int = 5): String {
+    // One line each, whatever is in them: a backup file can come from anywhere.
+    val lines = items.take(max).map { it.replace(Regex("\\s+"), " ") }
+    return (lines + listOfNotNull("and ${items.size - max} more".takeIf { items.size > max })).joinToString("\n")
 }
 
 /** What a new key may do. Short codes only make sense for a key that can send. */

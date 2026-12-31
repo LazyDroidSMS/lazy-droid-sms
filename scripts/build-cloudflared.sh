@@ -10,6 +10,9 @@
 set -euo pipefail
 
 CLOUDFLARED_VERSION="${CLOUDFLARED_VERSION:-$(cat "$(dirname "$0")/cloudflared-version.txt")}"
+# The commit that version's tag must point to. A tag can be moved to other code; a commit can't.
+# Update both files together (and set both variables together).
+CLOUDFLARED_COMMIT="${CLOUDFLARED_COMMIT:-$(cat "$(dirname "$0")/cloudflared-commit.txt")}"
 API_LEVEL=28 # matches minSdk
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/app/src/main/jniLibs"
@@ -25,6 +28,12 @@ TOOLCHAIN="$(echo "$NDK"/toolchains/llvm/prebuilt/*/bin)"
 if [ ! -d "$WORK/.git" ] || [ "$(git -C "$WORK" describe --tags 2>/dev/null)" != "$CLOUDFLARED_VERSION" ]; then
   rm -rf "$WORK"
   git clone --quiet --depth 1 --branch "$CLOUDFLARED_VERSION" https://github.com/cloudflare/cloudflared "$WORK"
+fi
+
+actual_commit="$(git -C "$WORK" rev-parse HEAD)"
+if [ "$actual_commit" != "$CLOUDFLARED_COMMIT" ]; then
+  echo "error: cloudflared $CLOUDFLARED_VERSION is commit $actual_commit, expected $CLOUDFLARED_COMMIT" >&2
+  exit 1
 fi
 
 abis=("$@")

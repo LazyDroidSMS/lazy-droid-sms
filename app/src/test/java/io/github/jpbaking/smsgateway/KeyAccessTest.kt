@@ -1,11 +1,16 @@
 package io.github.jpbaking.smsgateway
 
+import android.Manifest
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import androidx.room.Room
+import io.github.jpbaking.smsgateway.admin.AdminCaller
+import io.github.jpbaking.smsgateway.admin.AppAdminHost
 import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.AppDatabase
 import io.github.jpbaking.smsgateway.data.Scope
@@ -15,6 +20,8 @@ import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.server.EventStream
 import io.github.jpbaking.smsgateway.server.GatewayServer
 import io.github.jpbaking.smsgateway.service.BootReceiver
+import io.github.jpbaking.smsgateway.service.Notifier
+import io.github.jpbaking.smsgateway.webhook.WebhookWorker
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.availableForRead
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.ServerSocket
@@ -70,7 +78,9 @@ class KeyAccessTest {
     )
 
     /** The app without its start-up work, and with only [field] set. */
-    private fun appWith(field: String, value: Any) = GatewayApp().also { app ->
+    private fun appWith(field: String, value: Any) = GatewayApp().with(field, value)
+
+    private fun GatewayApp.with(field: String, value: Any) = also { app ->
         GatewayApp::class.java.getDeclaredField(field).apply { isAccessible = true }.set(app, value)
     }
 
@@ -133,6 +143,24 @@ class KeyAccessTest {
         // A connection opened with the old value must not carry on under the new one.
         assertFalse(keys.stillAllows(asOpened, Scope.SEND))
         assertEquals(listOf(issued.record.id), closed)
+    }
+
+    @Test
+    fun regeneratingAKeyRemovesItsWebhooksOnlyWhenAsked(): Unit = runBlocking {
+        val mine = keys.create("mine").record.id
+        val other = keys.create("other").record.id
+        db.webhooks().insert(webhook("w-mine", mine))
+        db.webhooks().insert(webhook("w-other", other))
+        db.webhooks().insert(webhook("w-phone", null))
+        suspend fun left() = db.webhooks().all().map { it.id }.sorted()
+
+        assertNotNull(keys.regenerate(mine))
+        assertNotNull(keys.regenerate(mine, deleteWebhooks = false))
+        assertEquals(listOf("w-mine", "w-other", "w-phone"), left())
+
+        val again = keys.regenerate(mine, deleteWebhooks = true)!!
+        assertEquals(listOf("w-other", "w-phone"), left())
+        assertNotNull(keys.authenticate(again.plaintext))
     }
 
     @Test
@@ -225,6 +253,132 @@ class KeyAccessTest {
         } finally {
             server.stop()
         }
+    }
+
+    /** Runs [block] with the port of a server that only has [app]'s fields to work with. */
+    private fun withServer(app: GatewayApp, block: (port: Int) -> Unit) {
+        val port = ServerSocket(0).use { it.localPort }
+        val server = GatewayServer(app)
+        server.start(port, "127.0.0.1")
+        try {
+            block(port)
+        } finally {
+            server.stop()
+        }
+    }
+
+    private fun open(port: Int, path: String, key: String) =
+        (URI("http://127.0.0.1:$port/api/v1/$path").toURL().openConnection(Proxy.NO_PROXY) as HttpURLConnection).apply {
+            connectTimeout = 5_000
+            readTimeout = 5_000
+            setRequestProperty("Authorization", "Bearer $key")
+        }
+
+    @Test
+    fun aBodyOverTheLimitIsRefused(): Unit = runBlocking {
+        val key = keys.create("app", setOf(Scope.SEND, Scope.WEBHOOKS)).plaintext
+        val app = appWith("apiKeys", keys).with("settings", settings)
+        val limit = 256 * 1024
+        withServer(app) { port ->
+            fun post(path: String, body: String, chunked: Boolean = false): Pair<Int, String> {
+                val conn = open(port, path, key)
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                if (chunked) conn.setChunkedStreamingMode(8 * 1024)
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                return conn.responseCode to conn.errorStream.bufferedReader().readText()
+            }
+            // Requests that are refused for what they say, so nothing is sent or stored.
+            fun ofSize(start: String, size: Int) = start + "x".repeat(size - start.length - 2) + "\"}"
+            val bodies = mapOf(
+                "messages" to """{"to":"","body":"""" to "'to' is required",
+                "webhooks" to """{"url":"ftp://""" to "http",
+            )
+            bodies.forEach { (request, reason) ->
+                val (path, start) = request
+                listOf(false, true).forEach { chunked ->
+                    val (status, answer) = post(path, ofSize(start, limit + 1), chunked)
+                    assertEquals("$path, chunked: $chunked", 413, status)
+                    assertTrue(answer, "Request body is too large" in answer)
+                }
+                // Exactly at the limit is still read.
+                val (status, answer) = post(path, ofSize(start, limit))
+                assertEquals(path, 400, status)
+                assertTrue(answer, reason in answer)
+                listOf("", "{", "[]", "{}").forEach { assertEquals("$path $it", 400, post(path, it).first) }
+            }
+        }
+    }
+
+    @Test
+    fun pastEventsNeedTheReadScope(): Unit = runBlocking {
+        settings.eventStreamEnabled = true
+        val stream = EventStream(db.events(), settings)
+        stream.record("sms:received", "{\"past\":true}")
+        val live = keys.create("live", setOf(Scope.EVENTS)).plaintext
+        val reader = keys.create("reader", setOf(Scope.EVENTS, Scope.READ)).plaintext
+        withServer(appWith("apiKeys", keys).with("events", stream)) { port ->
+            fun refused(conn: HttpURLConnection) {
+                assertEquals(403, conn.responseCode)
+                val answer = conn.errorStream.bufferedReader().readText()
+                assertTrue(answer, "\"scope\":\"read\"" in answer)
+            }
+            refused(open(port, "events?lastEventId=0", live))
+            refused(open(port, "events", live).apply { setRequestProperty("Last-Event-ID", "0") })
+
+            // Without an id, the same key gets the stream.
+            open(port, "events", live).run {
+                assertEquals(200, responseCode)
+                disconnect()
+            }
+            open(port, "events?lastEventId=0", reader).run {
+                assertEquals(200, responseCode)
+                val lines = inputStream.bufferedReader().lineSequence()
+                assertEquals("data: {\"past\":true}", lines.first { it.startsWith("data:") })
+                disconnect()
+            }
+        }
+    }
+
+    @Test
+    fun thePhoneTellsWhenAnAdminKeyGivesAnApiKeyMoreScopes(): Unit = runBlocking {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val app = appWith("apiKeys", keys).with("db", db).with("notifier", Notifier(context))
+        val host = AppAdminHost(app)
+        val by = AdminCaller("a1", "laptop")
+        val id = keys.create("billing", setOf(Scope.SEND, Scope.READ)).record.id
+        val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
+
+        // The same, fewer, or only switched off and on: nothing to tell.
+        host.changeApiKey(id, null, setOf(Scope.SEND, Scope.READ), by)
+        host.changeApiKey(id, null, setOf(Scope.SEND), by)
+        host.changeApiKey(id, false, null, by)
+        host.changeApiKey(id, true, null, by)
+        assertEquals(0, notifications.size())
+
+        // One goes and another comes.
+        host.changeApiKey(id, null, setOf(Scope.READ), by)
+        assertEquals(setOf(Scope.READ), db.apiKeys().get(id)!!.scopeSet())
+        val text = notifications.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        listOf("laptop", "billing", Scope.READ.label).forEach { assertTrue(text, it in text) }
+        assertFalse(text, Scope.SEND.label in text)
+    }
+
+    @Test
+    fun aWebhooksUrlStaysOutOfTheLog() {
+        assertEquals("example.com", WebhookWorker.hostOf("https://user:pass@example.com:8443/hook/tok3n?key=tok3n"))
+        assertEquals("webhook", WebhookWorker.hostOf("https://exa mple.com/tok3n"))
+
+        val port = ServerSocket(0).use { it.localPort }
+        // Nobody listens there, and the second isn't an address at all, which the error quotes.
+        listOf("http://127.0.0.1:$port/tok3n?key=tok3n", "nothing/tok3n").forEach {
+            assertEquals(-1, WebhookWorker.post(it, false, "secret", emptyList(), "sms:received", "{}"))
+        }
+        val logged = ShadowLog.getLogsForTag("WebhookWorker").map { it.msg }
+        assertEquals(2, logged.size)
+        assertTrue("$logged", "127.0.0.1" in logged.first())
+        assertFalse("$logged", logged.any { "tok3n" in it })
     }
 
     @Test

@@ -11,9 +11,12 @@
   turn on per key. See [Scopes](api.md#scopes).
 - **Switch a key off** to stop it without deleting it. Its requests are refused, its webhooks are
   paused and any event stream it has open is closed. Switch it back on and everything resumes.
-- **Regenerate** gives a key a new value under the same name. The old value stops working at once.
+- **Regenerate** gives a key a new value under the same name. The old value stops working at once. The
+  webhooks the key registered stay, unless you tick the box to delete them too.
 - **Revoke** deletes the key, together with the webhooks it registered. Messages it already sent
   keep its name.
+- **If a key leaked, revoke it** and create a new one. Don't just regenerate it: whoever had the key may have
+  registered a webhook with it, and that webhook would go on receiving your SMS.
 - The list shows each key's first characters (`sgw_1a2b3c4d…`) and when it was last used, so you can
   spot keys that are no longer needed.
 
@@ -63,7 +66,8 @@ text.
   who can open it either.
 - The page answers on the phone itself and through your tunnel. The local network needs a switch of its own, and
   mobile data is always refused.
-- The phone shows a notification when an API key or a webhook is added through it.
+- The phone shows a notification when an API key or a webhook is added through it, and when it gives an API key
+  permissions that key didn't have.
 - If the tunnel leads to it, [put Cloudflare Access in front](admin.md#protect-it-with-cloudflare-access).
 
 ## How secrets are stored on the phone

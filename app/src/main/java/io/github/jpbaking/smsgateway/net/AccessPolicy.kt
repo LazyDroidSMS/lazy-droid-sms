@@ -99,11 +99,11 @@ class AccessPolicy(
         if (mode == ListenMode.TUNNEL_ONLY) return false
 
         // Carriers hand out private-looking addresses too, so anything arriving on mobile data is
-        // refused whatever it claims to come from.
-        if (local != null && isCellular(AddressRanges.unmap(local))) return false
+        // refused whatever it claims to come from. Without the phone's own address nobody can tell, so that's refused too.
+        if (local == null || isCellular(AddressRanges.unmap(local))) return false
         // Tailscale is a VPN like any other, but its addresses are also what carriers use. So both ends have to have one:
         // the phone only does if Tailscale runs on it, as mobile data is already out.
-        return AddressRanges.isLocal(remote) || (local != null && AddressRanges.isCgnat(remote) && AddressRanges.isCgnat(local))
+        return AddressRanges.isLocal(remote) || (AddressRanges.isCgnat(remote) && AddressRanges.isCgnat(local))
     }
 
     companion object {

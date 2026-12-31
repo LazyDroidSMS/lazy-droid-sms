@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import io.github.jpbaking.smsgateway.GatewayApp
 
 /** A new key or secret, which nobody can look up later. [label] names it for the clipboard. */
@@ -28,7 +29,12 @@ internal fun OnceDialog(app: GatewayApp) {
     AlertDialog(
         // Only the button closes it, so that a stray tap doesn't lose it.
         onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            // Keeps the secret out of screenshots, screen recordings and the list of recent apps.
+            securePolicy = SecureFlagPolicy.SecureOn,
+        ),
         title = { Text(once.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

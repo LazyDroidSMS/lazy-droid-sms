@@ -104,6 +104,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 private const val PAGE = 200
 
@@ -432,9 +433,22 @@ private fun Bubble(
     }
 }
 
+/** What other apps may be asked to open. An installer or a browser would run what a stranger sent, so anything not listed stays closed. */
+internal fun isSafeAttachmentMime(mime: String): Boolean {
+    val type = mime.substringBefore(';').trim().lowercase(Locale.ROOT)
+    return SAFE_MEDIA.any { type.length > it.length && type.startsWith(it) } || type in SAFE_DOCUMENTS
+}
+
+private val SAFE_MEDIA = listOf("image/", "video/", "audio/")
+private val SAFE_DOCUMENTS = setOf("text/plain", "application/pdf", "text/x-vcard", "text/vcard", "text/x-vcalendar", "text/calendar")
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AttachmentView(a: Attachment, onLongClick: () -> Unit) {
+    if (!isSafeAttachmentMime(a.mimeType)) {
+        Text("Attachment (${a.mimeType}) — can't be opened directly", modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp))
+        return
+    }
     val context = LocalContext.current
     val view = {
         open(context, Intent(Intent.ACTION_VIEW).setDataAndType(a.uri, a.mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))

@@ -120,6 +120,15 @@ class AdminApiTest {
         assertEquals(ListenMode.ANYWHERE, host.settings.listenMode)
     }
 
+    @Test fun `the phone learns which key changed an API key`() {
+        ask("POST", "keys", """{"name":"billing","scopes":["send"]}""")
+        refused(400, "PATCH", "keys/k1", """{"scopes":["x"]}""")
+        assertNull(host.keyChangedBy)
+        assertEquals(200, ask("PATCH", "keys/k1", """{"scopes":["send","read"]}""").status)
+        assertEquals(caller, host.keyChangedBy)
+        assertEquals("send,read", host.keys.single().scopes)
+    }
+
     @Test fun `nobody makes the server unreachable by accident`() {
         refused(409, "PATCH", "settings", """{"listenMode":"tunnel"}""")
         host.settings = host.settings.copy(tunnel = true, hasTunnelToken = true)

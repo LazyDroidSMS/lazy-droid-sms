@@ -24,7 +24,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
-import io.ktor.server.request.receive
+import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
@@ -34,8 +34,11 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.io.readByteArray
+import kotlinx.serialization.SerializationException
 import java.util.UUID
 
 /** The HTTP API, served by Ktor's CIO engine on the phone itself. */
@@ -91,7 +94,7 @@ class GatewayServer(private val app: GatewayApp) {
 
                 post("/messages") {
                     val caller = authorized(Scope.SEND) ?: return@post
-                    val req = call.receive<SendRequest>()
+                    val req = receiveLimited<SendRequest>() ?: return@post
                     if (req.to.isBlank()) return@post badRequest("'to' is required")
                     if (req.body.isEmpty()) return@post badRequest("'body' is required")
                     if (ShortCodes.hasPostDial(req.to)) return@post badRequest("'to' cannot contain ',' or ';'")
@@ -169,6 +172,10 @@ class GatewayServer(private val app: GatewayApp) {
                         else -> lastId.trim().toLongOrNull()?.takeIf { it >= 0 }
                             ?: return@get badRequest("'Last-Event-ID' must be an event id")
                     }
+                    // `events` is for live events only: what came before is reading messages.
+                    if (lastEventId != null && !caller.has(Scope.READ)) {
+                        return@get missingScope(Scope.READ, "Replaying past events")
+                    }
                     val events = call.request.queryParameters["events"]
                         ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
                         ?.takeIf { it.isNotEmpty() }
@@ -203,7 +210,7 @@ class GatewayServer(private val app: GatewayApp) {
                 post("/webhooks") {
                     val caller = authorized(Scope.WEBHOOKS) ?: return@post
                     if (app.settings.webhooksPhoneOnly) return@post phoneOnly()
-                    val req = call.receive<CreateWebhookRequest>()
+                    val req = receiveLimited<CreateWebhookRequest>() ?: return@post
                     req.problem()?.let { return@post badRequest(it) }
                     val hook = req.toEntity(caller.id, caller.name, WebhookOrigin.API)
                     app.db.webhooks().insert(hook)
@@ -253,6 +260,23 @@ class GatewayServer(private val app: GatewayApp) {
         return key
     }
 
+    /**
+     * The JSON body as [T]. Answers 413 and returns null if it is over [MAX_BODY], without reading
+     * the rest: a phone has little memory to spare.
+     */
+    private suspend inline fun <reified T> RoutingContext.receiveLimited(): T? {
+        val body = call.receiveChannel().readRemaining(MAX_BODY + 1L).readByteArray()
+        if (body.size > MAX_BODY) {
+            call.respond(HttpStatusCode.PayloadTooLarge, ErrorDto("Request body is too large"))
+            return null
+        }
+        return try {
+            apiJson.decodeFromString<T>(body.decodeToString())
+        } catch (e: SerializationException) {
+            throw BadRequestException("The request body isn't valid JSON, or a required field is missing or has the wrong type", e)
+        }
+    }
+
     private suspend fun RoutingContext.missingScope(scope: Scope, what: String) {
         call.respond(
             HttpStatusCode.Forbidden,
@@ -273,5 +297,6 @@ class GatewayServer(private val app: GatewayApp) {
 
     private companion object {
         const val TAG = "GatewayServer"
+        const val MAX_BODY = 256 * 1024
     }
 }

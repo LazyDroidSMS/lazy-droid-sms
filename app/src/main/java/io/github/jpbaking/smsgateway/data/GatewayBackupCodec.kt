@@ -125,6 +125,14 @@ object GatewayBackupCodec {
         throw BackupException("Backup data is corrupted or unreadable.", e)
     }
 
+    /** What a restore brings back that can let somebody in or send texts out. */
+    internal data class RestorePreview(val apiKeyNames: List<String>, val webhookUrls: List<String>)
+
+    /** Throws [BackupException] if the data in [archive] is unreadable. */
+    internal fun preview(archive: ParsedBackupArchive): RestorePreview = decode(archive.dataJson).let { data ->
+        RestorePreview(data.apiKeys.map { it.name }, data.webhooks.map { it.url })
+    }
+
     suspend fun export(app: GatewayApp, reason: String): BackupPayload = withContext(Dispatchers.IO) {
         val s = app.settings
         val tls = s.tlsMaterial()

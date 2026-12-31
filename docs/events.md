@@ -43,14 +43,14 @@ curl -N $GW/api/v1/events -H "X-API-Key: $KEY"
 | Query or header | Notes |
 | --- | --- |
 | `X-API-Key` or `Authorization: Bearer` | Required. The key needs the `events` [scope](api.md#scopes) |
-| `Last-Event-ID` header | Id of the last event you handled. You get every event after it, then live events. Without it, only new events are sent |
+| `Last-Event-ID` header | Id of the last event you handled. You get every event after it, then live events. Without it, only new events are sent. Needs the `read` [scope](api.md#scopes) too |
 | `lastEventId` query | Same as the header, for clients that can't set it on the first connection |
 | `events` query | Comma-separated event names to receive, e.g. `events=sms:received`. Default: all |
 
 The response is `200` with `Content-Type: text/event-stream` and stays open. Errors are answered
 before the stream starts: `401` for a missing or wrong key, `403` for a key without the `events`
-scope, `400` for an unknown event name or a `Last-Event-ID` that isn't a number, and `404` while
-the stream is off.
+scope, or for one without `read` that asks for past events, `400` for an unknown event name
+or a `Last-Event-ID` that isn't a number, and `404` while the stream is off.
 
 A stream belongs to the key that opened it. The gateway closes it when that key is switched off,
 regenerated or revoked, or loses the `events` scope. A client that reconnects then gets `401` or
@@ -81,8 +81,9 @@ data: {"id":"9a1b…","event":"sms:received","timestamp":1762740000123,"message"
 ## Reconnecting without missing anything
 
 While the stream is on, every event is also kept in the phone's database, so a client that comes
-back with `Last-Event-ID` gets what it missed. Browsers' `EventSource` does this by itself; with
-other clients, send the header yourself.
+back with `Last-Event-ID` gets what it missed. Its key needs the `read` scope for that, besides
+`events`: without it, a request with an id answers `403`. Leave the id out to get new events only.
+Browsers' `EventSource` sends the id by itself; with other clients, send the header yourself.
 
 Events are kept as long as messages (**Settings → Storage**), and at most the newest 10,000. Events
 that happened while the stream was off are never stored.

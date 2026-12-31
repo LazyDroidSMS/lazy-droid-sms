@@ -44,7 +44,7 @@ interface AdminHost {
 
     /** Throws [IllegalArgumentException] if the name can't be used. */
     suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller): ApiKeys.Issued
-    suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?)
+    suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller)
     suspend fun regenerateApiKey(id: String): ApiKeys.Issued?
     suspend fun revokeApiKey(id: String)
 
@@ -91,7 +91,7 @@ class AdminException(val status: Int, message: String) : Exception(message)
  *
  * A key still opens other doors. It can replace the token of the Cloudflare Tunnel, and whoever owns the new tunnel can lead
  * it into the phone's local network. It can also open the server to "Anywhere". The phone shows a notification for both,
- * as it does for new API keys and webhooks.
+ * as it does for new API keys, API keys that get more scopes, and new webhooks.
  */
 class AdminApi(private val host: AdminHost) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = false }
@@ -274,7 +274,7 @@ class AdminApi(private val host: AdminHost) {
             "scopes" -> scopes = scopes(name, value)
             else -> throw AdminException(400, "\"$name\" isn't something you can change about an API key.")
         }
-        host.changeApiKey(id, enabled, scopes)
+        host.changeApiKey(id, enabled, scopes, request.caller)
     }
 
     private fun scopes(name: String, value: JsonElement): Set<Scope> {

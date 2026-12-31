@@ -61,8 +61,14 @@ class FakeAdminHost : AdminHost {
         done += "key $name by ${by.name}"
         return ApiKeys.Issued(record, "sgw_plain")
     }
-    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?) = keys.replaceAll {
-        if (it.id != id) it else it.copy(enabled = enabled ?: it.enabled, scopes = scopes?.let(Scope::format) ?: it.scopes)
+
+    /** Who changed an API key last. */
+    var keyChangedBy: AdminCaller? = null
+    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller) {
+        keyChangedBy = by
+        keys.replaceAll {
+            if (it.id != id) it else it.copy(enabled = enabled ?: it.enabled, scopes = scopes?.let(Scope::format) ?: it.scopes)
+        }
     }
     override suspend fun regenerateApiKey(id: String) = keys.firstOrNull { it.id == id }?.let { ApiKeys.Issued(it, "sgw_again") }
     override suspend fun revokeApiKey(id: String) { keys.removeAll { it.id == id } }

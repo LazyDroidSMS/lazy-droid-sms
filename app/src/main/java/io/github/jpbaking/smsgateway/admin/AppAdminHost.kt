@@ -248,8 +248,15 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
     override suspend fun createApiKey(name: String, scopes: Set<Scope>, by: AdminCaller) = app.apiKeys.create(name, scopes)
         .also { runCatching { app.notifier.apiKeyAdded(nameOf(by), it.record.name) } }
 
-    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?) {
-        scopes?.let { app.apiKeys.setScopes(id, it) }
+    override suspend fun changeApiKey(id: String, enabled: Boolean?, scopes: Set<Scope>?, by: AdminCaller) {
+        if (scopes != null) {
+            val existing = app.db.apiKeys().get(id)
+            app.apiKeys.setScopes(id, scopes)
+            val added = scopes - existing?.scopeSet().orEmpty()
+            if (existing != null && added.isNotEmpty()) {
+                runCatching { app.notifier.apiKeyScopesExpanded(nameOf(by), existing.name, added) }
+            }
+        }
         enabled?.let { app.apiKeys.setEnabled(id, it) }
     }
 

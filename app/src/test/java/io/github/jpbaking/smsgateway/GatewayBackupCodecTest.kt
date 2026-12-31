@@ -1,6 +1,10 @@
 package io.github.jpbaking.smsgateway.data
 
+import io.github.jpbaking.smsgateway.backup.BackupAppTag
 import io.github.jpbaking.smsgateway.backup.BackupException
+import io.github.jpbaking.smsgateway.backup.BackupManifest
+import io.github.jpbaking.smsgateway.backup.ParsedBackupArchive
+import io.github.jpbaking.smsgateway.ui.firstFew
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -56,6 +60,39 @@ class GatewayBackupCodecTest {
 
         val decoded = GatewayBackupCodec.decode(GatewayBackupCodec.encode(original))
         assertEquals(original, decoded)
+    }
+
+    @Test
+    fun previewsTheKeysAndWebhooksARestoreBringsBack() {
+        fun archive(data: String) = ParsedBackupArchive(
+            BackupManifest(app = BackupAppTag.GATEWAY, appVersion = "1.0", createdAtMs = 1L, reason = "manual"), data,
+        )
+        fun key(name: String) = ApiKeySnapshot(
+            id = name, name = name, keyHash = "a".repeat(64), keyPrefix = "sgw_1234", createdAt = 1L, scopes = "send",
+        )
+        fun hook(url: String) = WebhookSnapshot(id = url, url = url, events = "sms:received", secret = "s", createdAt = 1L)
+        val empty = GatewayBackupSnapshot(GatewaySettingsSnapshot())
+        val full = empty.copy(
+            apiKeys = listOf(key("billing"), key("old phone")),
+            webhooks = listOf(hook("https://hooks.example.com/sms")),
+        )
+
+        val preview = GatewayBackupCodec.preview(archive(GatewayBackupCodec.encode(full)))
+        assertEquals(listOf("billing", "old phone"), preview.apiKeyNames)
+        assertEquals(listOf("https://hooks.example.com/sms"), preview.webhookUrls)
+
+        val nothing = GatewayBackupCodec.preview(archive(GatewayBackupCodec.encode(empty)))
+        assertEquals(GatewayBackupCodec.RestorePreview(emptyList(), emptyList()), nothing)
+
+        assertThrows(BackupException::class.java) { GatewayBackupCodec.preview(archive("{")) }
+    }
+
+    @Test
+    fun longListsAreCutShortAndEachItemStaysOnItsLine() {
+        assertEquals("", firstFew(emptyList()))
+        assertEquals("1\n2\n3\n4\n5", firstFew(List(5) { "${it + 1}" }))
+        assertEquals("1\n2\n3\n4\n5\nand 2 more", firstFew(List(7) { "${it + 1}" }))
+        assertEquals("a b\nc", firstFew(listOf("a\n\nb", "c")))
     }
 
     private fun message(status: MessageStatus, error: String? = null) = MessageSnapshot(

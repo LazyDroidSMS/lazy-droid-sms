@@ -2,8 +2,11 @@ package io.github.jpbaking.smsgateway
 
 import io.github.jpbaking.smsgateway.defaultsms.OneTimeCode
 import io.github.jpbaking.smsgateway.defaultsms.SmsLink
+import io.github.jpbaking.smsgateway.defaultsms.ui.isSafeAttachmentMime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DefaultSmsTextTest {
@@ -23,6 +26,19 @@ class DefaultSmsTextTest {
         assertNull(OneTimeCode.find("Your balance is 12500.00"))
         assertNull(OneTimeCode.find("What's the code for the door?"))
         assertNull(OneTimeCode.find("Your code expires on 12/31/2026"))
+    }
+
+    @Test
+    fun opensOnlyAttachmentsThatCannotRunAnything() {
+        listOf(
+            "image/jpeg", "image/png", "video/mp4", "audio/amr", "text/plain", "application/pdf",
+            "text/x-vcard", "text/vcard", "text/x-vcalendar", "text/calendar", "TEXT/X-vCard", "text/plain; charset=utf-8",
+        ).forEach { assertTrue(it, isSafeAttachmentMime(it)) }
+        listOf(
+            "application/vnd.android.package-archive", "APPLICATION/VND.ANDROID.PACKAGE-ARCHIVE", "text/html", "application/xhtml+xml",
+            "application/javascript", "text/javascript", "text/xml", "application/zip", "application/octet-stream",
+            "text/html; x=image/png", "text/plainx", "image/", "image", "*/*", "",
+        ).forEach { assertFalse(it, isSafeAttachmentMime(it)) }
     }
 
     @Test

@@ -82,8 +82,16 @@ class AccessPolicyTest {
         assertTrue(lan.allows(ip("10.0.0.9"), ip("10.0.0.2")))
         assertTrue(lan.allows(ip("fd00::5"), ip("fd00::2")))
         assertTrue(lan.allows(ip("127.0.0.1"), ip("127.0.0.1")))
-        // When the phone's own address isn't known, the caller's address still decides.
-        assertTrue(lan.allows(ip("192.168.1.5"), null))
+    }
+
+    @Test
+    fun lanRefusesWhatArrivedAtAnUnknownAddress() {
+        val lan = policy(ListenMode.LAN)
+        // It could be mobile data.
+        listOf("192.168.1.5", "10.0.0.9", "fd00::5", "fe80::1", "100.100.1.2", "8.8.8.8").forEach { assertFalse(it, lan.allows(ip(it), null)) }
+        assertFalse(lan.allows(null, null))
+        // This phone itself is still let in.
+        listOf("127.0.0.1", "::1").forEach { assertTrue(it, lan.allows(ip(it), null)) }
     }
 
     @Test
