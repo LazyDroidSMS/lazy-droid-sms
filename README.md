@@ -137,6 +137,8 @@ buttons open it at the right page.
 
 - Cloud relay: the phone connects out to a server over WebSocket/SSE, so it doesn't need to be
   reachable directly
+- [Sending limits per API key](docs/roadmap/sending-limits.md): per-key rate, daily, length, and
+  country limits on outgoing SMS
 - [Sending pictures and group messages, and targeting Android 17](docs/roadmap/default-sms-app.md): what's
   left of the default SMS app mode
 
