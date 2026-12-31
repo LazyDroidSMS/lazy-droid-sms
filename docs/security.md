@@ -56,7 +56,7 @@ A key that can send can also cost money. So each key has limits, and a leaked on
 | Limit | For a new key |
 | --- | --- |
 | **Countries** | The countries of the phone's SIMs |
-| **SMS for one text** | 6, which is about 900 characters, or 400 with emoji |
+| **SMS parts per text** | 6, which is about 900 characters, or 400 with emoji. A long text is sent in parts, and carriers charge for each |
 | **Texts a minute** | 10 |
 | **Texts in 24 hours** | 200 |
 

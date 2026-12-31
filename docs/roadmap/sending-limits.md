@@ -4,7 +4,7 @@
 
 ## Decided
 
-- **New keys start with modest limits**: the countries of the SIMs, 6 SMS for one text, 10 texts a minute and 200 in 24 hours. That
+- **New keys start with modest limits**: the countries of the SIMs, 6 SMS parts per text, 10 texts a minute and 200 in 24 hours. That
   also goes for keys made through the admin API without naming any. Existing keys stay as they were, without limits.
 - **Countries are stored as two-letter codes** (`PH,US`), not as dialing prefixes, because `+1` is shared by the USA and
   Caribbean countries that are popular for fraud. The library libphonenumber tells them apart. Android has it too, but

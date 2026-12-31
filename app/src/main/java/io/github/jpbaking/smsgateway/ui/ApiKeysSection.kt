@@ -197,7 +197,7 @@ internal fun ApiKeyScreen(app: GatewayApp, id: String, back: () -> Unit) {
                 val limits = SendLimits.of(key)
                 Muted("If somebody else gets hold of the key, they can't run up a big bill. Texts that you write on this phone aren't limited.")
                 ValueRow("Countries", limits.countries?.let(::countryNames) ?: "All")
-                ValueRow("SMS for one text", limitText(limits.maxParts))
+                ValueRow("SMS parts per text", limitText(limits.maxParts))
                 ValueRow("Texts a minute", limitText(limits.ratePerMinute))
                 ValueRow("Texts in 24 hours", limitText(limits.ratePerDay))
                 TextButton(onClick = { editLimits = true }) { Text("Change limits") }
@@ -414,10 +414,10 @@ private fun LimitsDialog(limits: SendLimits, onDismiss: () -> Unit, onSave: (Sen
                     countries, { countries = it; error = null }, label = { Text("Countries, e.g. PH, US") }, singleLine = true,
                     placeholder = { Text("All") }, isError = error != null, supportingText = error?.let { msg -> @Composable { Text(msg) } },
                 )
-                number("SMS for one text", parts) { parts = it }
+                number("SMS parts per text", parts) { parts = it }
                 number("Texts a minute", perMinute) { perMinute = it }
                 number("Texts in 24 hours", perDay) { perDay = it }
-                Muted("A text of up to 160 characters is one SMS. With emoji or other special characters, it's 70.")
+                Muted("A long text is sent in parts, and carriers charge for each. A part has up to 160 characters, or 70 with emoji or other special characters.")
             }
         },
         confirmButton = {
