@@ -18,31 +18,26 @@ jobs:
       # not update the installed app, so such a build must fail.
       SIGNING_CERT_SHA256: 8d9c517179fc0f19b97509a57774de71cde96098d084e83c0fd0a739c2ad738e
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 25
-      - uses: gradle/actions/setup-gradle@v6
-      - uses: actions/setup-go@v7
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: stable
           cache: false
-      - name: Cache cloudflared build
-        id: cloudflared-cache
-        uses: actions/cache@v6
-        with:
-          path: app/src/main/jniLibs
-          key: cloudflared-${{ hashFiles('scripts/cloudflared-version.txt', 'scripts/build-cloudflared.sh') }}
+      # Always built from source here, never restored from the cache that CI also writes to, so a
+      # tampered cache entry can't end up in a signed APK.
       - name: Build cloudflared for Android
-        if: steps.cloudflared-cache.outputs.cache-hit != 'true'
         run: scripts/build-cloudflared.sh
 
       # Robolectric downloads an Android system jar from Maven Central the first time the unit
       # tests run, into ~/.m2, which the Gradle cache doesn't cover. Caching it keeps a Maven
       # Central outage from failing the tests.
       - name: Cache Robolectric's Android jars
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}

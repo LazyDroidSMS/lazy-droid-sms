@@ -50,10 +50,11 @@ function backupCard() {
 
 function updateCard() {
   const { update, version } = status;
+  const hasNotes = typeof update.notesUrl === 'string' && update.notesUrl.startsWith('https://github.com/');
   return card(`LazyDroidSMS ${version}`, 'update',
     update.problem && wrong(update.problem),
     update.activity === 'checking' ? working('Looking for a new version')
-      : update.available ? el('p', {}, `${update.available} is available. `, update.notesUrl && el('a', { href: update.notesUrl, target: '_blank', rel: 'noopener noreferrer' }, "What's new"))
+      : update.available ? el('p', {}, `${update.available} is available. `, hasNotes && el('a', { href: update.notesUrl, target: '_blank', rel: 'noopener noreferrer' }, "What's new"))
         : update.checkedAt && muted(`This is the newest version. Last checked ${ago(update.checkedAt)}.`),
     el('div', { class: 'row' }, button('Check now', 'refresh', checkForUpdate, { focus: 'update-check', disabled: update.activity !== 'idle' })),
     el('hr'),

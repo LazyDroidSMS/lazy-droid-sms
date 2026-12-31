@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import io.github.jpbaking.smsgateway.R
+import io.github.jpbaking.smsgateway.data.Scope
 import io.github.jpbaking.smsgateway.ui.MainActivity
 import java.net.URI
 
@@ -30,6 +31,13 @@ class Notifier(private val context: Context) {
     /** An API key can read every text, so one that wasn't made at the phone is never silent either. */
     fun apiKeyAdded(who: String, name: String) =
         show("API key added", "$who has created the API key \"$name\". Not expected? Revoke it under Connect > API keys.")
+
+    /** Whoever has the key can do more with it from then on, such as reading every text. [added] is what's new. */
+    fun apiKeyScopesExpanded(who: String, name: String, added: Set<Scope>) = show(
+        "API key can do more",
+        "$who has given the API key \"$name\" more permissions: ${added.sorted().joinToString { it.label }}. " +
+            "Not expected? Change them under Connect > API keys.",
+    )
 
     /** Whoever owns the tunnel decides what it leads to, which can be more than this app: the phone's local network too. */
     fun tunnelTokenChanged(who: String) =

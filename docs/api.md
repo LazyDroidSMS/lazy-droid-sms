@@ -12,6 +12,7 @@ or `8080` if you [installed the app before version 1.8.0](settings.md#ports).
   request.
 - Each key has [scopes](#scopes) that say what it may do.
 - Errors look like `{"error": "what went wrong"}`, with a matching HTTP status.
+- A request body can be 256 KiB at most. Anything larger answers `413`.
 
 | Method | Path | Purpose | Scope |
 | --- | --- | --- | --- |
@@ -36,7 +37,7 @@ later on the page of the key, under **Connect → API keys**.
 | --- | --- | --- |
 | `send` | Send messages | Send SMS, and read the messages it sent itself |
 | `read` | Read all messages | Read every message, including incoming ones |
-| `events` | Follow the event stream | Open the [event stream](events.md) |
+| `events` | Follow the event stream | Open the [event stream](events.md) and get live events. Replaying past ones needs `read` too |
 | `webhooks` | Manage its own webhooks | Add, list and remove its own webhooks |
 | `send:shortcode` | Send to short codes | Send to numbers of 6 digits or fewer, which can be premium-rate. Needs `send` too |
 
@@ -168,13 +169,15 @@ stay at `sent` for good.
 ## `GET /api/v1/events`
 
 A [Server-Sent Events](events.md) stream of the same events webhooks get, with replay after a
-dropped connection through `Last-Event-ID`. The key needs the `events` scope.
+dropped connection through `Last-Event-ID`. The key needs the `events` scope, and `read` too if the
+request has a `Last-Event-ID` or `lastEventId`. Without `read` such a request answers `403`; leave the id
+out to get live events only.
 It answers `404` while the stream is off under **Connect → Event stream**. That is the default only for
 gateways from before version 1.7.0.
 
 | Query or header | Notes |
 | --- | --- |
-| `Last-Event-ID` header, or `lastEventId` query | Replay every event after this id. Without it, only new events |
+| `Last-Event-ID` header, or `lastEventId` query | Replay every event after this id. Needs the `read` scope. Without an id, only new events |
 | `events` query | Comma-separated event names. Default: all |
 
 ```sh

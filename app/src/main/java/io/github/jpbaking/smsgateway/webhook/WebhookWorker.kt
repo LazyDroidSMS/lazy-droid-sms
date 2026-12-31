@@ -20,6 +20,7 @@ import io.github.jpbaking.smsgateway.server.apiJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 import java.util.concurrent.TimeUnit
@@ -64,14 +65,14 @@ class WebhookWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val code = post(url, hook.insecure, secret, extraHeaders, event, body)
         if (code in 200..299) return@withContext Result.success()
         if (isPermanentFailure(code)) {
-            Log.w(TAG, "Webhook $url answered with $code, giving up")
+            Log.w(TAG, "Webhook ${hostOf(url)} answered with $code, giving up")
             return@withContext Result.failure()
         }
 
         val delay = nextDelayMillis(attempt, app.settings.webhookRetryIntervalSeconds * 1000L)
         val maxAgeMs = app.settings.webhookRetryMaxHours * 3_600_000L
         if (System.currentTimeMillis() + delay - firstAttemptAt > maxAgeMs) {
-            Log.w(TAG, "Webhook $url still failing after ${attempt + 1} attempts, giving up")
+            Log.w(TAG, "Webhook ${hostOf(url)} still failing after ${attempt + 1} attempts, giving up")
             return@withContext Result.failure()
         }
         // Everything else stays as it was, also for a job from before the update, which has the body in it.
@@ -145,6 +146,9 @@ class WebhookWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             )
         }
 
+        /** For the log: the rest of a webhook's URL can carry tokens. */
+        internal fun hostOf(url: String): String = runCatching { URI(url).host }.getOrNull() ?: "webhook"
+
         /** Returns the HTTP status code, or -1 if the request didn't complete. */
         internal fun post(
             url: String,
@@ -179,7 +183,7 @@ class WebhookWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     conn.disconnect()
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Webhook $url failed: ${e.message}")
+                Log.w(TAG, "Webhook ${hostOf(url)} failed: ${e.message?.replace(url, hostOf(url))}")
                 -1
             }
         }

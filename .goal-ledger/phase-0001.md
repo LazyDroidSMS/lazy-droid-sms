@@ -1,61 +1,56 @@
-# phase-0001 — Webhook resilience, scope enforcement & redirect blocking (F-21, F-14, F-01)
+# phase-0001 — Shared updater hardening & package pinning (F-25, F-18)
 
 - Status: done
 - Owner: executor
 - Depends on: none
-- Goal: Stop long-SMS WorkManager crashes (F-21), enforce `Scope.WEBHOOKS` during webhook delivery (F-14), and disable HTTP redirects on webhook delivery while documenting `insecure: true` (F-01 / F-24).
-- Done when: `WebhookWorker` loads payloads from Room by ID instead of storing body JSON in WorkManager `Data`, `ApiKeys.allowsDelivery` checks `Scope.WEBHOOKS`, `WebhookWorker.post` disables redirects and treats 3xx as permanent failure, `GatewayApp.scope` has a `CoroutineExceptionHandler`, `docs/webhooks.md` documents redirects and `insecure: true`, and all new and existing unit tests pass.
-- Pattern to follow: `app/src/main/java/io/github/jpbaking/smsgateway/webhook/WebhookWorker.kt:31-138`, `app/src/main/java/io/github/jpbaking/smsgateway/data/ApiKeys.kt:101-110`, `app/src/test/java/io/github/jpbaking/smsgateway/WebhookRetryTest.kt:1-25`
+- Goal: Pin the expected package name in `ApkInstaller` (F-25) and close all shared updater hardening gaps (F-18) across `:updater` and `assets/admin/settings.js`.
+- Done when: `ApkInstaller` calls `setAppPackageName(appContext.packageName)` and re-verifies SHA-256 before install, `GitHubReleaseClient` validates `htmlUrl` (`https://github.com/...`), caps HTTP text (1 MiB) and APK download (100 MiB) reads, explicitly rejects `/`, `\`, `..` in `assetName` and duplicate entries in `SHA256SUMS.txt`, cache reuse verifies matching `expectedSha256` + file SHA-256 under a shared mutex, `settings.js` validates `update.notesUrl` starts with `https://`, and all `:updater` and `:app` unit tests pass.
+- Pattern to follow: `updater/src/main/java/io/github/jpbaking/smsgateway/updater/GitHubReleaseClient.kt:120-277`, `updater/src/main/java/io/github/jpbaking/smsgateway/updater/ApkInstaller.kt:40-152`, `updater/src/test/java/io/github/jpbaking/smsgateway/updater/`
 
 ## Context
-- F-21: `WebhookWorker.enqueue()` currently puts the full JSON payload into `workDataOf(KEY_BODY to body)`. WorkManager enforces a 10,240-byte limit on `Data`, so a long incoming SMS (34–70 parts) throws an uncaught `IllegalStateException` inside `GatewayApp.scope` and crashes the entire process. Storing only `webhook_id`, `message_id`, `event`, `event_id`, `event_timestamp`, `attempt`, and `first_attempt_at` in `Data` and reconstructing `WebhookPayload` from `app.db.messages().get(messageId)` in `WebhookWorker.doWork()` eliminates the crash (keep a fallback for `KEY_BODY` if present so any pre-upgrade queued retry still succeeds; if the message was deleted from DB, return `Result.success()` to drop retries cleanly).
-- F-14: `ApiKeys.allowsDelivery(keyId)` only checks `enabled == true` and omits `has(Scope.WEBHOOKS)`, so stripping `webhooks` from a key leaves its existing webhooks delivering indefinitely.
-- F-01 (decision locked by owner): Disable redirects (`conn.instanceFollowRedirects = false`) in `WebhookWorker.post()` and treat any `3xx` response as a permanent failure (give up immediately, like non-408/429 `4xx`) so headers are never forwarded across origins and messages are never silently lost on 300–303 `GET` downgrades (F-24). Document both redirect behavior and that `"insecure": true` skips certificate and hostname verification in `docs/webhooks.md`.
-- Note: Run Gradle with `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`.
-- Planner answer (escalation 1): Approved — `app/src/test/java/io/github/jpbaking/smsgateway/KeyAccessTest.kt` is now added to `Scope: In`. Update `KeyAccessTest.kt:74` to `keys.create("billing", setOf(Scope.SEND, Scope.WEBHOOKS))` so it tests enable/disable on a webhook-capable key. In `docs/webhooks.md` (already in scope), you may also note that removing the `webhooks` scope pauses a key's webhooks (and leave `MessageEraser.kt` out of scope). Keep `Goal-ID:` and `Goal-Phase:` in the final trailer paragraph of your git commit message (no blank line before any other trailer).
+- `:updater` is shared byte-identically with `lds-companion`; keep it 100% app-agnostic (no imports from `app/`).
+- F-25: `ApkInstaller.commitInstallSession` creates `PackageInstaller.SessionParams` without `setAppPackageName(appContext.packageName)`, so a tampered release with another package name wouldn't trigger Android's update signature match. Call `setAppPackageName(appContext.packageName)` (available since API 21; minSdk is 28). Also verify `apkFile` against `expectedSha256` (pass `expectedSha256: String?` parameter to `commitInstallSession` — required non-null/non-blank, or add helper `verifyFileSha256(file, expectedSha256)` and call it before streaming into the session; update both callers in `AppUpdater.kt` and `UpdateCheckWorker.kt`).
+- F-18:
+  1. `htmlUrl` validation: add helper `isSafeReleaseUrl(url: String): Boolean` (requires `https` scheme and host `github.com`, e.g. via `URI(url)`). In `GitHubReleaseClient.fetchLatestRelease`, validate `dto.htmlUrl` (if invalid/blank, fall back to `ApkInstaller.latestReleaseUrl(owner, repo)` so a tampered/weird `html_url` never becomes a `javascript:`/`intent:`/`file:` URI). In `ApkInstaller.openReleasePage`, also check `isSafeReleaseUrl(url)` and return `false` if unsafe. In `app/src/main/assets/admin/settings.js:56`, render `<a href>` only if `typeof update.notesUrl === 'string' && update.notesUrl.startsWith('https://github.com/')`.
+  2. Size caps in `GitHubReleaseClient`: cap `getText()` reads at `MAX_TEXT_BYTES = 1 * 1024 * 1024` (1 MiB) and `downloadApk()` reads at `MAX_APK_BYTES = 100 * 1024 * 1024` (100 MiB) using a bounded read loop (throw `UpdateException` if exceeded).
+  3. `assetName` traversal & duplicate checksum checks: add `isSafeAssetName(name: String): Boolean` rejecting blank, `/`, `\`, `..`, or control chars; validate `apkAsset.name` in `fetchLatestRelease` and before building `File(updatesDir, release.assetName)`. In `parseSha256Sums(text)`, track seen filenames (case-sensitive or normalized) and reject duplicate filenames (throw `UpdateException` or drop duplicate — throwing `UpdateException("Release checksums list duplicate entry for $name")` fails closed cleanly!). Note: check existing updater tests first to make sure none expect duplicate override.
+  4. Cache integrity & mutex: add a process-wide `internal val cacheMutex = Mutex()` on `ApkInstaller` (from `kotlinx.coroutines.sync.Mutex`) and serialize cache clear/download/install-verify in `AppUpdater` and `UpdateCheckWorker`. When reusing a cached APK in `AppUpdater.checkForUpdates()`, `AppUpdater.refreshFromDisk()`, and `UpdateCheckWorker.doWork()`, require BOTH `existing.release.tagName == release.tagName` AND `existing.release.expectedSha256 == release.expectedSha256` AND `release.expectedSha256 != null` AND actual file SHA-256 matches `release.expectedSha256` (if not, clear cache and re-download / treat as `UpdateAvailable`).
+- Run Gradle with `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`.
 
 ## Scope
-- In: `app/src/main/java/io/github/jpbaking/smsgateway/GatewayApp.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/data/ApiKeys.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/webhook/WebhookDispatcher.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/webhook/WebhookWorker.kt`, `docs/webhooks.md`, `app/src/test/java/io/github/jpbaking/smsgateway/WebhookRetryTest.kt`, `app/src/test/java/io/github/jpbaking/smsgateway/WebhookDeliveryTest.kt`, `app/src/test/java/io/github/jpbaking/smsgateway/ApiKeysTest.kt`, `app/src/test/java/io/github/jpbaking/smsgateway/KeyAccessTest.kt`
-- Out: `app/src/main/java/io/github/jpbaking/smsgateway/server/GatewayServer.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/sms/SmsReceiver.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/data/AppDatabase.kt`, `backup/`, `updater/`, `design/`
+- In: `updater/src/main/java/io/github/jpbaking/smsgateway/updater/ApkInstaller.kt`, `updater/src/main/java/io/github/jpbaking/smsgateway/updater/GitHubReleaseClient.kt`, `updater/src/main/java/io/github/jpbaking/smsgateway/updater/AppUpdater.kt`, `updater/src/main/java/io/github/jpbaking/smsgateway/updater/UpdateCheckWorker.kt`, `updater/src/test/java/io/github/jpbaking/smsgateway/updater/`, `app/src/main/assets/admin/settings.js`
+- Out: `app/src/main/java/`, `backup/`, `design/`, `lds-companion/`
 
 ## Sub-tasks
-1. [done] Add `CoroutineExceptionHandler` to `GatewayApp.scope` in `app/src/main/java/io/github/jpbaking/smsgateway/GatewayApp.kt` (logging uncaught errors via `android.util.Log.e`) — done when: `GatewayApp.scope` includes a `CoroutineExceptionHandler`.
-2. [done] Update `ApiKeys.allowsDelivery(keyId)` in `app/src/main/java/io/github/jpbaking/smsgateway/data/ApiKeys.kt` to require `current.enabled && current.has(Scope.WEBHOOKS)`, and update its KDoc (and `WebhookDispatcher.isActive` KDoc) — done when: `allowsDelivery` returns `false` when `Scope.WEBHOOKS` is absent.
-3. [done] Refactor `WebhookWorker` and `WebhookDispatcher` so `WebhookWorker.enqueue` stores only small IDs/metadata (`KEY_WEBHOOK_ID`, `KEY_EVENT`, `KEY_MESSAGE_ID`, `KEY_EVENT_ID`, `KEY_EVENT_TIMESTAMP`, `KEY_ATTEMPT`, `KEY_FIRST_ATTEMPT_AT`) in `workDataOf`, `WebhookWorker.doWork()` loads the message from `app.db.messages().get(messageId)` and builds the `WebhookPayload` JSON (with legacy `KEY_BODY` fallback when `KEY_MESSAGE_ID` is absent; returning `Result.success()` if the message no longer exists), and `WebhookDispatcher.dispatch` wraps each per-webhook enqueue in `runCatching` so one failure never stops other webhooks or crashes the caller — done when: dispatching a 20 KiB+ SMS body creates `Data` well under 10,240 bytes and never throws.
-4. [done] In `WebhookWorker`, set `conn.instanceFollowRedirects = false` in `post()` (make `post()` or a companion helper `internal` for JVM testing) and treat `code in 300..399` as a permanent failure (log warning without body, return `Result.failure()`, do not retry) — done when: a 301/302 redirect response is not followed and returns `301`/`302` from `post()` and `Result.failure()` in retry decision logic.
-5. [done] Update `docs/webhooks.md` to document that redirects (`3xx`) are not followed and fail immediately (like `4xx`), and clarify that `"insecure": true` skips both TLS certificate and hostname checks — done when: both details appear clearly in `docs/webhooks.md`.
-6. [done] Add JVM unit tests verifying: (a) `WebhookWorker.buildInputData(...)` stays well below WorkManager's 10,240-byte limit and `WebhookDispatcher.dispatch(...)` handles a 20 KiB+ message without throwing and isolates per-webhook enqueue errors; (b) `ApiKeys.allowsDelivery()` / `WebhookDispatcher.isActive()` returns `false` when `Scope.WEBHOOKS` is removed; (c) `WebhookWorker.post()` does not follow HTTP 302 redirects (verified against a local `ServerSocket` that asserts the redirect target receives zero requests) and 3xx is classified as give-up; and update `KeyAccessTest.kt:74` to grant `setOf(Scope.SEND, Scope.WEBHOOKS)` — done when: `./gradlew :app:testDebugUnitTest` passes with all new tests green.
+1. [done] Harden `GitHubReleaseClient.kt`: add `MAX_TEXT_BYTES` (1 MiB) and `MAX_APK_BYTES` (100 MiB) streaming caps, `isSafeReleaseUrl` (`https://github.com/...` check with fallback to `latestReleaseUrl`), `isSafeAssetName` (rejecting `/`, `\`, `..`, blank), and duplicate-entry rejection in `parseSha256Sums`, plus `sha256Of(file: File): String` helper — done when: all helpers compile and reject malicious inputs with `UpdateException`.
+2. [done] Harden `ApkInstaller.kt`: add `setAppPackageName(appContext.packageName)` in `commitInstallSession`, add `expectedSha256: String?` parameter and re-verify file SHA-256 before opening the install session, gate `openReleasePage` on `isSafeReleaseUrl`, and add `internal val cacheMutex = Mutex()` — done when: `ApkInstaller` refuses installs without matching SHA-256 and pins `appContext.packageName`.
+3. [done] Update `AppUpdater.kt`, `UpdateCheckWorker.kt`, and `app/src/main/assets/admin/settings.js`: use `ApkInstaller.cacheMutex` around cache clear/download/install, validate `assetName`, check `expectedSha256` + file hash on cache reuse, pass `expectedSha256` to `commitInstallSession`, and gate `update.notesUrl` in `settings.js` to `https://github.com/` — done when: `:updater:testDebugUnitTest` and `:app:assembleDebug` compile and pass.
+4. [done] Add unit tests in `updater/src/test/java/io/github/jpbaking/smsgateway/updater/` covering `isSafeReleaseUrl`, `isSafeAssetName`, duplicate checksum rejection in `parseSha256Sums`, `getText`/`downloadApk` size caps, and `sha256Of` verification — done when: `./gradlew :updater:testDebugUnitTest :app:testDebugUnitTest` passes with all new tests green.
 
 ## Verify
 ```sh
-ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew :app:testDebugUnitTest
+ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew :updater:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 ```
 
 ## Escalate when
-- `WebhookWorker` or `WebhookDispatcher` constructor changes break existing callers in `app/src/main/` or `app/src/test/` outside `Scope: In` → stop, set `Status: needs-human — reason: unexpected caller outside scope`
-- Any existing Robolectric or JVM test fails for reasons unrelated to this phase → stop, set `Status: needs-human — reason: <exact test failure>`
+- `AppUpdater.install` or `ApkInstaller.commitInstallSession` has callers outside `Scope: In` that fail to compile due to signature changes → stop, set `Status: needs-human — reason: caller outside scope needs update`
+- `kotlinx.coroutines.sync.Mutex` or any dependency is unavailable in `:updater` → stop, set `Status: needs-human — reason: missing dependency in :updater`
 
 ## Log
 - (append-only, one line per event)
-- sub-task 1: GatewayApp.scope has a CoroutineExceptionHandler that logs with Log.e
-- sub-task 2: allowsDelivery requires enabled and Scope.WEBHOOKS; KDoc updated there and on WebhookDispatcher.isActive
-- sub-task 3: jobs hold only the seven ids/metadata keys; doWork reads the message from Room (legacy body fallback, success if deleted); each enqueue is in its own runCatching. WebhookDispatcher got an optional last constructor parameter `enqueue` as a test seam; no caller changed
-- sub-task 4: post() moved to the companion as internal, redirects off; isPermanentFailure() covers 3xx and 4xx except 408/429
-- sub-task 5: docs/webhooks.md covers redirects and what insecure skips
-- sub-task 6: added WebhookDeliveryTest (6 tests) and one test in WebhookRetryTest; all pass, but the full suite does not, see Status
-- the begin commit 01ef273 has Goal-ID/Goal-Phase in a separate paragraph from Co-Authored-By, so git's trailer parser does not list them; not amended, as amending is not allowed
-- escalated: KeyAccessTest.kt is outside Scope: In
-- planner: approved adding KeyAccessTest.kt to Scope: In (update line 74 to setOf(Scope.SEND, Scope.WEBHOOKS)); returned phase-0001 sub-task 6 to todo and re-delegated
-- sub-task 6: KeyAccessTest.kt:74 creates the key with setOf(Scope.SEND, Scope.WEBHOOKS), as approved
-- docs/webhooks.md also says a key's webhooks are paused while it lacks the webhooks scope, as the planner allowed
+- sub-task 1: GitHubReleaseClient.kt has the size caps, isSafeReleaseUrl with fallback, isSafeAssetName, duplicate checksum rejection and sha256Of
+- sub-task 2: ApkInstaller.kt pins the package name, re-checks the SHA-256 before the session, gates openReleasePage and has cacheMutex
+- sub-task 3: AppUpdater.kt and UpdateCheckWorker.kt use cacheMutex, reusableApk, downloadTarget and pass expectedSha256; refreshFromDisk now hashes in the background; settings.js links only to https://github.com/
+- sub-task 3: ran `./gradlew :updater:clean`, because old build output still pointed at the repo's former folder and :app:mergeLibDexDebug failed on it
+- sub-task 4: added 8 tests to GitHubReleaseClientTest.kt and 3 in the new ApkInstallerTest.kt
+- phase done; for the reviewer: a debug build can no longer install a published release next to itself, because the package name is pinned; the text at UpdateSection.kt:127 and InstallStatusReceiver.kt's comment still say it can (outside Scope: In)
+- for the reviewer: PackageReplacedReceiver.kt clears the cache without cacheMutex (outside Scope: In)
 
 ## Evidence
 - (append-only: command → observed result)
-- sub-task 1: rg CoroutineExceptionHandler GatewayApp.kt → line 60; compiles
-- sub-task 2: WebhookDeliveryTest.aKeyWithoutTheWebhooksScopeGetsNoMoreDeliveries → pass (ApiKeys.kt:114)
-- sub-task 3: WebhookDeliveryTest.aJobStaysSmallHoweverLongTheMessageIs → pass: 21,000-character body, Data under 1,024 bytes, no exception; the old form (body in Data) throws IllegalStateException in the same test
-- sub-task 4: WebhookDeliveryTest.aRedirectIsNotFollowed → pass: 301/302/303/307 returned as is, target got 0 requests; WebhookRetryTest.redirectsAndMostClientErrorsAreNotTriedAgain → pass. doWork() itself is not run by a test
-- sub-task 5: git diff docs/webhooks.md → insecure paragraph, 3xx table row and redirect paragraph present
-- sub-task 6, mutation check: removed the redirect flag, 3xx rule, scope check and per-webhook runCatching → 4 of 10 tests in the two classes failed, one per mutation; source restored (cmp identical)
-- Verify: ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew :app:testDebugUnitTest → FAIL, exit 1, 155 tests completed, 1 failed: KeyAccessTest.aDisabledKeyIsRefusedUntilItIsEnabledAgain, AssertionError at KeyAccessTest.kt:84
-- Verify: ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew -I /tmp/p1_forks.init.gradle :app:testDebugUnitTest → BUILD SUCCESSFUL, 155 tests, 0 failed, 0 skipped. The init script only sets maxParallelForks = 4 to run test classes in parallel; same task and tests as in ## Verify
+- sub-task 1: `./gradlew :updater:testDebugUnitTest` → BUILD SUCCESSFUL (compiles, existing tests pass; tests with malicious input come in sub-task 4)
+- sub-task 2: `./gradlew :updater:testDebugUnitTest` with sub-task 3's callers → compiles, tests pass; setAppPackageName and the check before createSession are in verifyAndCommit
+- sub-task 3: `./gradlew :updater:testDebugUnitTest :app:assembleDebug` → first BUILD FAILED (stale path projects/sms-gateway-android in :app:mergeLibDexDebug), after :updater:clean BUILD SUCCESSFUL; `node --check settings.js` → ok
+- sub-task 4 and Verify: `./gradlew :updater:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug` → BUILD SUCCESSFUL; updater 21 tests, app 167 tests, 0 failures, 0 errors, 0 skipped
+- not run: an install on a phone or emulator, so the pinned package name and the cache lock are checked by compiling and reading only
+- after removing an unused constructor option: Verify run again (with `--parallel`) → BUILD SUCCESSFUL, same test counts

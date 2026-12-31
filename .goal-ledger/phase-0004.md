@@ -1,59 +1,69 @@
-# phase-0004 — Admin tunnel-token / Anywhere notifications & cleartext Anywhere warning (F-22, F-03)
+# phase-0004 — CI & build supply-chain hardening (F-07, F-08)
 
 - Status: done
 - Owner: executor
 - Depends on: none
-- Goal: Notify the phone owner whenever an admin key changes the tunnel token or opens the server to Anywhere and fix misleading docs/comments (F-22), and add in-app cleartext warnings when `ListenMode.ANYWHERE` is used without HTTPS (F-03).
-- Done when: `Notifier` fires security alerts on admin `tunnelToken` replacement and switching `listenMode` to `ANYWHERE`, `docs/admin.md` and `AdminApi.kt` accurately document the reach of an admin key, `ServerSection` and `StatusScreen` show a clear `Wrong(...)` warning whenever `ANYWHERE` is active or selected without HTTPS, and unit tests + debug APK build pass.
-- Pattern to follow: `app/src/main/java/io/github/jpbaking/smsgateway/service/Notifier.kt:20-35`, `app/src/main/java/io/github/jpbaking/smsgateway/admin/AppAdminHost.kt:208-246`, `app/src/main/java/io/github/jpbaking/smsgateway/ui/ServerSection.kt:116-245`, `app/src/main/java/io/github/jpbaking/smsgateway/ui/StatusScreen.kt:210-230`
+- Goal: Harden GitHub Actions workflows and `cloudflared` source build in `lazy-droid-sms` against supply-chain risks (F-07, F-08).
+- Done when: All workflow files pin every GitHub Action to its exact 40-char commit SHA (with tag comment), `ci.yml` declares explicit `permissions: contents: read` and runs `:app:lintDebug`, `release.yml` builds `cloudflared` cleanly without sharing the mutable CI cache (or uses a release-only cache/fresh build), `build-cloudflared.sh` verifies the exact pinned commit SHA (`73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df`) of `cloudflared` `2026.12.2`, and `pages.yml` & `dependency-submission.yml` are SHA-pinned too.
+- Pattern to follow: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/pages.yml`, `.github/workflows/dependency-submission.yml`, `scripts/build-cloudflared.sh`
 
 ## Context
-- F-22 (decision locked by owner): Keep remote `tunnelToken` editing in `AdminApi` (do not remove it from the API, admin page, Companion, or CLI). Instead:
-  1. Pass `by: AdminCaller` into `AdminHost.save(after: AdminSettings, by: AdminCaller)` (matching `createApiKey` and `addWebhook`).
-  2. Add `Notifier.tunnelTokenChanged(who: String)` and `Notifier.listenModeOpened(who: String)` in `Notifier.kt`.
-  3. Call them from `AppAdminHost.save(after, by)`: fire `tunnelTokenChanged(nameOf(by))` whenever `after.newTunnelToken != null`; fire `listenModeOpened(nameOf(by))` whenever `after.listenMode == ListenMode.ANYWHERE && before.listenMode != ListenMode.ANYWHERE`.
-  4. Fix the misleading KDoc comment on `AdminApi` (`AdminApi.kt:85-87`) and fix `docs/admin.md` (lines 143, 153, 167): clarify that while the admin port's own settings/keys stay phone-only, an admin key can replace the Cloudflare Tunnel token (which can route into the phone's local network) or open the server to Anywhere — both raise a security notification on the phone, and if an admin key leaks, the owner should check **Connect → Cloudflare Tunnel** and **Connect → Server** in addition to API keys and webhooks.
-- F-03: Plain HTTP stays the default for LAN, but `ListenMode.ANYWHERE` without HTTPS sends API keys and SMS bodies in the clear to any reachable network. Add clear in-app `Wrong(...)` warnings:
-  1. In `ServerSection.kt` `view` block: when `settings.listenMode == ListenMode.ANYWHERE && !settings.httpsEnabled`.
-  2. In `ServerSection.kt` `edit` block (below the `ListenMode` radio options): when `listenMode == ListenMode.ANYWHERE && !httpsEnabled`.
-  3. In `ServerSection.kt` `onSave` `effects`: when `listenMode == ListenMode.ANYWHERE && !httpsEnabled` and either `listenMode != settings.listenMode` or `httpsEnabled != settings.httpsEnabled`, add an effect line noting that API keys and messages cross the network unencrypted without HTTPS.
-  4. In `StatusScreen.kt` `Addresses` section: when `app.settings.listenMode == ListenMode.ANYWHERE && !app.settings.httpsEnabled`, show a `Wrong(...)` warning directing the user to turn on HTTPS under **Connect → Server**.
-- Note: Run Gradle with `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`.
+- Exact verified commit SHAs (resolved 2026-12-31 from GitHub):
+  - `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7`
+  - `actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6`
+  - `gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6`
+  - `gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6`
+  - `actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7`
+  - `actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6`
+  - `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7`
+  - `actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7`
+  - `actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5`
+  - `actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5`
+  - `actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5`
+  - `cloudflare/cloudflared` tag `2026.12.2` commit SHA: `73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df`
+- F-07 fixes:
+  1. `ci.yml`: add top-level `permissions:\n  contents: read`; pin all Actions to the SHAs above; add `:app:lintDebug` to the `./gradlew` test/build step.
+  2. `release.yml`: pin all Actions to the SHAs above; do NOT restore the mutable `cloudflared` cache shared with `ci.yml` — build `cloudflared` fresh from the SHA-verified source during releases so a poisoned CI cache cannot enter a signed release APK! (Keep the Robolectric cache or skip if unneeded; building `cloudflared` fresh on release tags is fast and eliminates shared-cache poisoning cleanly.)
+  3. `pages.yml` and `dependency-submission.yml`: inspect them and pin all `uses:` Actions to the exact SHAs above (if any action isn't in the list above, escalate rather than guessing).
+  4. `scripts/build-cloudflared.sh` and `scripts/cloudflared-commit.txt` (new file holding `73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df`): after cloning/checking out `$CLOUDFLARED_VERSION`, verify `git -C "$WORK" rev-parse HEAD` equals `$CLOUDFLARED_COMMIT` (fail closed with a clear error if mismatched!). Also update `ci.yml`'s `cloudflared` cache key `hashFiles` to include `scripts/cloudflared-commit.txt`.
+- Note: GitHub `v*` tag ruleset (F-08) is a repo setting configured by the planner via `gh api`, not a repo file.
 
 ## Scope
-- In: `app/src/main/java/io/github/jpbaking/smsgateway/service/Notifier.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/admin/AdminApi.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/admin/AppAdminHost.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/ui/ServerSection.kt`, `app/src/main/java/io/github/jpbaking/smsgateway/ui/StatusScreen.kt`, `docs/admin.md`, `docs/api.md`, `app/src/test/java/io/github/jpbaking/smsgateway/admin/FakeAdminHost.kt`, `app/src/test/java/io/github/jpbaking/smsgateway/admin/AdminApiTest.kt`
-- Out: `app/src/main/assets/admin/`, `app/src/main/java/io/github/jpbaking/smsgateway/tunnel/`, `backup/`, `updater/`, `design/`
+- In: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/pages.yml`, `.github/workflows/dependency-submission.yml`, `scripts/build-cloudflared.sh`, `scripts/cloudflared-commit.txt`
+- Out: `app/`, `backup/`, `updater/`, `design/`, `docs/`
 
 ## Sub-tasks
-1. [done] Add `tunnelTokenChanged(who: String)` and `listenModeOpened(who: String)` notification methods to `app/src/main/java/io/github/jpbaking/smsgateway/service/Notifier.kt` following the exact style of `webhookAdded` and `apiKeyAdded` — done when: both methods exist and call `show(...)` on the `security` channel.
-2. [done] Update `AdminHost.save` in `AdminApi.kt`, `AppAdminHost.kt`, and `FakeAdminHost.kt` to accept `by: AdminCaller`, wire `request.caller` in `AdminApi.kt`, invoke `app.notifier.tunnelTokenChanged(nameOf(by))` when `after.newTunnelToken != null` and `app.notifier.listenModeOpened(nameOf(by))` when `after.listenMode == ListenMode.ANYWHERE && before.listenMode != ListenMode.ANYWHERE`, and fix the KDoc comment on `AdminApi` — done when: `AdminApiTest` passes and verifies `by` is passed to `save(...)` on `tunnelToken` and `listenMode` updates.
-3. [done] Update `docs/admin.md` ("What it can't do", the notification sentence, and "Did a key get into the wrong hands?") to accurately describe tunnel-token / `ANYWHERE` reach, phone notifications, and post-leak checks, and update `docs/api.md:96-99` (from phase-0002 F-13) to note that `to` rejects `,`/`;` with `400` and short codes are 6 digits or fewer with or without `+` — done when: `docs/admin.md` no longer claims a leaked admin key "can't open further doors" and mentions tunnel/server checks and notifications, and `docs/api.md` matches the updated short-code guard.
-4. [done] Add the `ANYWHERE && !httpsEnabled` `Wrong(...)` warnings in `ServerSection.kt` (`view`, `edit`, and `onSave` `effects`) and `StatusScreen.kt` (`Addresses`) — done when: `./gradlew :app:assembleDebug :app:testDebugUnitTest` passes cleanly.
+1. [done] Create `scripts/cloudflared-commit.txt` containing `73fc76dfd2d2af8e9714d0b31fbb81b95e4f40df` and update `scripts/build-cloudflared.sh` to verify `git -C "$WORK" rev-parse HEAD` matches it (failing closed on mismatch) — done when: `bash -n scripts/build-cloudflared.sh` passes and the SHA verification is present.
+2. [done] Update `.github/workflows/ci.yml`: add `permissions: contents: read`, pin every `uses:` Action to its exact commit SHA, include `scripts/cloudflared-commit.txt` in the `cloudflared` cache key, and add `:app:lintDebug` to the Gradle command — done when: zero unpinned `uses:` tags remain in `ci.yml`.
+3. [done] Update `.github/workflows/release.yml`, `.github/workflows/pages.yml`, and `.github/workflows/dependency-submission.yml`: pin every `uses:` Action to its exact commit SHA, and remove the shared `cloudflared` cache restore from `release.yml` so signed releases always build `cloudflared` from the SHA-verified source — done when: zero unpinned `uses:` tags remain across `.github/workflows/` and YAML syntax parses cleanly.
 
 ## Verify
 ```sh
-ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew :app:assembleDebug :app:testDebugUnitTest
+bash -n scripts/build-cloudflared.sh && python3 -c "import glob, re, sys; files = sorted(glob.glob('.github/workflows/*.yml')); bad = [(f, l.strip()) for f in files for l in open(f) if 'uses:' in l and not re.search(r'@[0-9a-f]{40}\b', l)]; print('checked', len(files), 'workflows'); sys.exit('\n'.join(map(str, bad)) if bad else 0)" && ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew :app:lintDebug
 ```
 
 ## Escalate when
-- Any other `AdminHost` implementation exists outside `AppAdminHost.kt` and `FakeAdminHost.kt` → stop, set `Status: needs-human — reason: additional AdminHost implementation found`
-- Any docs/site test or `DefaultsTest` fails due to doc or UI copy changes → stop, set `Status: needs-human — reason: <exact failure>`
+- Any workflow references a GitHub Action whose commit SHA is not listed in `## Context` → stop, set `Status: needs-human — reason: unknown Action SHA for <action>`
+- `:app:lintDebug` fails on pre-existing lint errors → stop, set `Status: needs-human — reason: lintDebug failed: <details>`
 
 ## Log
 - (append-only, one line per event)
-- sub-task 1: added Notifier.tunnelTokenChanged and Notifier.listenModeOpened, both through show() on the security channel
-- sub-task 1: found during testing that two alerts in the same millisecond shared an id, so the second replaced the first; Notifier now uses a unique id for each (nextId). Needed because one PATCH can change both settings
-- sub-task 2: AdminHost.save takes by: AdminCaller; AppAdminHost.save fires both alerts right after the token is stored and before the tunnel or server restarts; AdminApi KDoc corrected; new test in AdminApiTest
-- sub-task 3: docs/admin.md has a new part on what else an admin key opens, the notifications and the checks after a leak; docs/api.md matches the short-code guard
-- sub-task 4: warnings in ServerSection (view, edit, confirmation) and StatusScreen (addresses)
-- the sub-tasks were edited in one go and checked together, so they were not marked ongoing one by one
-- docs/security.md:66 and docs/admin-api.md do not mention the two new notifications; not changed, as they are outside Scope: In
+- sub-task 1: added scripts/cloudflared-commit.txt; build-cloudflared.sh stops if the checked-out commit differs from it
+- sub-task 2: ci.yml has read-only permissions, pinned actions, the commit file in the cache key, and :app:lintDebug
+- sub-task 3 (partial): release.yml and dependency-submission.yml fully pinned; release.yml builds cloudflared without the shared cache; in pages.yml, checkout and deploy-pages pinned
+- sub-task 3 stopped: setup-node@v7 and upload-pages-artifact@v5 in pages.yml have no SHA listed for their major; left unchanged
+- planner answer: pin the current majors verified via GitHub API — actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 and actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5; returned phase-0004 and sub-task 3 to [todo] and resumed sub-low-gw-p4
+- sub-task 3: pinned setup-node v7 and upload-pages-artifact v5 in pages.yml; every action in every workflow is now pinned
+- phase done: all sub-tasks done, Verify passed
 
 ## Evidence
 - (append-only: command → observed result)
-- sub-tasks 1 and 2: throwaway Robolectric test (deleted, not committed) on the real AppAdminHost and Notifier → one "Server open to Anywhere" alert on LAN to ANYWHERE, one "Tunnel token changed" alert on a new token, both on channel security and naming the key; none on unrelated saves, while already on ANYWHERE, or on ANYWHERE to LAN
-- sub-task 1: same test, 200 saves that change both settings → an alert was lost in 182 with the old id, in 0 with nextId
-- sub-task 2: ./gradlew :app:testDebugUnitTest --tests '*AdminApiTest' → 17 tests, 0 failed, including the new one that checks by on tunnelToken and listenMode
-- sub-task 3: rg "further doors" docs app/src → no matches
-- sub-task 4: compiles and is in the debug APK; the warnings were not looked at on a device or emulator, and no test covers them
-- Verify: ANDROID_HOME=/opt/homebrew/share/android-commandlinetools ./gradlew :app:assembleDebug :app:testDebugUnitTest → exit 0, BUILD SUCCESSFUL, 165 tests, 0 failed, 0 skipped
+- `bash -n scripts/build-cloudflared.sh` → exit 0
+- build-cloudflared.sh in a temp copy, listed commit → exit 0, arm64-v8a and armeabi-v7a libraries built; with CLOUDFLARED_COMMIT set to zeros → exit 1 with the mismatch error, nothing built
+- `git ls-remote` for every SHA in Context → all match their upstream tags
+- Ruby YAML.load_file on all 4 workflows → parsed; not run on GitHub
+- Verify, pin check → exit 1: pages.yml `actions/setup-node@v7` and `actions/upload-pages-artifact@v5` are unpinned; no others
+- Verify, `./gradlew :app:lintDebug` (run on its own) → exit 0, BUILD SUCCESSFUL, 0 errors; mostly UP-TO-DATE, as no app code changed
+- after the planner's answer: all 19 `uses:` lines in the 4 workflows match a SHA and tag listed in Context; all 4 files parse as YAML (Ruby)
+- Verify, full command → exit 0: `checked 4 workflows`, BUILD SUCCESSFUL, 0 lint errors (134 of 135 tasks up to date, as no app code changed)
+- not checked: the workflows have not run on GitHub

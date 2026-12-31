@@ -5,6 +5,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -32,6 +35,7 @@ import io.github.jpbaking.smsgateway.backup.BackupFrequency
 import io.github.jpbaking.smsgateway.backup.BackupManager
 import io.github.jpbaking.smsgateway.backup.BackupUiState
 import io.github.jpbaking.smsgateway.backup.ParsedBackupArchive
+import io.github.jpbaking.smsgateway.data.GatewayBackupCodec
 import io.github.jpbaking.smsgateway.design.Muted
 import io.github.jpbaking.smsgateway.design.Section
 import io.github.jpbaking.smsgateway.design.SwitchRow
@@ -240,26 +244,41 @@ internal fun BackupSection(app: GatewayApp) {
 
     pendingRestore?.let { archive ->
         val m = archive.manifest
+        val preview = remember(archive) { runCatching { GatewayBackupCodec.preview(archive) }.getOrNull() }
         val details = buildString {
             append("Created: ${formatDateTime(m.createdAtMs)}\n")
             append("App version: ${m.appVersion}\n")
             if (m.summary.isNotBlank()) append("Contents: ${m.summary}\n")
             append("\nThis will REPLACE all current settings, messages, webhooks, and API keys. ")
             append("If the server is running, it will be stopped and restarted.\n\n")
+            if (preview == null) {
+                append("The API keys and webhooks in this backup couldn't be read.\n\n")
+            } else {
+                if (preview.apiKeyNames.isNotEmpty()) {
+                    append("API keys in the backup (${preview.apiKeyNames.size}):\n${firstFew(preview.apiKeyNames)}\n\n")
+                }
+                if (preview.webhookUrls.isNotEmpty()) {
+                    append("Webhooks in the backup (${preview.webhookUrls.size}):\n${firstFew(preview.webhookUrls)}\n\n")
+                }
+            }
             append("The backup's API keys and webhooks come back, even ones you revoked or deleted since. ")
             append("If the file was in a shared or cloud-synced folder, rotate the webhook secrets, ")
             append("the tunnel token, and the HTTPS certificate afterwards.")
         }
-        ConfirmDialog(
-            title = "Restore backup?",
-            text = details,
-            confirmLabel = "Replace & restore",
-            destructive = true,
-            onDismiss = { pendingRestore = null },
-            onConfirm = {
-                pendingRestore = null
-                app.backupManager.restore(archive)
+        // Not a ConfirmDialog: with the lists, the text has to scroll on a small screen.
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Restore backup?") },
+            text = { Text(details, Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRestore = null
+                        app.backupManager.restore(archive)
+                    },
+                ) { Text("Replace & restore", color = MaterialTheme.colorScheme.error) }
             },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("Cancel") } },
         )
     }
 }

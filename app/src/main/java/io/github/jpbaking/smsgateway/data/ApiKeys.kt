@@ -48,10 +48,15 @@ class ApiKeys(
         return Issued(record, plaintext)
     }
 
-    /** Swaps in a new key under the same name. The old key stops working immediately. */
-    suspend fun regenerate(id: String): Issued? {
+    /**
+     * Swaps in a new key under the same name. The old key stops working immediately. The webhooks it
+     * registered stay, unless [deleteWebhooks] is set: whoever had the old key may have added one.
+     */
+    suspend fun regenerate(id: String, deleteWebhooks: Boolean = false): Issued? {
         val plaintext = newKey()
         if (dao.replaceKey(id, hash(plaintext), prefixOf(plaintext)) == 0) return null
+        // After the key, so the old value can't register another webhook while they are removed.
+        if (deleteWebhooks) webhooks.deleteByKey(id)
         lastTouched.remove(id)
         onAccessReduced(id)
         val record = dao.get(id) ?: return null
