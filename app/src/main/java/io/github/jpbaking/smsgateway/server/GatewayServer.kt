@@ -94,6 +94,7 @@ class GatewayServer(private val app: GatewayApp) {
                     val req = call.receive<SendRequest>()
                     if (req.to.isBlank()) return@post badRequest("'to' is required")
                     if (req.body.isEmpty()) return@post badRequest("'body' is required")
+                    if (ShortCodes.hasPostDial(req.to)) return@post badRequest("'to' cannot contain ',' or ';'")
                     if (ShortCodes.isShortCode(req.to) && !caller.has(Scope.SEND_SHORTCODE)) {
                         return@post missingScope(Scope.SEND_SHORTCODE, "Sending to a short code")
                     }

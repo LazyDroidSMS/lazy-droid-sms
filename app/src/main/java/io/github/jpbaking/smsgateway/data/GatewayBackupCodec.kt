@@ -10,6 +10,9 @@ import io.github.jpbaking.smsgateway.backup.BackupManifest
 import io.github.jpbaking.smsgateway.backup.BackupPayload
 import io.github.jpbaking.smsgateway.backup.ParsedBackupArchive
 import io.github.jpbaking.smsgateway.net.ListenMode
+import io.github.jpbaking.smsgateway.server.CreateWebhookRequest
+import io.github.jpbaking.smsgateway.server.HeaderInput
+import io.github.jpbaking.smsgateway.server.problem
 import io.github.jpbaking.smsgateway.service.GatewayService
 import io.github.jpbaking.smsgateway.service.ServerState
 import io.github.jpbaking.smsgateway.tls.TlsMaterial
@@ -228,6 +231,7 @@ object GatewayBackupCodec {
     suspend fun restore(app: GatewayApp, archive: ParsedBackupArchive) = withContext(Dispatchers.IO) {
         val snapshot = decode(archive.dataJson)
         validate(snapshot.settings)
+        validateWebhooks(snapshot.webhooks)
         // The admin port belongs to this phone, so it stays as it is, like its keys and its own certificate. Backups know nothing about it.
         app.settings.ports.copy(
             http = snapshot.settings.port,
@@ -351,6 +355,32 @@ object GatewayBackupCodec {
         val clash = settings.httpsEnabled && settings.port == settings.httpsPort
         if (settings.port !in ports || settings.httpsPort !in ports || clash) {
             throw BackupException("Backup data has an invalid port.")
+        }
+        if (settings.webhookRetryIntervalSeconds !in 10..99_999) {
+            throw BackupException("Backup data has an invalid webhook retry interval.")
+        }
+        // 0 is from older versions, where it meant no limit. Settings.retryMaxHours turns it into the default.
+        if (settings.webhookRetryMaxHours !in 0..Settings.MAX_RETRY_MAX_HOURS) {
+            throw BackupException("Backup data has an invalid webhook retry limit.")
+        }
+        if (settings.messageRetentionDays !in 0..99_999) {
+            throw BackupException("Backup data has an invalid number of days to keep messages.")
+        }
+    }
+
+    /** Refuses webhooks the API wouldn't accept, before anything is replaced. */
+    internal fun validateWebhooks(webhooks: List<WebhookSnapshot>) {
+        for (w in webhooks) {
+            val problem = if (w.id.isBlank()) {
+                "It has no ID"
+            } else {
+                CreateWebhookRequest(
+                    url = w.url,
+                    events = w.events.split(',').map { it.trim() }.filter { it.isNotEmpty() },
+                    headers = w.headers.map { HeaderInput(it.key, it.value, it.isSecret) },
+                ).problem()
+            }
+            if (problem != null) throw BackupException("Backup contains an invalid webhook: $problem")
         }
     }
 

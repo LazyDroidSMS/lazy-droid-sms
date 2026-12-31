@@ -1,6 +1,7 @@
 package io.github.jpbaking.smsgateway
 
 import android.app.Application
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import io.github.jpbaking.smsgateway.tunnel.CloudflaredTunnel
 import io.github.jpbaking.smsgateway.ui.Once
 import io.github.jpbaking.smsgateway.updater.AppUpdater
 import io.github.jpbaking.smsgateway.webhook.WebhookDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,7 +54,11 @@ import kotlinx.coroutines.launch
  * HTTP server without touching the SMS code.
  */
 class GatewayApp : Application(), BackupHost {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** For work that outlives a screen or a broadcast. What fails in it is logged, and doesn't take the app down. */
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default +
+            CoroutineExceptionHandler { _, e -> Log.e(TAG, "Background work failed", e) },
+    )
 
     override val backupAppTag: String = BackupAppTag.GATEWAY
     // From the app's former name. With another one, older backups would no longer count as its own, and never be cleaned up.
@@ -172,6 +178,8 @@ class GatewayApp : Application(), BackupHost {
     }
 
     companion object {
+        private const val TAG = "GatewayApp"
+
         lateinit var instance: GatewayApp
             private set
     }

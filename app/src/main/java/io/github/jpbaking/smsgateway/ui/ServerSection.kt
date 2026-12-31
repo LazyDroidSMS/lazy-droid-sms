@@ -64,6 +64,10 @@ fun ServerSection(app: GatewayApp, running: Boolean) {
     )
 }
 
+/** What is wrong with [ListenMode.ANYWHERE] while HTTPS is off. */
+private const val ANYWHERE_IN_THE_CLEAR = "Without HTTPS, API keys and messages cross the network unencrypted, and with " +
+    "\"Anywhere\" that can be the internet."
+
 /** Why there is still an HTTP port with HTTPS on. */
 private const val PLAIN_HTTP = "With HTTPS on, other devices can only use HTTPS. Plain HTTP then only answers on this phone, for the Cloudflare Tunnel."
 
@@ -132,6 +136,11 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                         },
                     )
                 }
+                if (listenMode == ListenMode.ANYWHERE && !httpsEnabled &&
+                    (listenMode != settings.listenMode || httpsEnabled != settings.httpsEnabled)
+                ) {
+                    add(ANYWHERE_IN_THE_CLEAR)
+                }
                 if (newPort != settings.port) {
                     add("Plain HTTP moves from port ${settings.port} to $newPort.")
                     if (settings.tunnelEnabled && settings.tunnelMode == TunnelMode.TOKEN) {
@@ -188,6 +197,9 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                         "\"${ListenMode.LAN.label}\".",
                 )
             }
+            if (settings.listenMode == ListenMode.ANYWHERE && !settings.httpsEnabled) {
+                Wrong("$ANYWHERE_IN_THE_CLEAR Tap Edit and turn on HTTPS, or pick \"${ListenMode.LAN.label}\".")
+            }
             HorizontalDivider()
             ValueRow("HTTP port", settings.port.toString(), monospace = true)
             if (settings.httpsEnabled && settings.listenMode != ListenMode.TUNNEL_ONLY) Muted(PLAIN_HTTP)
@@ -223,6 +235,9 @@ private fun ServerOptions(app: GatewayApp, running: Boolean, hasCertificate: Boo
                         enabled = available,
                     ) { listenMode = m }
                 }
+            }
+            if (listenMode == ListenMode.ANYWHERE && !httpsEnabled) {
+                Wrong("$ANYWHERE_IN_THE_CLEAR Turn on HTTPS below, or pick \"${ListenMode.LAN.label}\".")
             }
             HorizontalDivider()
             OutlinedTextField(

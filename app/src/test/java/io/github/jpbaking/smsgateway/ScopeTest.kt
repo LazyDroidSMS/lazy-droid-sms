@@ -49,8 +49,25 @@ class ScopeTest {
     @Test
     fun shortCodesAreSixDigitsOrFewer() {
         listOf("2366", "123456", " 8080 ", "21-21").forEach { assertTrue(it, ShortCodes.isShortCode(it)) }
-        listOf("1234567", "09171234567", "+639171234567", "+12345", "", "abc").forEach {
+        listOf("1234567", "09171234567", "+639171234567", "", "abc").forEach {
             assertFalse(it, ShortCodes.isShortCode(it))
         }
+    }
+
+    @Test
+    fun aPlusDoesNotHideAShortCode() {
+        listOf("+12345", " +8080 ", "+123456").forEach { assertTrue(it, ShortCodes.isShortCode(it)) }
+        assertFalse(ShortCodes.isShortCode("+1234567"))
+    }
+
+    @Test
+    fun digitsAfterACommaOrSemicolonDoNotHideAShortCode() {
+        listOf("12345;00", "12345,00", "+12345;00", "12345 ,;00", "12345;0,0").forEach {
+            assertTrue(it, ShortCodes.isShortCode(it))
+            assertTrue(it, ShortCodes.hasPostDial(it))
+        }
+        // An ordinary number stays one, whatever follows it.
+        assertFalse(ShortCodes.isShortCode("+639171234567,1"))
+        assertFalse(ShortCodes.hasPostDial("+639171234567"))
     }
 }

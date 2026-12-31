@@ -223,6 +223,9 @@ private fun AddressesCard(app: GatewayApp, state: ServerState) = Section("Reach 
             ListenMode.ANYWHERE -> "Anything that can reach this phone can connect."
         },
     )
+    if (app.settings.listenMode == ListenMode.ANYWHERE && !app.settings.httpsEnabled) {
+        Wrong("API keys and messages cross the network unencrypted. Turn on HTTPS under Connect → Server.")
+    }
 }
 
 /** An address with a button that copies it. */

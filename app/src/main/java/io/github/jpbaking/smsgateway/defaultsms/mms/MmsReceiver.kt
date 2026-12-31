@@ -27,6 +27,9 @@ import java.util.concurrent.TimeUnit
 
 private const val TAG = "Mms"
 
+/** Far above what carriers allow. A bigger download isn't read, so it can't use up the memory. */
+private const val MAX_PDU_BYTES = 16 * 1024 * 1024L
+
 /** Lets the phone's MMS service write a download to, and read an answer from, this app's cache. */
 class MmsFileProvider : FileProvider()
 
@@ -167,7 +170,8 @@ class MmsDownloadedReceiver : BroadcastReceiver() {
         val app = context.applicationContext as GatewayApp
         runAsync(app) {
             try {
-                val message = if (result == Activity.RESULT_OK) MmsPdu.parse(file.readBytes()) else null
+                val readable = result == Activity.RESULT_OK && file.length() in 1..MAX_PDU_BYTES
+                val message = if (readable) MmsPdu.parse(file.readBytes()) else null
                 if (message !is MmsPdu.Retrieved || message.parts.isEmpty()) {
                     Log.w(TAG, "MMS download failed (result $result, ${file.length()} bytes)")
                     if (!MmsDownloader.retry(context, announcement, subscriptionId, attempt)) {

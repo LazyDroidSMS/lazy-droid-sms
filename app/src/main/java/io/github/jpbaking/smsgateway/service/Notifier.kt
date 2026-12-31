@@ -31,6 +31,14 @@ class Notifier(private val context: Context) {
     fun apiKeyAdded(who: String, name: String) =
         show("API key added", "$who has created the API key \"$name\". Not expected? Revoke it under Connect > API keys.")
 
+    /** Whoever owns the tunnel decides what it leads to, which can be more than this app: the phone's local network too. */
+    fun tunnelTokenChanged(who: String) =
+        show("Tunnel token changed", "$who has replaced the token of the Cloudflare Tunnel. Not expected? Check it under Connect > Cloudflare Tunnel.")
+
+    /** From then on, only the API key stands between the texts and whatever can reach the phone. */
+    fun listenModeOpened(who: String) =
+        show("Server open to Anywhere", "$who now lets anything that can reach this phone connect. Not expected? Change it under Connect > Server.")
+
     private fun show(title: String, text: String) {
         if (!canNotify()) return
         manager.createNotificationChannel(
@@ -48,8 +56,16 @@ class Notifier(private val context: Context) {
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()
-        // A different id each time, so one notification doesn't replace another.
-        manager.notify(FIRST_ID + (System.currentTimeMillis() % 100_000).toInt(), notification)
+        manager.notify(nextId(), notification)
+    }
+
+    private var lastTime = 0L
+
+    /** A different id each time, also within a millisecond, so one notification doesn't replace another. */
+    @Synchronized
+    private fun nextId(): Int {
+        lastTime = maxOf(lastTime + 1, System.currentTimeMillis())
+        return FIRST_ID + (lastTime % 100_000).toInt()
     }
 
     private fun canNotify(): Boolean =

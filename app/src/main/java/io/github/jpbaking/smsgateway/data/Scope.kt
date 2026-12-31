@@ -38,11 +38,15 @@ enum class Scope(val wire: String, val label: String, val detail: String) {
 object ShortCodes {
     const val MAX_DIGITS = 6
 
-    /** True for a number of [MAX_DIGITS] digits or fewer that isn't written in international form. */
+    /**
+     * True for a number of [MAX_DIGITS] digits or fewer, with or without a leading `+`. Only what
+     * comes before a `,` or `;` counts, because Android drops the rest and sends to that part.
+     */
     fun isShortCode(to: String): Boolean {
-        val trimmed = to.trim()
-        if (trimmed.startsWith("+")) return false
-        val digits = trimmed.count(Char::isDigit)
-        return digits in 1..MAX_DIGITS
+        val network = to.trim().substringBefore(',').substringBefore(';').trim()
+        return network.count(Char::isDigit) in 1..MAX_DIGITS
     }
+
+    /** True if [to] has digits to dial after the call connects, which mean nothing for a message. */
+    fun hasPostDial(to: String): Boolean = ',' in to || ';' in to
 }
