@@ -4,6 +4,7 @@ import io.github.jpbaking.smsgateway.backup.BackupException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GatewayBackupCodecTest {
@@ -90,6 +91,64 @@ class GatewayBackupCodecTest {
             good.copy(httpsEnabled = true, port = 8443, httpsPort = 8443),
         )) {
             assertThrows(BackupException::class.java) { GatewayBackupCodec.validate(bad) }
+        }
+    }
+
+    @Test
+    fun refusesRetryAndRetentionValuesTheSettingsWouldNotAccept() {
+        val good = GatewaySettingsSnapshot()
+        for (ok in listOf(
+            good.copy(webhookRetryIntervalSeconds = 10),
+            good.copy(webhookRetryIntervalSeconds = 99_999),
+            // Older versions stored 0 for no limit.
+            good.copy(webhookRetryMaxHours = 0),
+            good.copy(webhookRetryMaxHours = Settings.MAX_RETRY_MAX_HOURS),
+            good.copy(messageRetentionDays = 0),
+            good.copy(messageRetentionDays = 99_999),
+        )) {
+            GatewayBackupCodec.validate(ok)
+        }
+        for (bad in listOf(
+            good.copy(webhookRetryIntervalSeconds = 9),
+            good.copy(webhookRetryIntervalSeconds = 100_000),
+            good.copy(webhookRetryMaxHours = -1),
+            good.copy(webhookRetryMaxHours = Settings.MAX_RETRY_MAX_HOURS + 1),
+            good.copy(messageRetentionDays = -1),
+            good.copy(messageRetentionDays = 100_000),
+        )) {
+            assertThrows(bad.toString(), BackupException::class.java) { GatewayBackupCodec.validate(bad) }
+        }
+    }
+
+    @Test
+    fun refusesWebhooksTheApiWouldNotAccept() {
+        fun header(key: String, value: String = "x") = StoredHeader(key, value)
+        val good = WebhookSnapshot(
+            id = "w1",
+            url = "https://hooks.example.com/sms",
+            events = "sms:received, sms:failed",
+            secret = "whsec_plain",
+            createdAt = 1L,
+            headers = listOf(header("Authorization", "Bearer tok")),
+        )
+        GatewayBackupCodec.validateWebhooks(emptyList())
+        GatewayBackupCodec.validateWebhooks(listOf(good, good.copy(id = "w2", headers = emptyList())))
+
+        for ((bad, reason) in listOf(
+            good.copy(id = " ") to "no ID",
+            good.copy(url = "file:///data/secret") to "http(s) URL",
+            good.copy(events = "sms:received,sms:unknown") to "Unknown events",
+            good.copy(events = "") to "Unknown events",
+            good.copy(headers = listOf(header("X-Test", "a\r\nX-Injected: b"))) to "line break",
+            good.copy(headers = listOf(header("X-Gateway-Signature"))) to "set by the gateway",
+            good.copy(headers = listOf(header("X-Test"), header("x-test"))) to "Duplicate header",
+        )) {
+            // Behind a good one, so that every webhook has to be looked at.
+            val e = assertThrows(reason, BackupException::class.java) {
+                GatewayBackupCodec.validateWebhooks(listOf(good, bad))
+            }
+            val message = e.message.orEmpty()
+            assertTrue(message, message.startsWith("Backup contains an invalid webhook: ") && reason in message)
         }
     }
 }

@@ -15,8 +15,10 @@ class AdminApiTest {
     private val api = AdminApi(host)
     private var connection = ConnectionJson()
 
+    private val caller = AdminCaller("a1", "laptop")
+
     private fun ask(method: String, path: String, body: String = "", vararg query: Pair<String, String>) = runBlocking {
-        api.handle(AdminRequest(method, path.split('/'), AdminCaller("a1", "laptop"), body, connection, query.toMap()))
+        api.handle(AdminRequest(method, path.split('/'), caller, body, connection, query.toMap()))
     }
 
     private fun refused(status: Int, method: String, path: String, body: String = ""): String {
@@ -106,6 +108,16 @@ class AdminApiTest {
         val shown = ask("GET", "settings").json
         assertTrue(shown.contains("\"hasTunnelToken\":true"))
         assertFalse(shown.contains(token))
+    }
+
+    @Test fun `the phone learns which key changed the tunnel token or opened the server`() {
+        listOf("""{"tunnelToken":"$token"}""", """{"listenMode":"anywhere"}""").forEach {
+            host.savedBy = null
+            change(it)
+            assertEquals(it, caller, host.savedBy)
+        }
+        assertEquals(token, host.settings.newTunnelToken)
+        assertEquals(ListenMode.ANYWHERE, host.settings.listenMode)
     }
 
     @Test fun `nobody makes the server unreachable by accident`() {

@@ -31,8 +31,9 @@ curl -X POST $GW/api/v1/webhooks -H "X-API-Key: $KEY" -H "Content-Type: applicat
 ```
 
 Keep the `secret` from the response. You need it to [verify signatures](#verify-the-signature).
-Is your server on a self-signed or dev/test certificate? Add `"insecure": true` to skip certificate
-checks for that webhook only (see [Security](security.md#the-network)).
+Is your server on a self-signed or dev/test certificate? Add `"insecure": true` for that webhook only.
+It skips **both** TLS checks, the certificate and the host name, so anyone on the network path can
+pose as your server and read the messages (see [Security](security.md#the-network)).
 For all options, including extra headers, see the [API reference](api.md#post-apiv1webhooks).
 
 The key needs the `webhooks` [scope](api.md#scopes), which a new key doesn't have until you turn
@@ -54,8 +55,9 @@ through the API.
 - **Switch one off** to pause it. Nothing is sent while it's off, and events that happen meanwhile
   aren't sent later either. `GET /api/v1/messages` still has them.
 - **Delete** removes it, and drops deliveries that were still waiting to be retried.
-- A webhook **follows its API key**: it is paused while the key is switched off, and deleted when
-  the key is revoked. Through the API, a key sees and removes only its own webhooks.
+- A webhook **follows its API key**: it is paused while the key is switched off or lacks the
+  `webhooks` scope, and deleted when the key is revoked. Through the API, a key sees and removes
+  only its own webhooks.
 - **API keys can't change webhooks** stops the API from adding or removing webhooks at all.
   Turn it on if no integration needs to register webhooks by itself.
 
@@ -140,7 +142,13 @@ the bytes and breaks the signature.
 | --- | --- |
 | `2xx` | Done |
 | No answer, timeout, `5xx`, `408`, `429` | Retries: 10s, 20s, 40s, 80s, 160s, then every **retry interval** |
+| Any redirect (`3xx`, e.g. `301`, `302`, `308`) | Doesn't follow it, and gives up immediately |
 | Any other `4xx` (e.g. `404`, `401`) | Gives up immediately, since retrying won't help |
+
+**Redirects are never followed.** Your extra headers, such as an `Authorization` token, would go to
+whatever server the redirect names, and many redirects turn the `POST` into a `GET` without the
+message. Register the final URL: `https://` if your server redirects from `http://`, and with or
+without the trailing slash, whichever your server answers directly.
 
 In the app, under **Connect → Webhooks**, tap **Edit** on the **Webhook retries** card:
 

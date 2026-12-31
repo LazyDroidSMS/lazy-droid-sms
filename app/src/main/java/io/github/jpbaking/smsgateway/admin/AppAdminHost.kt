@@ -209,7 +209,7 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
             )
         }
 
-    override suspend fun save(after: AdminSettings) {
+    override suspend fun save(after: AdminSettings, by: AdminCaller) {
         val before = settings
         saved.autoStart = after.startOnBoot
         saved.port = after.ports.http
@@ -222,6 +222,11 @@ class AppAdminHost(private val app: GatewayApp) : AdminHost {
 
         saved.tunnelEnabled = after.tunnel
         if (after.newTunnelToken != null) saved.tunnelToken = after.newTunnelToken else if (!after.hasTunnelToken) saved.tunnelToken = null
+        // Before anything restarts, so the owner hears of it in any case.
+        if (after.newTunnelToken != null) runCatching { app.notifier.tunnelTokenChanged(nameOf(by)) }
+        if (after.listenMode == ListenMode.ANYWHERE && before.listenMode != ListenMode.ANYWHERE) {
+            runCatching { app.notifier.listenModeOpened(nameOf(by)) }
+        }
         // Leaves the tunnel alone if none of that matters to it.
         app.tunnel.reload()
 

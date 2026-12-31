@@ -105,8 +105,14 @@ class ApiKeys(
         return current.enabled && current.keyHash == authenticated.keyHash && current.has(scope)
     }
 
-    /** Whether a webhook registered by [keyId] may deliver: the key must still exist and be enabled. */
-    suspend fun allowsDelivery(keyId: String): Boolean = dao.get(keyId)?.enabled == true
+    /**
+     * Whether a webhook registered by [keyId] may deliver: the key must still exist, be enabled and
+     * have the `webhooks` scope.
+     */
+    suspend fun allowsDelivery(keyId: String): Boolean {
+        val current = dao.get(keyId) ?: return false
+        return current.enabled && current.has(Scope.WEBHOOKS)
+    }
 
     /**
      * Builds before named keys had one unnamed key. Keep it working as a key named "default",

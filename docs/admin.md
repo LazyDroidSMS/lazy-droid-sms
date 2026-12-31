@@ -140,7 +140,8 @@ Cloudflare then sends you a code by email before it shows the page, which asks f
 
 ## What it can't do
 
-- **Change itself**: its keys, port, or who can open it. Whoever finds a key can't open further doors with it.
+- **Change itself**: its keys, port, or who can open it. That's only on the phone. An admin key still reaches further than
+  this page: see [what else it opens](#what-else-an-admin-key-opens).
 - **Cut the connection you're using.** Connected through the tunnel, you can't switch it off or change its token.
 - **Set up HTTPS**, become the default SMS app, or grant permissions. That's on the phone.
 - **Read secrets.** You can enter a new tunnel token, but not see the one that is there.
@@ -151,8 +152,17 @@ Cloudflare then sends you a code by email before it shows the page, which asks f
 - **Update the app without help on Android 11 or older**, or before the app may install apps. Somebody then has
   to do it on the phone.
 
-When an API key or a webhook is added through the admin page, the phone shows a notification, just as for webhooks
-added through the API.
+### What else an admin key opens
+
+Besides creating API keys and webhooks, an admin key can:
+
+- **Replace the token of the Cloudflare Tunnel.** Whoever owns the new tunnel decides where it leads. That can be the
+  API, the admin page, or other devices on the phone's local network.
+- **Open the server to Anywhere.** Then everything that can reach the phone can try to connect, and only the API key
+  protects it. See [Who can connect](security.md#who-can-connect).
+
+The phone shows a notification when somebody does either of these with an admin key, or adds an API key or a webhook
+with it. It names the admin key. On Android 13 and newer, this needs the permission for notifications.
 
 ## If it doesn't work
 
@@ -165,8 +175,12 @@ added through the API.
 | "This key is wrong" | Did you enter an API key (`sgw_…`)? You need an admin key (`sga-…`) |
 | Nothing after a restart of the phone | Turn on **Start on boot** under **Settings** |
 
-**Did a key get into the wrong hands?** Revoke it on the phone, then look through **Connect → API keys** and
-**Connect → Webhooks** for anything you didn't add. Revoking an admin key doesn't undo what somebody did with it.
+**Did a key get into the wrong hands?** Revoke it on the phone. Revoking an admin key doesn't undo what somebody did
+with it, so check these too:
+
+- **Connect → API keys** and **Connect → Webhooks**, for anything you didn't add.
+- **Connect → Cloudflare Tunnel**. If the token may not be yours, enter your own again, or turn the tunnel off.
+- **Connect → Server**. **Who can connect** should be what you chose, not **Anywhere**.
 
 ## From the command line
 

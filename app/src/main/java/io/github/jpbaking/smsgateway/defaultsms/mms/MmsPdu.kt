@@ -20,6 +20,12 @@ object MmsPdu {
     const val TO = 0x97
     const val CC = 0x82
 
+    /** Far more than a real message needs. Without a limit, a crafted one overflows the stack. */
+    private const val MAX_MULTIPART_DEPTH = 8
+
+    /** For the whole message, nested parts included. */
+    private const val MAX_PARTS = 128
+
     sealed interface Message
 
     /** "There's an MMS for you at [contentLocation]." */
@@ -139,9 +145,10 @@ object MmsPdu {
             }
         }
 
-        private fun multipart(): List<Part> {
+        /** Adds to [parts], which nested multiparts share so that [MAX_PARTS] covers all of them. */
+        private fun multipart(depth: Int = 1, parts: MutableList<Part> = ArrayList()): List<Part> {
+            if (depth > MAX_MULTIPART_DEPTH) malformed("multiparts nested more than $MAX_MULTIPART_DEPTH deep")
             val count = uintvar()
-            val parts = ArrayList<Part>()
             repeat(count) {
                 if (p >= end) return parts
                 val headerLength = uintvar()
@@ -162,8 +169,9 @@ object MmsPdu {
                     }
                 }
                 if ("multipart" in type.mime) {
-                    parts += data.multipart()
+                    data.multipart(depth + 1, parts)
                 } else {
+                    if (parts.size >= MAX_PARTS) malformed("more than $MAX_PARTS parts")
                     parts += Part(type.mime, type.charset, name, contentId, data.rest())
                 }
             }

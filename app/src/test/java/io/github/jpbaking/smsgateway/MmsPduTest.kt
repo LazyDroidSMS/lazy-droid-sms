@@ -87,6 +87,57 @@ class MmsPduTest {
         assertNull(MmsPdu.parse(ByteArray(0)))
     }
 
+    /** A length in as many bytes as it takes, 7 bits each. */
+    private fun uintvar(n: Int): ByteArray {
+        val groups = generateSequence(n) { it shr 7 }.takeWhile { it > 0 }.map { it and 0x7F }.toList().ifEmpty { listOf(0) }
+        return groups.reversed().mapIndexed { i, g -> (if (i < groups.size - 1) g or 0x80 else g).toByte() }.toByteArray()
+    }
+
+    private fun multipart(vararg parts: ByteArray): ByteArray =
+        Pdu().raw(uintvar(parts.size)).apply { parts.forEach(::raw) }.bytes()
+
+    private fun entry(type: Int, data: ByteArray): ByteArray =
+        Pdu().raw(uintvar(1)).raw(uintvar(data.size)).b(type).raw(data).bytes()
+
+    private fun textPart(text: String) = entry(0x83, text.toByteArray())
+    private fun retrievedWith(body: ByteArray) = Pdu().b(0x8C, 0x84).b(0x84, 0xB3).raw(body).bytes()
+
+    /** One text inside [levels] multiparts, each the only part of the one around it. */
+    private fun nested(levels: Int): ByteArray {
+        var body = multipart(textPart("deep"))
+        repeat(levels - 1) { body = multipart(entry(0xB3, body)) }
+        return retrievedWith(body)
+    }
+
+    private fun texts(pdu: ByteArray) = (MmsPdu.parse(pdu) as MmsPdu.Retrieved).parts.map { it.text() }
+
+    @Test
+    fun readsAMultipartInsideAMultipart() {
+        assertEquals(listOf("deep"), texts(nested(2)))
+        val inner = multipart(textPart("two"), textPart("three"))
+        assertEquals(
+            listOf("one", "two", "three", "four"),
+            texts(retrievedWith(multipart(textPart("one"), entry(0xB3, inner), textPart("four")))),
+        )
+    }
+
+    @Test
+    fun refusesMultipartsNestedTooDeep() {
+        assertEquals(listOf("deep"), texts(nested(8)))
+        listOf(9, 20, 5_000).forEach { assertNull("$it levels", MmsPdu.parse(nested(it))) }
+    }
+
+    @Test
+    fun refusesTooManyParts() {
+        fun many(n: Int) = Array(n) { textPart("$it") }
+        assertEquals(128, texts(retrievedWith(multipart(*many(128)))).size)
+        assertNull(MmsPdu.parse(retrievedWith(multipart(*many(129)))))
+        // The limit is for the whole message, however the parts are spread.
+        val half = entry(0xB3, multipart(*many(64)))
+        assertEquals(128, texts(retrievedWith(multipart(half, half))).size)
+        assertNull(MmsPdu.parse(retrievedWith(multipart(half, half, textPart("one more")))))
+    }
+
     @Test
     fun answersThatTheMessageArrived() {
         val expected = Pdu().b(0x8C, 0x83, 0x98).t("tx42").b(0x8D, 0x92, 0x95, 0x81).bytes()

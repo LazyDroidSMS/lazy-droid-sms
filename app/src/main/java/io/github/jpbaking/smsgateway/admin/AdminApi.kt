@@ -35,7 +35,7 @@ interface AdminHost {
     val settings: AdminSettings
 
     /** Applies what is different in [after]. */
-    suspend fun save(after: AdminSettings)
+    suspend fun save(after: AdminSettings, by: AdminCaller)
 
     /** Whether there is a folder for backups that the app may write to. */
     val hasBackupFolder: Boolean
@@ -86,8 +86,12 @@ class AdminException(val status: Int, message: String) : Exception(message)
 /**
  * What the admin page and other clients can do. Documented in docs/admin-api.md.
  *
- * The admin port's own settings and keys are missing on purpose. Whoever finds a key can't use it to open further doors,
+ * The admin port's own settings and keys are missing on purpose: whoever finds a key can't use it to make more admin keys,
  * and nobody locks themselves out from far away. That's also why "stop" leaves the admin port open.
+ *
+ * A key still opens other doors. It can replace the token of the Cloudflare Tunnel, and whoever owns the new tunnel can lead
+ * it into the phone's local network. It can also open the server to "Anywhere". The phone shows a notification for both,
+ * as it does for new API keys and webhooks.
  */
 class AdminApi(private val host: AdminHost) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = false }
@@ -109,7 +113,7 @@ class AdminApi(private val host: AdminHost) {
             "settings" -> request.only(
                 path.size == 1,
                 "GET" to { ok(host.settings.toJson()) },
-                "PATCH" to { host.save(changed(host.settings, request)); ok(host.settings.toJson()) },
+                "PATCH" to { host.save(changed(host.settings, request), request.caller); ok(host.settings.toJson()) },
             )
             "keys" -> when (path.size) {
                 1 -> request.only(

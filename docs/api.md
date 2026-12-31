@@ -93,10 +93,10 @@ curl -X POST $GW/api/v1/messages -H "X-API-Key: $KEY" -H "Content-Type: applicat
 
 Response: a [message object](#the-message-object).
 
-Errors: `400` if `to` or `body` is missing, the requested SIM isn't active, or the phone permission
-hasn't been granted. `401` if the key is missing, wrong or switched off. `403` if the key lacks
-`send`, or if `to` is a short code (6 digits or fewer, not starting with `+`) and the key lacks
-`send:shortcode`.
+Errors: `400` if `to` or `body` is missing, `to` contains a `,` or `;`, the requested SIM isn't
+active, or the phone permission hasn't been granted. `401` if the key is missing, wrong or switched
+off. `403` if the key lacks `send`, or if `to` is a short code (6 digits or fewer, with or without a
+leading `+`) and the key lacks `send:shortcode`.
 
 ## `GET /api/v1/messages`
 

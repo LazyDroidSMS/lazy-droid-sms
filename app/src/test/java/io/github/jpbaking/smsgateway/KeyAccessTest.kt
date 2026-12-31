@@ -1,7 +1,10 @@
 package io.github.jpbaking.smsgateway
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import androidx.room.Room
 import io.github.jpbaking.smsgateway.data.ApiKeys
 import io.github.jpbaking.smsgateway.data.AppDatabase
@@ -10,6 +13,8 @@ import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.data.WebhookOrigin
 import io.github.jpbaking.smsgateway.server.EventStream
+import io.github.jpbaking.smsgateway.server.GatewayServer
+import io.github.jpbaking.smsgateway.service.BootReceiver
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.availableForRead
 import kotlinx.coroutines.Dispatchers
@@ -29,9 +34,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.net.HttpURLConnection
+import java.net.Proxy
+import java.net.ServerSocket
+import java.net.URI
 
-/** What follows a key when it is switched off, narrowed, regenerated or revoked. */
+/**
+ * What follows a key when it is switched off, narrowed, regenerated or revoked, and what neither a key
+ * nor another app gets to do.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class KeyAccessTest {
@@ -56,6 +69,11 @@ class KeyAccessTest {
         createdVia = if (keyId == null) WebhookOrigin.PHONE else WebhookOrigin.API,
     )
 
+    /** The app without its start-up work, and with only [field] set. */
+    private fun appWith(field: String, value: Any) = GatewayApp().also { app ->
+        GatewayApp::class.java.getDeclaredField(field).apply { isAccessible = true }.set(app, value)
+    }
+
     @Test
     fun aNewKeyGetsTheScopesItWasCreatedWith(): Unit = runBlocking {
         val plain = keys.create("plain")
@@ -71,7 +89,7 @@ class KeyAccessTest {
 
     @Test
     fun aDisabledKeyIsRefusedUntilItIsEnabledAgain(): Unit = runBlocking {
-        val issued = keys.create("billing")
+        val issued = keys.create("billing", setOf(Scope.SEND, Scope.WEBHOOKS))
         val id = issued.record.id
 
         keys.setEnabled(id, false)
@@ -169,5 +187,65 @@ class KeyAccessTest {
         stream.serve(out, null, null, keyId = "k1") { false }
         assertEquals(0, stream.clients.value)
         assertEquals(0, out.availableForRead)
+    }
+
+    @Test
+    fun aShortCodeCannotBeReachedWithoutItsScope(): Unit = runBlocking {
+        val plain = keys.create("plain").plaintext
+        val shortCodes = keys.create("short codes", setOf(Scope.SEND, Scope.SEND_SHORTCODE)).plaintext
+        // Only the keys are set up: a request that gets past the checks fails with a 500, and sends nothing.
+        val app = appWith("apiKeys", keys)
+        val port = ServerSocket(0).use { it.localPort }
+        val server = GatewayServer(app)
+        server.start(port, "127.0.0.1")
+        try {
+            fun send(key: String, to: String): Pair<Int, String> {
+                val url = URI("http://127.0.0.1:$port/api/v1/messages").toURL()
+                val conn = url.openConnection(Proxy.NO_PROXY) as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Authorization", "Bearer $key")
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write("""{"to":"$to","body":"hi"}""".toByteArray()) }
+                return conn.responseCode to conn.errorStream.bufferedReader().readText()
+            }
+            listOf("12345", "+12345").forEach { to ->
+                val (status, answer) = send(plain, to)
+                assertEquals(to, 403, status)
+                assertTrue(answer, "send:shortcode" in answer)
+            }
+            // Refused for every key, and for ordinary numbers too.
+            listOf("12345,00", "12345;00", "+12345;00", "+639171234567,1", "+639171234567;1").forEach { to ->
+                listOf(plain, shortCodes).forEach { key ->
+                    val (status, answer) = send(key, to)
+                    assertEquals(to, 400, status)
+                    assertTrue(answer, "'to' cannot contain ',' or ';'" in answer)
+                }
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun onlyTheSystemCanSetOffTheBootReceiver() {
+        val receiver = ComponentName(context, BootReceiver::class.java)
+        assertFalse(context.packageManager.getReceiverInfo(receiver, 0).exported)
+
+        val app = appWith("settings", settings)
+        val asApp = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context = app
+        }
+        fun started(action: String?): Boolean {
+            settings.autoStart = true
+            settings.restartAfterUpdate = true
+            BootReceiver().onReceive(asApp, Intent(action))
+            val service = shadowOf(context as Application).nextStartedService
+            // The mark left by an update is used up exactly when the receiver acts.
+            assertEquals(service == null, settings.restartAfterUpdate)
+            return service != null
+        }
+        listOf(null, "com.example.SPOOFED", Intent.ACTION_USER_PRESENT).forEach { assertFalse("$it", started(it)) }
+        listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED).forEach { assertTrue(it, started(it)) }
     }
 }

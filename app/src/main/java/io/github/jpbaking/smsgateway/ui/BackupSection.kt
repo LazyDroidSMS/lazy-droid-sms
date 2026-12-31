@@ -245,7 +245,10 @@ internal fun BackupSection(app: GatewayApp) {
             append("App version: ${m.appVersion}\n")
             if (m.summary.isNotBlank()) append("Contents: ${m.summary}\n")
             append("\nThis will REPLACE all current settings, messages, webhooks, and API keys. ")
-            append("If the server is running, it will be stopped and restarted.")
+            append("If the server is running, it will be stopped and restarted.\n\n")
+            append("The backup's API keys and webhooks come back, even ones you revoked or deleted since. ")
+            append("If the file was in a shared or cloud-synced folder, rotate the webhook secrets, ")
+            append("the tunnel token, and the HTTPS certificate afterwards.")
         }
         ConfirmDialog(
             title = "Restore backup?",

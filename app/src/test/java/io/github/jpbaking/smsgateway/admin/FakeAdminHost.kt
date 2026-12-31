@@ -31,8 +31,12 @@ class FakeAdminHost : AdminHost {
         backup = false, backupFrequency = BackupFrequency.WEEKLY, backupKeep = 5,
     )
     var saves = 0
-    override suspend fun save(after: AdminSettings) {
+
+    /** Who saved the settings last. */
+    var savedBy: AdminCaller? = null
+    override suspend fun save(after: AdminSettings, by: AdminCaller) {
         settings = after
+        savedBy = by
         saves++
     }
     override var hasBackupFolder = true
