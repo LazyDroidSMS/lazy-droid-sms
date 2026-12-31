@@ -2,6 +2,7 @@ package io.github.jpbaking.smsgateway
 
 import io.github.jpbaking.smsgateway.defaultsms.OneTimeCode
 import io.github.jpbaking.smsgateway.defaultsms.SmsLink
+import io.github.jpbaking.smsgateway.defaultsms.canTakeDraft
 import io.github.jpbaking.smsgateway.defaultsms.ui.isSafeAttachmentMime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +40,14 @@ class DefaultSmsTextTest {
             "application/javascript", "text/javascript", "text/xml", "application/zip", "application/octet-stream",
             "text/html; x=image/png", "text/plainx", "image/", "image", "*/*", "",
         ).forEach { assertFalse(it, isSafeAttachmentMime(it)) }
+    }
+
+    @Test
+    fun neverLosesADraftToAnotherApp() {
+        assertTrue(canTakeDraft(null, "Hello"))
+        assertTrue(canTakeDraft("Hello", "Hello"))
+        assertTrue(canTakeDraft("See you at 8", "")) // nothing to save, so nothing is lost
+        assertFalse(canTakeDraft("See you at 8", "Hello"))
     }
 
     @Test

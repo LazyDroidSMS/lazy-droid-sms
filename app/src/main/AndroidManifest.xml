@@ -121,6 +121,12 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- The only way to open a conversation by its number. Other apps can't use it. -->
+        <activity-alias
+            android:name=".defaultsms.OpenThread"
+            android:exported="false"
+            android:targetActivity=".defaultsms.MessagingActivity" />
+
         <receiver
             android:name=".defaultsms.DefaultSmsChangedReceiver"
             android:exported="true">

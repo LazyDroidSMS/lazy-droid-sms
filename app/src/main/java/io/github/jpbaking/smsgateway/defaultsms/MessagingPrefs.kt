@@ -38,6 +38,13 @@ class MessagingPrefs(context: Context) {
         }
     }
 
+    /** Saves [text] from another app as the draft, unless one is there already. False: ask before replacing it. */
+    fun offerDraft(thread: Long, text: String): Boolean {
+        val free = canTakeDraft(_drafts.value[thread], text)
+        if (free && text.isNotBlank()) setDraft(thread, text)
+        return free
+    }
+
     fun forget(threads: Set<Long>) {
         setPinned(threads, false)
         threads.forEach { setDraft(it, "") }
@@ -48,3 +55,7 @@ class MessagingPrefs(context: Context) {
         const val DRAFT = "draft_"
     }
 }
+
+/** Whether [offered] can become the draft without losing the text that's there. */
+internal fun canTakeDraft(existing: String?, offered: String): Boolean =
+    offered.isBlank() || existing.isNullOrBlank() || existing == offered
