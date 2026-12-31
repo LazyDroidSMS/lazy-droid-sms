@@ -1,7 +1,7 @@
 # Plan: admin port, command line client, and several phones
 
-**Status:** steps 1, 2 and 5 are done, see [Admin page](../admin.md) and [Admin API](../admin-api.md). The other steps aren't
-started. Their order is a suggestion.
+**Status:** all five steps are done. See [Admin page](../admin.md), [Admin API](../admin-api.md) and
+[Companion app](../companion.md).
 
 Manage a gateway phone from elsewhere, and manage several of them from one place. The model is
 [LazyDroidHost](https://github.com/LazyDroidHost/lazy-droid-host), which has an admin port, an API
@@ -34,7 +34,7 @@ for it, and a command line client called `ldh`.
 - Whoever can create API keys can create one that reads every text. So an admin key is worth as much as
   the whole inbox, and the user guide has to say so.
 - Secrets such as the tunnel token can be written through the API, but never read.
-- LazyDroidHost uses port 8089 for its admin page, so this one is on 8088. Both apps can run on one phone.
+- LazyDroidHost uses port 8089 for its admin page, so this one is on 9001, or 8088 in older installations. Both apps can run on one phone.
 
 ## Steps
 
