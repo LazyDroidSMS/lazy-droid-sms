@@ -20,6 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -132,7 +133,9 @@ class EventStreamStorageTest {
     private suspend fun staysCalm() {
         val before = lookups.get()
         delay(500)
-        assertEquals(before, lookups.get())
+        // The last look before it waits can still come. Without a wait, there are thousands.
+        val more = lookups.get() - before
+        assertTrue("$more lookups", more <= 2)
     }
 
     @Test
