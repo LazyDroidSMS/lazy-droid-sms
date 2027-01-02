@@ -22,7 +22,7 @@ class AdminKeys(private val dao: AdminKeyDao, private val now: () -> Long = Syst
     fun observe(): Flow<List<AdminKeyEntity>> = dao.observeAll()
 
     /** Throws [IllegalArgumentException] if the name is blank, too long or already used. */
-    suspend fun create(name: String): Issued {
+    suspend fun create(name: String, readOnly: Boolean = false): Issued {
         val clean = name.trim()
         require(clean.isNotEmpty()) { "Name is required" }
         require(clean.length <= 64) { "Name must be 64 characters or fewer" }
@@ -34,6 +34,7 @@ class AdminKeys(private val dao: AdminKeyDao, private val now: () -> Long = Syst
             keyHash = hash(plaintext),
             keyPrefix = plaintext.take(PREFIX.length + 5),
             createdAt = now(),
+            readOnly = readOnly,
         )
         dao.insert(record)
         return Issued(record, plaintext)

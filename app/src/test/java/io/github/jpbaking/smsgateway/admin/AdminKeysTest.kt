@@ -58,6 +58,11 @@ class AdminKeysTest {
         assertNull(keys.authenticate(issued.plaintext))
     }
 
+    @Test fun `only reads if it was made that way`(): Unit = runBlocking {
+        assertFalse(keys.authenticate(keys.create("laptop").plaintext)!!.readOnly)
+        assertTrue(keys.authenticate(keys.create("dashboard", readOnly = true).plaintext)!!.readOnly)
+    }
+
     @Test fun `names are needed, and only used once`(): Unit = runBlocking {
         keys.create("laptop")
         listOf("", "  ", "Laptop", "x".repeat(65)).forEach { name ->

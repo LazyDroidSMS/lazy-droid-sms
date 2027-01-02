@@ -1,6 +1,8 @@
 package io.github.jpbaking.smsgateway.admin
 
 import io.github.jpbaking.smsgateway.data.Ports
+import io.github.jpbaking.smsgateway.data.StoredHeader
+import io.github.jpbaking.smsgateway.data.WebhookEntity
 import io.github.jpbaking.smsgateway.net.ListenMode
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -15,7 +17,7 @@ class AdminApiTest {
     private val api = AdminApi(host)
     private var connection = ConnectionJson()
 
-    private val caller = AdminCaller("a1", "laptop")
+    private var caller = AdminCaller("a1", "laptop")
 
     private fun ask(method: String, path: String, body: String = "", vararg query: Pair<String, String>) = runBlocking {
         api.handle(AdminRequest(method, path.split('/'), caller, body, connection, query.toMap()))
@@ -46,6 +48,46 @@ class AdminApiTest {
         assertEquals("1.5.0", status.version)
         assertEquals(connection, status.connection)
         assertTrue("settings" in status.features)
+    }
+
+    @Test fun `a read-only key can look, but not change anything`() {
+        ask("POST", "keys", """{"name":"billing"}""")
+        ask("POST", "webhooks", """{"url":"https://example.com/sms"}""")
+        host.done.clear()
+        val (settings, keys, hooks) = Triple(host.settings, host.keys.toList(), host.hooks.toList())
+        caller = AdminCaller("a2", "dashboard", readOnly = true)
+        listOf("status", "settings", "keys", "webhooks", "stats", "tunnel/log").forEach { assertEquals(it, 200, ask("GET", it).status) }
+        listOf(
+            "POST start", "POST stop", "PATCH settings", "POST keys", "PATCH keys/k1", "DELETE keys/k1", "POST keys/k1/regenerate",
+            "POST webhooks", "PATCH webhooks/w1", "DELETE webhooks/w1", "DELETE messages/m1", "POST backup", "POST update/check", "POST update/install",
+            // Also if there is nothing there, or no such method.
+            "POST x", "PUT status", "HEAD status", "get status",
+        ).map { it.split(' ') }.forEach { (method, path) ->
+            assertEquals("This admin key is read-only, so it can't change anything.", refused(403, method, path, """{"enabled":false}"""))
+        }
+        assertTrue(host.running)
+        assertTrue(host.done.isEmpty())
+        assertEquals(0, host.saves)
+        assertEquals(Triple(settings, keys, hooks), Triple(host.settings, host.keys.toList(), host.hooks.toList()))
+    }
+
+    @Test fun `a read-only key doesn't see the secrets in a webhook`() {
+        host.hooks += WebhookEntity(
+            "w1", "https://hooks.example.com/T0/secret?token=hush", "sms:received", "encrypted", 1,
+            headers = StoredHeader.encode(listOf(StoredHeader("X-Token", "unmarked"))),
+        )
+        assertTrue(ask("GET", "webhooks").json.run { contains("/T0/secret?token=hush") && contains("unmarked") })
+        caller = AdminCaller("a2", "dashboard", readOnly = true)
+        val seen = Json.decodeFromString<List<AdminWebhookJson>>(ask("GET", "webhooks").json).single()
+        assertEquals("https://hooks.example.com/\u2026", seen.url)
+        assertEquals("X-Token" to "********", seen.headers.single().run { key to value })
+
+        mapOf(
+            "https://example.com" to "https://example.com", "https://example.com/" to "https://example.com/",
+            "http://192.168.1.5:8080/a" to "http://192.168.1.5:8080/\u2026", "https://example.com?key=x" to "https://example.com/\u2026",
+            "https://me:pass@example.com" to "https://example.com/\u2026", "https://a@b@example.com/x" to "https://example.com/\u2026",
+            "https://[fe80::1]:8/x" to "https://[fe80::1]:8/\u2026", "HTTPS://example.com/x" to "HTTPS://example.com/\u2026", "secret" to "\u2026",
+        ).forEach { (url, short) -> assertEquals(short, AdminWebhookJson.onlyHost(url)) }
     }
 
     @Test fun `starts and stops the server`() {

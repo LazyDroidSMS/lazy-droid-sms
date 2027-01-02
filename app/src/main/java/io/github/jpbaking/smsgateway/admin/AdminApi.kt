@@ -94,6 +94,8 @@ class AdminException(val status: Int, message: String) : Exception(message)
  * A key still opens other doors. It can replace the token of the Cloudflare Tunnel, and whoever owns the new tunnel can lead
  * it into the phone's local network. It can also open the server to "Anywhere". The phone shows a notification for both,
  * as it does for new API keys, API keys that get more scopes, and new webhooks.
+ *
+ * A read-only key can only send a GET. So a GET must never change anything, and has to leave out what is secret for such a key.
  */
 class AdminApi(private val host: AdminHost) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = false }
@@ -107,6 +109,7 @@ class AdminApi(private val host: AdminHost) {
     fun failure(status: Int, message: String) = AdminResponse(status, encode(AdminErrorJson(message)))
 
     private suspend fun answer(request: AdminRequest): AdminResponse {
+        if (request.caller.readOnly && request.method != "GET") throw AdminException(403, "This admin key is read-only, so it can't change anything.")
         val path = request.path
         val id = path.getOrNull(1).orEmpty()
         return when (path.firstOrNull()) {
@@ -136,7 +139,7 @@ class AdminApi(private val host: AdminHost) {
             "webhooks" -> when (path.size) {
                 1 -> request.only(
                     true,
-                    "GET" to { ok(host.webhooks().map { AdminWebhookJson.from(it) }) },
+                    "GET" to { ok(host.webhooks().map { if (request.caller.readOnly) AdminWebhookJson.withoutSecrets(it) else AdminWebhookJson.from(it) }) },
                     "POST" to { AdminResponse(201, encode(addWebhook(request))) },
                 )
                 else -> request.only(

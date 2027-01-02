@@ -207,4 +207,6 @@ data class AdminKeyEntity(
     val createdAt: Long,
     val lastUsedAt: Long? = null,
     val enabled: Boolean = true,
+    /** It can see how the gateway is doing, and change nothing. Chosen when it's created, and fixed after that. */
+    val readOnly: Boolean = false,
 )

@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +34,7 @@ import io.github.jpbaking.smsgateway.data.AdminKeyEntity
 import io.github.jpbaking.smsgateway.data.Settings
 import io.github.jpbaking.smsgateway.design.Muted
 import io.github.jpbaking.smsgateway.design.Panel
+import io.github.jpbaking.smsgateway.design.RadioOption
 import io.github.jpbaking.smsgateway.design.Section
 import io.github.jpbaking.smsgateway.design.StateMark
 import io.github.jpbaking.smsgateway.design.SwitchRow
@@ -160,7 +164,7 @@ internal fun AdminSection(app: GatewayApp) {
     if (confirmLan) {
         ConfirmDialog(
             title = "Open it to the local network?",
-            text = "Every device on this Wi-Fi, Ethernet or VPN can then open the login page. Whoever has an admin key " +
+            text = "Every device on this Wi-Fi, Ethernet or VPN can then open the login page. Whoever has an admin key with full access " +
                 "can do almost everything here, and read every text with an API key they make." +
                 if (https) "" else "\n\nWithout HTTPS, others on the same network could pick up the key.",
             confirmLabel = "Open",
@@ -183,8 +187,8 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
 
     Section("Admin keys", Symbol.KEY) {
         Muted(
-            "One for each person or program that manages this gateway. An admin key is worth as much as all your texts: " +
-                "it can create an API key that reads them. API keys don't work on the admin page, and admin keys nowhere else.",
+            "One for each person or program that manages or watches this gateway. An admin key with full access is worth as much as " +
+                "all your texts: it can create an API key that reads them. A read-only one can't change anything. API keys don't work on the admin page, and admin keys nowhere else.",
         )
         val list = keys ?: return@Section
         if (list.isEmpty() && enabled) Wrong("No keys yet, so nobody can sign in.")
@@ -192,7 +196,7 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
             HorizontalDivider()
             SwitchRow(
                 key.name, key.enabled, { on -> scope.launch { app.adminKeys.setEnabled(key.id, on) } },
-                detail = "${key.keyPrefix}\u2026  \u00b7  " + when {
+                detail = "${key.keyPrefix}\u2026  \u00b7  " + (if (key.readOnly) "Read-only  \u00b7  " else "") + when {
                     !key.enabled -> "Off, it can't sign in"
                     key.lastUsedAt == null -> "Never used"
                     else -> "Last used ${formatDateTime(key.lastUsedAt)}"
@@ -208,12 +212,13 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
 
     if (showCreate) {
         var name by rememberSaveable { mutableStateOf("") }
+        var readOnly by rememberSaveable { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showCreate = false },
             title = { Text("New admin key") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it; error = null },
@@ -222,7 +227,10 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
                         isError = error != null,
                         supportingText = error?.let { msg -> @Composable { Text(msg) } },
                     )
-                    Text("It can do everything on the admin page. Only give it to somebody who may read all texts of this phone.")
+                    Column(Modifier.selectableGroup()) {
+                        RadioOption(!readOnly, "Full access", "It can do everything on the admin page. Only give it to somebody who may read all texts of this phone.") { readOnly = false }
+                        RadioOption(readOnly, "Read-only", "For a program that only watches this phone, such as a dashboard. It can't change anything, or read texts.") { readOnly = true }
+                    }
                 }
             },
             confirmButton = {
@@ -230,11 +238,11 @@ private fun AdminKeysCard(app: GatewayApp, enabled: Boolean) {
                     // Goes on if the screen is built anew in the meantime, so that the key is always shown.
                     app.scope.launch {
                         try {
-                            val issued = app.adminKeys.create(name)
+                            val issued = app.adminKeys.create(name, readOnly)
                             app.once = Once(
                                 "Key for \"${issued.record.name}\"",
                                 "Copy it, or type it on the other device. It won't be shown again; if you lose it, make a new one.",
-                                "Admin key", issued.plaintext,
+                                if (issued.record.readOnly) "Read-only admin key" else "Admin key", issued.plaintext,
                             )
                             showCreate = false
                         } catch (e: IllegalArgumentException) {

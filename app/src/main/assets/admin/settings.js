@@ -13,7 +13,7 @@ function browserCard() {
   return card('This browser', 'website',
     line('look', 'Look', 'Auto follows this device'),
     choices('segments', 'Look', LOOKS, look.chosen, choose),
-    line('key', `Signed in as "${status.connection.key}"`, 'The name of your admin key', button('Sign out', null, signOut)));
+    line('key', `Signed in as "${status.connection.key}"`, `The name of your ${status.connection.readOnly ? 'read-only ' : ''}admin key`, button('Sign out', null, signOut)));
 }
 
 function generalCard() {
