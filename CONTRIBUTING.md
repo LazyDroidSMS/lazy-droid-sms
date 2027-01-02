@@ -173,6 +173,10 @@ grows, so every release installs over the previous one. LDS Companion has versio
 key, because it comes from this repository. The in-app help of a release opens the docs at its own tag, so fix docs
 before tagging; builds without a tag (local, CI, debug) open `main`.
 
+**If the release build fails with `429 Too Many Requests`**, a server such as Maven Central has refused a download. Release
+builds download everything fresh, because they use no caches. Nothing is published then, and the tag stays valid, so run the
+same build again: `gh run rerun <run id>`. Don't move the tag or make a new one.
+
 ### One-time signing setup
 
 Android installs an update only if it's signed with the same key as the installed app, so every
