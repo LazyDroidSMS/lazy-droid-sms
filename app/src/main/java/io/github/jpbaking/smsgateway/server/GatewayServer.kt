@@ -22,6 +22,7 @@ import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.http.HttpRequestLifecycle
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.contentnegotiation.ContentTypeWithQuality
@@ -172,42 +173,48 @@ class GatewayServer(private val app: GatewayApp) {
                     call.respond(MessageDto.from(message))
                 }
 
-                get("/events") {
-                    // Off means not served at all: the same bare 404 as an unknown path, before
-                    // the key is even checked.
-                    if (!app.events.enabled.value) return@get call.respond(HttpStatusCode.NotFound)
-                    val caller = authorized(Scope.EVENTS) ?: return@get
-                    val lastId = call.request.headers["Last-Event-ID"] ?: call.request.queryParameters["lastEventId"]
-                    val lastEventId = when {
-                        lastId.isNullOrBlank() -> null
-                        else -> lastId.trim().toLongOrNull()?.takeIf { it >= 0 }
-                            ?: return@get badRequest("'Last-Event-ID' must be an event id")
-                    }
-                    // `events` is for live events only: what came before is reading messages.
-                    if (lastEventId != null && !caller.has(Scope.READ)) {
-                        return@get missingScope(Scope.READ, "Replaying past events")
-                    }
-                    val events = call.request.queryParameters["events"]
-                        ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
-                        ?.takeIf { it.isNotEmpty() }
-                    val unknown = events.orEmpty().filter { WebhookEvent.fromWireName(it) == null }
-                    if (unknown.isNotEmpty()) {
-                        return@get badRequest(
-                            "Unknown events: $unknown. Valid: ${WebhookEvent.entries.map { it.wireName }}",
-                        )
-                    }
-                    call.response.header(HttpHeaders.CacheControl, "no-cache")
-                    // Asks reverse proxies not to buffer the stream.
-                    call.response.header("X-Accel-Buffering", "no")
-                    call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
-                        try {
-                            app.events.serve(this, lastEventId, events, caller.id) {
-                                app.apiKeys.stillAllows(caller, Scope.EVENTS)
+                // Ends a stream as soon as its client is gone. Otherwise Ktor (3.6.3) never tells the stream, keeps the broken
+                // connection, and its selector spins on it from the next ping on, with more than one whole core. Only here:
+                // other requests, such as sending a text, are finished also if nobody waits for the answer.
+                route("/events") {
+                    install(HttpRequestLifecycle) { cancelCallOnClose = true }
+                    get {
+                        // Off means not served at all: the same bare 404 as an unknown path, before
+                        // the key is even checked.
+                        if (!app.events.enabled.value) return@get call.respond(HttpStatusCode.NotFound)
+                        val caller = authorized(Scope.EVENTS) ?: return@get
+                        val lastId = call.request.headers["Last-Event-ID"] ?: call.request.queryParameters["lastEventId"]
+                        val lastEventId = when {
+                            lastId.isNullOrBlank() -> null
+                            else -> lastId.trim().toLongOrNull()?.takeIf { it >= 0 }
+                                ?: return@get badRequest("'Last-Event-ID' must be an event id")
+                        }
+                        // `events` is for live events only: what came before is reading messages.
+                        if (lastEventId != null && !caller.has(Scope.READ)) {
+                            return@get missingScope(Scope.READ, "Replaying past events")
+                        }
+                        val events = call.request.queryParameters["events"]
+                            ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+                            ?.takeIf { it.isNotEmpty() }
+                        val unknown = events.orEmpty().filter { WebhookEvent.fromWireName(it) == null }
+                        if (unknown.isNotEmpty()) {
+                            return@get badRequest(
+                                "Unknown events: $unknown. Valid: ${WebhookEvent.entries.map { it.wireName }}",
+                            )
+                        }
+                        call.response.header(HttpHeaders.CacheControl, "no-cache")
+                        // Asks reverse proxies not to buffer the stream.
+                        call.response.header("X-Accel-Buffering", "no")
+                        call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
+                            try {
+                                app.events.serve(this, lastEventId, events, caller.id) {
+                                    app.apiKeys.stillAllows(caller, Scope.EVENTS)
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                // The client went away; nothing to answer.
                             }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            // The client went away; nothing to answer.
                         }
                     }
                 }
