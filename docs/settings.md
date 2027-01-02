@@ -216,7 +216,7 @@ Manage the gateway from the browser of another device. See [Admin page](admin.md
 | --- | --- | --- |
 | **Admin page** | Off | Opens it, on this phone and through the tunnel. **Stop** on the Status screen leaves it open |
 | **Local network** | Off | Also lets devices on the same Wi-Fi, Ethernet or VPN open it, whatever **Who can connect** says |
-| **Admin keys** | none | Who can sign in. Each key is shown once, can be switched off or revoked, and can do everything there |
+| **Admin keys** | none | Who can sign in. Each key is shown once, can be switched off or revoked, and either has full access or is [read-only](admin.md#a-key-that-can-only-read) |
 | **Port** | `9001` | Plain HTTP. Point the tunnel's hostname for the admin page at it |
 | **HTTPS port** | `9444` | For the local network, once **Serve HTTPS** is on |
 

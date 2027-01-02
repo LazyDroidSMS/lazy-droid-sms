@@ -291,6 +291,7 @@ function notices() {
   const notice = (icon, text, ...more) => el('div', { class: 'notice' }, symbol(icon, 'warn'), el('p', { class: 'grow' }, text), ...more);
   const list = [];
   if (silent) list.push(notice('warning', `The phone doesn't answer. What is below is from ${new Date(status.time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}. If this stays, reload the page.`));
+  if (status.connection.readOnly) list.push(notice('key', "You signed in with a read-only key, so you can't change anything here."));
   if (status.connection.cloudflare && !status.connection.access) {
     list.push(notice('warning', 'Anyone on the internet can open this login page. Put Cloudflare Access in front, which first checks who somebody is.',
       el('a', { href: GUIDE + 'admin.md#protect-it-with-cloudflare-access', target: '_blank', rel: 'noopener noreferrer' }, 'Show me how')));

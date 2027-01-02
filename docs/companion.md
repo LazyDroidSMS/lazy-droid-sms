@@ -115,7 +115,8 @@ This is a second connection, with an address and a key of its own. Without it, t
 </p>
 
 1. On the gateway phone, turn on **Connect → Admin page**, and **Local network** there to reach it from the same network. Tap **New
-   admin key**, and name it after the phone that will use it.
+   admin key**, and name it after the phone that will use it. With a [read-only key](admin.md#a-key-that-can-only-read), the app shows
+   everything and can't change anything.
 2. In the companion app, open **Settings**, tap the phone, and then **Set it up**.
 3. Enter the address of the admin page and the admin key, and tap **Save**. The port isn't that of the messages: it's 9001, or 9444
    with HTTPS, unless you changed it or [installed the gateway before version 1.8.0](settings.md#ports).
@@ -125,7 +126,7 @@ This is a second connection, with an address and a key of its own. Without it, t
 To manage the phone from anywhere, give the admin page a hostname of its own on the [tunnel](admin.md#from-anywhere), and
 protect it with Cloudflare Access. The app signs in there with a service token: tap **Show** next to **Cloudflare Access** to enter it.
 
-> **An admin key is worth as much as your whole inbox**, because it can create API keys that read every text. The app stores it
+> **An admin key with full access is worth as much as your whole inbox**, because it can create API keys that read every text. The app stores it
 > encrypted, and leaves it out of its backups. If you lose the phone with the app, revoke its admin key on the gateway phone.
 
 - Every question before a change names the phone, so that you don't stop the wrong one.

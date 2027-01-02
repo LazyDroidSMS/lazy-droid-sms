@@ -77,8 +77,9 @@ switch off what it doesn't need, or tap **Keep them as they are**. Both clear th
 ## Admin keys
 
 The [admin page](admin.md) is off by default. If you turn it on, it has keys of its own, apart from the API
-keys. **An admin key is worth as much as your whole inbox**, because it can create an API key that reads every
-text.
+keys. **An admin key with full access is worth as much as your whole inbox**, because it can create an API key that
+reads every text. For a program that only watches the phone, make a [read-only one](admin.md#a-key-that-can-only-read). It can't
+change anything, or get to your texts.
 
 - Neither kind of key works in place of the other.
 - Admin keys are created, switched off and revoked **only at the phone**. The page can't change its own port or

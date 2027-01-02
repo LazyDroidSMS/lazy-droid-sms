@@ -167,6 +167,20 @@ class AdminServerTest {
         assertEquals(ConnectionJson(cloudflare = true, access = true, key = "laptop"), connection("Cf-Ray" to "1", "Cf-Access-Jwt-Assertion" to "x"))
     }
 
+    @Test fun `a read-only key sees everything and changes nothing`() {
+        key = AdminKeyEntity("a2", "dashboard", "hash", "sga-good", 1, readOnly = true)
+        val status = request("/api/v1/status", "GET", null, good)
+        assertEquals(200, status.responseCode)
+        assertEquals(ConnectionJson(key = "dashboard", readOnly = true), Json.decodeFromString<AdminStatusJson>(status.body).connection)
+        listOf("POST" to "stop", "POST" to "keys", "DELETE" to "messages/m1").forEach { (method, path) ->
+            val answer = request("/api/v1/$path", method, null, good)
+            assertEquals(path, 403, answer.responseCode)
+            assertEquals("""{"error":"This admin key is read-only, so it can't change anything."}""", answer.body)
+        }
+        assertTrue(host.running)
+        assertTrue(host.done.isEmpty())
+    }
+
     @Test fun `a taken port is an error that can be shown`() {
         val second = AdminServer(AdminApi(host), { null }) { null }
         assertThrows(Exception::class.java) { second.start(port, "127.0.0.1") }

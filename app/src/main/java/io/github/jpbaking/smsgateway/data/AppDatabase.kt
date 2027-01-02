@@ -12,7 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MessageEntity::class, WebhookEntity::class, ApiKeyEntity::class, EventEntity::class, UsageEntity::class,
         AdminKeyEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,7 +32,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         /** Every migration, oldest first. Internal so tests can open an old database with them. */
         internal val MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
         /** Whether the app has run before, if this is asked before the database is opened. */
         fun exists(context: Context): Boolean = context.getDatabasePath(NAME).exists()
@@ -41,6 +41,13 @@ abstract class AppDatabase : RoomDatabase() {
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
                 .addMigrations(*MIGRATIONS)
                 .build()
+
+        /** v8: admin keys that can only read. Those that already exist keep full access. */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE admin_keys ADD COLUMN readOnly INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         /** v7: keys for the admin port. */
         private val MIGRATION_6_7 = object : Migration(6, 7) {

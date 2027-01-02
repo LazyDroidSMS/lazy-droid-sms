@@ -108,7 +108,7 @@ class AdminServer(
                 } else {
                     withContext(Dispatchers.IO) {
                         val query = request.queryParameters.entries().associate { (name, values) -> name to values.firstOrNull().orEmpty() }
-                        api.handle(AdminRequest(request.httpMethod.value, path, AdminCaller(record), body.decodeToString(), connection(record.name), query))
+                        api.handle(AdminRequest(request.httpMethod.value, path, AdminCaller(record), body.decodeToString(), connection(record), query))
                     }
                 }
             }
@@ -123,12 +123,13 @@ class AdminServer(
     }
 
     /** Only hints, for the page and against mistakes. Anyone could send these headers, so nothing is allowed because of them. */
-    private fun ApplicationCall.connection(keyName: String): ConnectionJson {
+    private fun ApplicationCall.connection(key: AdminKeyEntity): ConnectionJson {
         val cloudflare = request.header("Cf-Ray") != null
         return ConnectionJson(
             cloudflare = cloudflare,
             access = cloudflare && request.header("Cf-Access-Jwt-Assertion") != null,
-            key = keyName,
+            key = key.name,
+            readOnly = key.readOnly,
         )
     }
 

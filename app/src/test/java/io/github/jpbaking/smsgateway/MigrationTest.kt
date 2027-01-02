@@ -123,6 +123,31 @@ class MigrationTest {
     }
 
     @Test
+    fun adminKeysFromBeforeReadOnlyOnesKeepFullAccess(): Unit = runBlocking {
+        // As version 7 left it: today's tables, but the one for admin keys as it was.
+        open().openHelper.writableDatabase.run {
+            execSQL("DROP TABLE admin_keys")
+            execSQL(
+                "CREATE TABLE admin_keys (id TEXT NOT NULL, name TEXT NOT NULL, keyHash TEXT NOT NULL, keyPrefix TEXT NOT NULL, " +
+                    "createdAt INTEGER NOT NULL, lastUsedAt INTEGER, enabled INTEGER NOT NULL, PRIMARY KEY(id))",
+            )
+            execSQL("CREATE UNIQUE INDEX index_admin_keys_name ON admin_keys (name)")
+            execSQL("CREATE UNIQUE INDEX index_admin_keys_keyHash ON admin_keys (keyHash)")
+            execSQL("INSERT INTO admin_keys (id, name, keyHash, keyPrefix, createdAt, enabled) VALUES ('a1', 'laptop', 'hash', 'sga-7k3m', 1, 1)")
+            version = 7
+        }
+        room?.close()
+
+        val db = open()
+        val key = db.adminKeys().byHash("hash")
+        assertNotNull(key)
+        assertTrue(key!!.enabled)
+        assertFalse(key.readOnly)
+        db.adminKeys().insert(AdminKeyEntity("a2", "dashboard", "hash2", "sga-9x2p", 2, readOnly = true))
+        assertTrue(db.adminKeys().byHash("hash2")!!.readOnly)
+    }
+
+    @Test
     fun aKeysWebhooksCanBeFoundAndRemovedWithIt(): Unit = runBlocking {
         createVersion4()
         val db = open()
@@ -147,7 +172,7 @@ class MigrationTest {
         val db = open()
         assertTrue(db.webhooks().all().isEmpty())
         assertNull(db.apiKeys().get("nope"))
-        assertEquals(7, db.openHelper.readableDatabase.version)
+        assertEquals(8, db.openHelper.readableDatabase.version)
     }
 
     private companion object {

@@ -8,6 +8,9 @@ curl -H "Authorization: Bearer sga-7k3m-..." http://192.168.1.50:9001/api/v1/sta
 ```
 
 - **Every request needs an admin key**, as `Authorization: Bearer <key>`. Without one, the answer is `401`.
+- **For a program that only watches the phone, use a [read-only key](admin.md#a-key-that-can-only-read).** It works for each `GET`.
+  Everything else is refused with `403`. `connection.readOnly` in the status says whether a request came with one.
+  Such keys need version 1.10.0 or newer, which has `read-only-keys` in its `features`.
 - Requests and answers are JSON. Times are in milliseconds since 1970, by the phone's clock.
 - An error has a status from 400 on, and `{"error": "What went wrong."}`, written for people. `409` means that the
   request is fine, but the phone can't do it right now.
@@ -39,9 +42,9 @@ far they are.
 ```json
 {
   "time": 1798544543541,
-  "version": "1.9.0",
-  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits"],
-  "connection": { "cloudflare": false, "access": false, "key": "my-laptop" },
+  "version": "1.10.0",
+  "features": ["settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits", "read-only-keys"],
+  "connection": { "cloudflare": false, "access": false, "key": "my-laptop", "readOnly": false },
   "server": {
     "state": "running",
     "problem": null,
@@ -145,6 +148,9 @@ A change that would cut the connection you're using is refused with `409`: the t
 
 This API sees and changes all webhooks, not only its own. `createdVia` says where one came from: `phone`, `api`, `admin`, or
 `unknown` if it's older than that. `createdBy` is the name of the key. `PATCH webhooks/{id}` takes `enabled`.
+
+With a read-only key, `url` ends after the host, as in `https://hooks.example.com/…`, and the value of each header is `********`,
+because both can have a secret in them.
 
 ## Messages
 

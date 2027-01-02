@@ -9,7 +9,8 @@ send texts from elsewhere, use the [companion app](companion.md), which can also
 [do all of this](companion.md#manage-a-phone) from another phone.
 
 > **An admin key is worth as much as your whole inbox.** Whoever has one can create an API key that reads every
-> text, one-time codes included. Only give it to somebody who may read them all.
+> text, one-time codes included. Only give it to somebody who may read them all. For a program that only watches the
+> phone, make a [read-only key](#a-key-that-can-only-read).
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="images/screens/web-statistics-dark.webp"><img src="images/screens/web-statistics-light.webp" alt="The admin page in a browser: the statistics of the last 7 days, with a chart, the delivery reports and which API key sent how much." width="760" loading="lazy"></picture>
@@ -20,8 +21,9 @@ send texts from elsewhere, use the [companion app](companion.md), which can also
 In the app, under **Connect → Admin page**:
 
 1. Turn on **Admin page**.
-2. Tap **New admin key**, and name it after who or what will use it, for example `my-laptop`. The app shows the
-   key **once**, such as `sga-7k3m-…`. Copy it, or type it on the other device. Capitals and dashes don't matter.
+2. Tap **New admin key**, and name it after who or what will use it, for example `my-laptop`. Choose **Full access** to
+   manage the phone, or [**Read-only**](#a-key-that-can-only-read) to only watch it. The app shows the key
+   **once**, such as `sga-7k3m-…`. Copy it, or type it on the other device. Capitals and dashes don't matter.
 3. Choose how to get there:
 
 | From | How |
@@ -82,9 +84,32 @@ Admin keys work like [API keys](security.md#api-keys): each has a name, is shown
 hash. You can switch one off, or revoke it, and whoever uses it is signed out at once. But they are two kinds:
 
 - An API key never works on the admin page, and an admin key never works on the API for messages.
-- Admin keys have no permissions to choose from. Each can do everything on the admin page.
+- An admin key has either **full access**, which is everything on the admin page, or is **read-only**. You choose that when
+  you create it. To change it later, revoke the key and make a new one.
 - **Only somebody at the phone can create, switch off or revoke them.** They aren't part of a
   [backup](settings.md#backup-and-restore), and restoring one leaves them alone.
+
+## A key that can only read
+
+For a program that only watches the phone, such as a dashboard or an uptime check, tap **New admin key** and choose
+**Read-only**. You can have several, each with its own name. This needs version 1.10.0 or newer.
+
+- It sees what the admin page shows: how the gateway is doing, the statistics, the settings, the names and limits of the API
+  keys, the webhooks and the tunnel's log. The status has the phone numbers of the SIM cards, if Android knows them.
+- **It can't change anything**, also not start or stop the server. So it can't create an API key either, and **never gets to
+  your texts**.
+- Of a webhook's address it only sees the host, such as `https://hooks.example.com/…`, and no values of headers. Many services
+  put a secret there.
+- It works on the admin page, with `lds`, in LDS Companion and with the [API](admin-api.md). A change is refused with a message.
+
+For example, this asks how the phone is doing:
+
+```sh
+curl -H "Authorization: Bearer sga-7k3m-..." https://phone-admin.example.com/api/v1/status
+```
+
+To watch it from outside your network, [lead the tunnel to the admin page](#from-anywhere). If Cloudflare Access is in front, the
+program also has to send its service token, in the headers `CF-Access-Client-Id` and `CF-Access-Client-Secret`.
 
 ## Stopped, but still there
 
@@ -154,7 +179,7 @@ Cloudflare then sends you a code by email before it shows the page, which asks f
 
 ### What else an admin key opens
 
-Besides creating API keys and webhooks, an admin key can:
+Besides creating API keys and webhooks, an admin key with full access can:
 
 - **Replace the token of the Cloudflare Tunnel.** Whoever owns the new tunnel decides where it leads. That can be the
   API, the admin page, or other devices on the phone's local network.
@@ -174,6 +199,7 @@ needs the permission for notifications.
 | The browser warns about the certificate | It's one that the phone made itself. Compare the fingerprint with the one in the app, or use [your own certificate](https.md#your-own-certificate-pem) |
 | It doesn't open on the same Wi-Fi | Guest networks often keep devices apart. Use another network, or the tunnel |
 | "This key is wrong" | Did you enter an API key (`sgw_…`)? You need an admin key (`sga-…`) |
+| "This admin key is read-only" | Sign in with a key that has full access. The app says which ones are read-only |
 | Nothing after a restart of the phone | Turn on **Start on boot** under **Settings** |
 
 **Did a key get into the wrong hands?** Revoke it on the phone. Revoking an admin key doesn't undo what somebody did

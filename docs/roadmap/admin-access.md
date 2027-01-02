@@ -20,7 +20,8 @@ for it, and a command line client called `ldh`.
   line client and for the companion app, LDS Companion.
 - **LDS Companion gets admin functions too**, and stays a messaging app.
 - **There is an admin page in the browser too**, as in LazyDroidHost.
-- **Admin keys have no permissions to choose from.** Each can do everything.
+- **Admin keys have no permissions to choose from.** Each can do everything. Later, [read-only keys](../admin.md#a-key-that-can-only-read)
+  were added, for programs that only watch the phone.
 - **Only somebody at the phone can create, switch off and revoke admin keys**, or change who can reach the admin port.
 - **The admin port can be open to the local network while the gateway is on "Tunnel only"**, with a switch of its own
   that is off by default.

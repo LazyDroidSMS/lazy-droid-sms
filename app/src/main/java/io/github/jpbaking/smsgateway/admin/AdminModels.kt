@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  * What this version can do, for clients that are newer than the phone. Add a name with every new part of the API, and
  * never take one away.
  */
-val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits")
+val ADMIN_FEATURES = listOf("settings", "keys", "webhooks", "stats", "tunnel-log", "update", "backup", "delete-messages", "tunnel-routes", "send-limits", "read-only-keys")
 
 @Serializable
 data class AdminErrorJson(val error: String)
@@ -50,6 +50,8 @@ data class ConnectionJson(
     val access: Boolean = false,
     /** The name of the admin key. */
     val key: String = "",
+    /** Whether that key can only read. */
+    val readOnly: Boolean = false,
 )
 
 @Serializable
@@ -214,6 +216,19 @@ data class AdminWebhookJson(
             w.storedHeaders().map { HeaderDto(it.key, if (it.isSecret) WebhookDto.MASK else it.value, it.isSecret) },
             w.insecure, w.enabled, w.createdAt, w.createdVia, w.createdByKeyName, secret,
         )
+
+        /** For a read-only key. Many services put the secret into the address, and headers can have one that isn't marked. */
+        fun withoutSecrets(w: WebhookEntity) = from(w).let { all ->
+            all.copy(url = onlyHost(all.url), headers = all.headers.map { it.copy(value = WebhookDto.MASK) })
+        }
+
+        /** `https://example.com/\u2026`, without a user name, path or query. */
+        internal fun onlyHost(url: String): String {
+            val (scheme, user, host, rest) = ADDRESS.matchEntire(url)?.destructured ?: return "\u2026"
+            return if (user.isEmpty() && rest in setOf("", "/")) url else "$scheme$host/\u2026"
+        }
+
+        private val ADDRESS = Regex("(https?://)([^/?#\\\\]*@)?([^/?#@\\\\]+)(.*)", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     }
 }
 
@@ -256,6 +271,6 @@ data class TallyJson(val name: String?, val count: Int)
 data class LogJson(val lines: List<String>)
 
 /** The admin key that a request came with. */
-class AdminCaller(val id: String, val name: String) {
-    constructor(key: AdminKeyEntity) : this(key.id, key.name)
+class AdminCaller(val id: String, val name: String, val readOnly: Boolean = false) {
+    constructor(key: AdminKeyEntity) : this(key.id, key.name, key.readOnly)
 }
