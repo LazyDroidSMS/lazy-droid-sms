@@ -92,7 +92,7 @@ hash. You can switch one off, or revoke it, and whoever uses it is signed out at
 ## A key that can only read
 
 For a program that only watches the phone, such as a dashboard or an uptime check, tap **New admin key** and choose
-**Read-only**. You can have several, each with its own name.
+**Read-only**. You can have several, each with its own name. This needs version 1.10.0 or newer.
 
 - It sees what the admin page shows: how the gateway is doing, the statistics, the settings, the names and limits of the API
   keys, the webhooks and the tunnel's log. The status has the phone numbers of the SIM cards, if Android knows them.
