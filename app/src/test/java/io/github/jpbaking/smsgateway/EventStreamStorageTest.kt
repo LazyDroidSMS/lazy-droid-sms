@@ -11,6 +11,7 @@ import io.ktor.utils.io.readLine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -24,13 +25,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
 
 /** What clients of the event stream hear about events that are no longer there. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class EventStreamStorageTest {
     private val context: Context = RuntimeEnvironment.getApplication()
-    private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+    private val lookups = AtomicInteger()
+    private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries()
+        .setQueryCallback({ sql, _ -> if ("FROM events WHERE seq >" in sql) lookups.incrementAndGet() }, Runnable::run)
+        .build()
     private val settings = Settings(context).apply { eventStreamEnabled = true }
     private var stream = EventStream(db.events(), settings)
 
@@ -114,6 +119,48 @@ class EventStreamStorageTest {
         stream = EventStream(db.events(), settings)
         withClient(lastEventId = 3) { client -> assertEquals("4 resync", client.next()) }
         withClient(lastEventId = 4) { client -> assertNull(client.next()) }
+    }
+
+    /** All events are older than what is kept, so the cleanup deletes even the newest. */
+    private fun everythingExpires() = runBlocking {
+        db.openHelper.writableDatabase.execSQL("UPDATE events SET createdAt = 1")
+        stream.cleanup(retentionDays = 1)
+        assertNull(db.events().maxSeq())
+    }
+
+    /** A stream with nothing to send waits. It doesn't look again and again. */
+    private suspend fun staysCalm() {
+        val before = lookups.get()
+        delay(500)
+        assertEquals(before, lookups.get())
+    }
+
+    @Test
+    fun clientsWaitCalmlyAfterTheCleanupDeletedEverything() {
+        runBlocking { events(3) }
+        everythingExpires()
+        for (upToDate in listOf(null, 3L)) withClient(upToDate) { client ->
+            assertNull(client.next())
+            staysCalm()
+        }
+        // This one has missed some, and can't get them any more.
+        withClient(lastEventId = 1) { client ->
+            assertEquals("- resync", client.next())
+            staysCalm()
+            events(1)
+            assertEquals("4 sms:received", client.next())
+        }
+    }
+
+    @Test
+    fun anOpenStreamStaysCalmWhenTheCleanupDeletesEverything() = withClient(lastEventId = 0) { client ->
+        withTimeout(5_000) { stream.clients.first { it == 1 } }
+        events(1)
+        assertEquals("1 sms:received", client.next())
+        everythingExpires()
+        staysCalm()
+        events(1)
+        assertEquals("2 sms:received", client.next())
     }
 
     @Test

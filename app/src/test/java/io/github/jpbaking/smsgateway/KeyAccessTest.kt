@@ -48,6 +48,7 @@ import org.robolectric.shadows.ShadowLog
 import java.net.HttpURLConnection
 import java.net.Proxy
 import java.net.ServerSocket
+import java.net.Socket
 import java.net.URI
 
 /**
@@ -397,6 +398,26 @@ class KeyAccessTest {
                 val lines = inputStream.bufferedReader().lineSequence()
                 assertEquals("data: {\"past\":true}", lines.first { it.startsWith("data:") })
                 disconnect()
+            }
+        }
+    }
+
+    @Test
+    fun aStreamEndsAsSoonAsItsClientIsGone(): Unit = runBlocking {
+        settings.eventStreamEnabled = true
+        val stream = EventStream(db.events(), settings)
+        val key = keys.create("live", setOf(Scope.EVENTS)).plaintext
+        withServer(appWith("apiKeys", keys).with("events", stream)) { port ->
+            runBlocking {
+                repeat(3) {
+                    Socket("127.0.0.1", port).use { socket ->
+                        socket.getOutputStream().write("GET /api/v1/events HTTP/1.1\r\nHost: phone\r\nX-API-Key: $key\r\n\r\n".toByteArray())
+                        assertEquals("HTTP/1.1 200 OK", socket.getInputStream().bufferedReader().readLine())
+                        withTimeout(5_000) { stream.clients.first { it == 1 } }
+                    }
+                    // Long before the next ping, which would be the first to notice.
+                    withTimeout(5_000) { stream.clients.first { it == 0 } }
+                }
             }
         }
     }

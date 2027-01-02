@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -121,8 +122,9 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
             // The gap up to which this client knows everything.
             var known = lastEventId ?: gap.value
             val behind = known < gap.value
-            val newest = maxOf(dao.maxSeq() ?: 0L, gap.value)
-            latest.update { maxOf(it, newest) }
+            val stored = maxOf(dao.maxSeq() ?: 0L, gap.value)
+            // The cleanup may have deleted the newest event too. It was there all the same.
+            val newest = latest.updateAndGet { maxOf(it, stored) }
             val start = resolveStart(lastEventId, oldest = dao.minSeq(), newest = newest)
             var cursor = start.cursor
 
@@ -135,6 +137,7 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
             while (open()) {
                 // Before the events, so that every event from before the gap is among them.
                 val deletedAt = gap.value
+                val upTo = latest.value
                 val batch = dao.after(cursor, BATCH)
                 var wrote = false
                 for (e in batch) {
@@ -149,6 +152,8 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
                     lastWrite = System.currentTimeMillis()
                 }
                 if (batch.size == BATCH) continue
+                // Whatever isn't there by now has been deleted. Waiting for it would never end.
+                cursor = maxOf(cursor, upTo)
                 if (deletedAt > known) {
                     known = deletedAt
                     cursor = maxOf(cursor, deletedAt)
@@ -196,7 +201,7 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
 
         /**
          * Without [lastEventId], the client only gets new events. With one, it gets everything
-         * after it, unless those events are gone ([oldest] is past it, after cleanup) or the id
+         * after it, unless those events are gone ([oldest] is past it or null, after cleanup) or the id
          * is newer than anything stored (the app's data was cleared), in which case the client
          * is told to [Start.resync].
          */
@@ -204,6 +209,7 @@ class EventStream(private val dao: EventDao, private val settings: Settings) {
             lastEventId == null -> Start(newest, resync = false)
             lastEventId > newest -> Start(newest, resync = true)
             oldest != null && lastEventId < oldest - 1 -> Start(lastEventId, resync = true)
+            oldest == null && lastEventId < newest -> Start(newest, resync = true)
             else -> Start(lastEventId, resync = false)
         }
 
